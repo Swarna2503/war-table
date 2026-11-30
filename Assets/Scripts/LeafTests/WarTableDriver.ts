@@ -341,7 +341,8 @@ export class WarTableDriver {
           `result line of round ${round}`
         )
         this.checks.equal(this.lens.visibleFigures().length, expected, `soldier figures after round ${round}`)
-        this.checks.equal(this.lens.ambushCount() > 0, !good, `enemies present in round ${round} result`)
+        const enemies = !good && ROUNDS[round - 1].enemies
+        this.checks.equal(this.lens.ambushCount(), enemies ? 3 : 0, `enemies present in round ${round} result`)
         if (onResult) onResult(round)
       })
       await Promise.all([result, onChosen ? onChosen(round) : Promise.resolve()])

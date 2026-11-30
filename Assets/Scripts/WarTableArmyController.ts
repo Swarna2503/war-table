@@ -1,13 +1,13 @@
 /**
  * WarTableArmyController
- * Owns: army animation (the move, ambush enemies appearing, losses falling flat,
- *   fading and being disabled, resets). All coordinates are local to the units'
+ * Owns: army animation (the move, ambush enemies appearing, losses falling flat
+ *   or going down with a collapsing crossing, fading and being disabled, resets). All coordinates are local to the units'
  *   parent (WarTableRoot-local cm; -Z toward the enemy, +Z toward the user).
  * Inputs: none (plain class; the owner calls update(dt)).
  * Must not: hold game rules, emit events or schedule delayed callbacks.
  */
-import { ArmyPort, MoveCommand, UnitHandle } from "./WarTableContracts";
-import { BoxSolid, box, SOLDIER_SIZE } from "./WarTableLayout";
+import { ArmyPort, HazardPort, MoveCommand, UnitHandle, Vec3Like } from "./WarTableContracts";
+import { BoxSolid, box, Collapse, point, SOLDIER_SIZE, swingPoint } from "./WarTableLayout";
 
 /** Fractions of the move duration. */
 const MARCH_END = 0.6;
@@ -17,6 +17,13 @@ const FALL_END = 0.65;
 const HOP_HEIGHT_CM = 0.25;
 /** Even, so the hop is at ground level when victims start to fall. */
 const HOP_COUNT = 4;
+
+/** Fractions of the move duration when the lost soldiers cross a collapsing bridge. */
+const BOARDED = 0.5;
+const COLLAPSE_START = 0.55;
+const COLLAPSE_END = 0.82;
+/** How far a soldier tips over, toward the gap, while the span goes down. */
+const TIP_DEG = 70;
 
 interface Ally {
     unit: UnitHandle;
@@ -30,6 +37,17 @@ interface Move {
     /** Allies living when the move began, victims included. */
     movers: Ally[];
     victims: Ally[];
+    /** The crossing giving way under the victims, or null when they fall where they march. */
+    collapse: Collapse | null;
+    /** Each victim's walk from home onto the deck; empty without a collapse. */
+    routes: Route[];
+}
+
+interface Route {
+    /** -1 left of the gap, 1 right of it. */
+    side: number;
+    /** Home, foot of the bridge, top of the bank, standing spot. */
+    points: Vec3Like[];
 }
 
 export class WarTableArmyController implements ArmyPort {
@@ -38,7 +56,7 @@ export class WarTableArmyController implements ArmyPort {
     private move: Move | null = null;
 
     /** `allies` are in fall order. */
-    constructor(allies: UnitHandle[], ambush: UnitHandle[]) {
+    constructor(allies: UnitHandle[], ambush: UnitHandle[], private readonly hazard: HazardPort) {
         this.allies = allies.map((unit) => ({ unit: unit, fallen: false }));
         this.ambush = ambush.slice();
         this.restoreAll();
@@ -51,13 +69,16 @@ export class WarTableArmyController implements ArmyPort {
         for (let i = 0; i < movers.length; i++) {
             this.standAtHome(movers[i].unit, 0);
         }
-        this.setAmbushVisible(command.ambush);
+        this.setAmbushCount(command.ambush ? this.hazard.getAmbushCount() : 0);
+        const collapse = command.ambush ? this.hazard.getCollapse() : null;
         this.move = {
             dz: command.dz,
             duration: command.durationSeconds,
             elapsed: 0,
             movers: movers,
             victims: victims,
+            collapse: collapse,
+            routes: collapse ? this.routesOnto(collapse, victims) : [],
         };
     }
 
@@ -95,7 +116,7 @@ export class WarTableArmyController implements ArmyPort {
                 this.standAtHome(this.allies[i].unit, 0);
             }
         }
-        this.setAmbushVisible(false);
+        this.setAmbushCount(0);
     }
 
     restoreAll(): void {
@@ -106,7 +127,7 @@ export class WarTableArmyController implements ArmyPort {
             ally.unit.object.enabled = true;
             this.standAtHome(ally.unit, 0);
         }
-        this.setAmbushVisible(false);
+        this.setAmbushCount(0);
     }
 
     getVisibleCount(): number {
@@ -158,8 +179,11 @@ export class WarTableArmyController implements ArmyPort {
             const unit = ally.unit;
             const home = unit.home;
             const transform = unit.object.getTransform();
-            const isVictim = move.victims.indexOf(ally) >= 0;
-            if (isVictim && progress > FALL_START) {
+            const victim = move.victims.indexOf(ally);
+            const isVictim = victim >= 0;
+            if (isVictim && move.collapse) {
+                this.applyCrossing(unit, move.collapse, move.routes[victim], progress);
+            } else if (isVictim && progress > FALL_START) {
                 const lift = (SOLDIER_SIZE.z / 2) * Math.sin(angle);
                 transform.setLocalPosition(new vec3(home.x, home.y + lift, home.z + offsetZ));
                 transform.setLocalRotation(quat.angleAxis(angle, vec3.right()));
@@ -169,6 +193,52 @@ export class WarTableArmyController implements ArmyPort {
             } else {
                 transform.setLocalPosition(new vec3(home.x, home.y + hop, home.z + offsetZ));
             }
+        }
+        if (move.collapse) {
+            this.hazard.setCollapse(collapseAmount(progress));
+        }
+    }
+
+    /** Victims keep to their own side of the gap and fill its standing spots in turn. */
+    private routesOnto(collapse: Collapse, victims: Ally[]): Route[] {
+        const filled: { [side: string]: number } = {};
+        return victims.map((victim) => {
+            const home = victim.unit.home;
+            const side = home.x < 0 ? -1 : 1;
+            const count = filled[side] || 0;
+            filled[side] = count + 1;
+            const x = collapse.riderX[count % collapse.riderX.length];
+            return {
+                side: side,
+                points: [
+                    home,
+                    point(side * collapse.endX, 0, collapse.z),
+                    point(side * (collapse.endX - 1.2), collapse.deckY, collapse.z),
+                    point(side * x, collapse.deckY, collapse.z),
+                ],
+            };
+        });
+    }
+
+    /** Walk onto the deck, go down with the span while tipping over, then fade. */
+    private applyCrossing(unit: UnitHandle, collapse: Collapse, route: Route, progress: number): void {
+        const transform = unit.object.getTransform();
+        if (progress < BOARDED) {
+            const along = alongRoute(route.points, progress / BOARDED);
+            const hop = HOP_HEIGHT_CM * Math.abs(Math.sin((progress / BOARDED) * Math.PI * HOP_COUNT * 2));
+            transform.setLocalPosition(new vec3(along.x, along.y + hop, along.z));
+            transform.setLocalRotation(quat.quatIdentity());
+            return;
+        }
+        const fallen = collapseAmount(progress);
+        const swing = route.side < 0 ? collapse.left : collapse.right;
+        const spot = swingPoint(swing, fallen, route.points[route.points.length - 1]);
+        transform.setLocalPosition(new vec3(spot.x, spot.y, spot.z));
+        // Positive about +Z tips the head toward -X, so a right-side soldier tips into the gap.
+        const tip = (route.side * TIP_DEG * fallen * Math.PI) / 180;
+        transform.setLocalRotation(quat.angleAxis(tip, vec3.forward()));
+        if (progress > COLLAPSE_END) {
+            unit.setAlpha(1 - clamp01((progress - COLLAPSE_END) / (1 - COLLAPSE_END)));
         }
     }
 
@@ -180,14 +250,46 @@ export class WarTableArmyController implements ArmyPort {
         unit.setAlpha(1);
     }
 
-    private setAmbushVisible(visible: boolean): void {
+    /** Shows the first `count` red soldiers and hides the rest. */
+    private setAmbushCount(count: number): void {
         for (let i = 0; i < this.ambush.length; i++) {
+            const visible = i < count;
             if (visible) {
                 this.standAtHome(this.ambush[i], 0);
             }
             this.ambush[i].object.enabled = visible;
         }
     }
+}
+
+/** 0 while the crossing stands; accelerates to 1 as it falls. */
+function collapseAmount(progress: number): number {
+    const t = clamp01((progress - COLLAPSE_START) / (COLLAPSE_END - COLLAPSE_START));
+    return t * t;
+}
+
+/** The point a fraction `t` of the way along a polyline, measured by length. */
+function alongRoute(points: Vec3Like[], t: number): Vec3Like {
+    const lengths: number[] = [];
+    let total = 0;
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1];
+        const b = points[i];
+        const length = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + (b.z - a.z) ** 2);
+        lengths.push(length);
+        total += length;
+    }
+    let left = clamp01(t) * total;
+    for (let i = 0; i < lengths.length; i++) {
+        if (left <= lengths[i] || i === lengths.length - 1) {
+            const a = points[i];
+            const b = points[i + 1];
+            const f = lengths[i] > 0 ? clamp01(left / lengths[i]) : 1;
+            return point(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f);
+        }
+        left -= lengths[i];
+    }
+    return points[points.length - 1];
 }
 
 function clamp01(value: number): number {

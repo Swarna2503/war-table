@@ -62,7 +62,10 @@ Then, each round:
 2. First claim: name and sentence for 4 seconds, then disappears. Then the second claim, the same way.
 3. Round 1 only: "Look closer, then pinch" appears alone for 3 seconds, after Meera's claim and before the banners.
 4. Investigation: only the two banners and the soldier counter show. No timer; I can lean and move as long as I want.
-5. After the pinch: soldiers move for about 3 seconds. Good order: they stay safe or gain ground, no losses. Bad order: red enemies appear at the place concerned (beside the tent, on the bridge, on the front of the hill), and 3 soldiers (default) fall flat and fade.
+5. After the pinch: soldiers move for about 3 seconds. Good order: they stay safe or gain ground, no losses.
+   - Bad order in rounds 1 and 3: red enemies appear at the place concerned (beside the tent, on the front of the hill), and 3 soldiers (default) fall flat and fade.
+   - Bad order in round 2: 3 soldiers (default) walk onto the bridge, the bridge visibly collapses into the river, and the soldiers on it fall with it and fade. The bridge stays down until the next round.
+   - Round 2 shows no enemies, whichever order I give.
 6. The counter updates and one short line says what happened, in front of my current view, for 4 seconds. The next round starts automatically.
 7. A wrong choice costs soldiers but never ends the game early.
 8. After round 3: "Who is the traitor?" (default) with "Rao" and "Meera", in front of my current view. The round 3 clue stays on the board until I pinch (default).

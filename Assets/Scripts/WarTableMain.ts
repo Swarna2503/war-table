@@ -10,6 +10,7 @@
 import { ClueVisibility, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts";
 import {
     ARMY_SLOTS,
+    BOARD_SKYLINE,
     box,
     EYES,
     GENERALS,
@@ -232,7 +233,11 @@ export class WarTableMain extends BaseScriptComponent {
 
         const allies = this.sceneBuilder.getAllyUnits();
         const soldiers = Math.max(0, Math.min(Math.round(this.startingSoldiers), ARMY_SLOTS.length));
-        this.army = new WarTableArmyController(allies.slice(0, soldiers), this.sceneBuilder.getAmbushUnits());
+        this.army = new WarTableArmyController(
+            allies.slice(0, soldiers),
+            this.sceneBuilder.getAmbushUnits(),
+            this.sceneBuilder
+        );
         for (let i = soldiers; i < allies.length; i++) {
             allies[i].object.enabled = false;
         }
@@ -254,7 +259,9 @@ export class WarTableMain extends BaseScriptComponent {
             lossPerBadOrder: this.lossPerBadOrder,
         });
         this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.tableSurfaces());
-        this.viewFollow = new WarTableViewFollow(this.mainCamera);
+        this.viewFollow = new WarTableViewFollow(this.mainCamera, () =>
+            BOARD_SKYLINE.map((p) => this.localToWorld(new vec3(p.x, p.y, p.z)))
+        );
         // The flow rejects any pinch that does not match its current phase.
         this.ordersUI.onOrderPinched.add((event) => {
             this.flow.chooseOrder(event.general);

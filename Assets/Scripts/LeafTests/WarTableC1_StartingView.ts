@@ -107,7 +107,7 @@ export class WarTableC1_StartingView extends Scenario {
       }
       const overlaps = (a: number[], b: number[]) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
       /** Nothing is drawn over either general above their stand. */
-      const checkGenerals = () => {
+      const checkGenerals = (withSoldiers: boolean) => {
         for (const [name, x] of [["raoFigure", -22], ["meeraFigure", 22]] as [string, number][]) {
           const body: vec3[] = []
           for (const dx of [-1.5, 1.5]) {
@@ -116,7 +116,8 @@ export class WarTableC1_StartingView extends Scenario {
             }
           }
           const general = rect(body)
-          for (const soldier of driver.allFigureNames().filter((n) => n.indexOf("soldier") === 0)) {
+          const soldiers = withSoldiers ? driver.allFigureNames().filter((n) => n.indexOf("soldier") === 0) : []
+          for (const soldier of soldiers) {
             if (!lens.isShown(soldier)) continue
             let corners: vec3[] = []
             for (const visual of visualsUnder(lens.object(soldier)!)) corners = corners.concat(aabbCorners(visual))
@@ -132,8 +133,9 @@ export class WarTableC1_StartingView extends Scenario {
       }
       driver.onSettledPhase = (snapshot) => {
         checkScreen()
-        // Results and the question are centred in the view on purpose, so they may cross a general.
-        if (snapshot.phase !== "result" && snapshot.phase !== "accusation") checkGenerals()
+        // Marched soldiers overlap a general's stand in the box test used here, so
+        // after an order only the panels are checked against the generals.
+        checkGenerals(snapshot.phase !== "result" && snapshot.phase !== "accusation")
         if (snapshot.phase === "roundLabel") {
           const size = (name: string) => textsUnder(lens.object(name)!)[0].size
           const height = (name: string) => {

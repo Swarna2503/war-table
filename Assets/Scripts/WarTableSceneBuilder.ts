@@ -1,16 +1,18 @@
 /**
  * WarTableSceneBuilder
  * Owns: building all board geometry from WarTableLayout and WarTableRoundSets
- *   with MeshBuilder, baked per-face shading, and showing only the current round set.
+ *   with MeshBuilder, baked per-face shading, showing only the current round set
+ *   and posing its collapsing pieces.
  * Inputs: unlit base material and the five team / terrain colours.
  * Must not: define geometry or positions of its own, hold game rules or move
  *   soldiers. No black or very dark colours: the display is additive.
  */
-import { BoardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
+import { BoardPort, HazardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
 import {
     AMBUSH_SLOTS,
     ARMY_SLOTS,
     ArmySlot,
+    Collapse,
     ColoredSolid,
     ColorKey,
     Face,
@@ -20,6 +22,8 @@ import {
     Piece,
     SOLDIER_PARTS,
     solidFaces,
+    Swing,
+    swingPoint,
     TABLETOP,
     TABLETOP_NAME,
 } from "./WarTableLayout";
@@ -46,7 +50,7 @@ const SHADE_DIFFUSE = 0.62;
 const SHADE_STEP = 0.04;
 
 @component
-export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPort {
+export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPort, HazardPort {
     @input
     @hint("Unlit opaque material; cloned for every colour used on the board.")
     baseMaterial: Material;
@@ -81,6 +85,8 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     private clueObjects: { id: string; object: SceneObject }[] = [];
     private allyUnits: UnitHandle[] = [];
     private ambushUnits: UnitHandle[] = [];
+    /** Hinges of the pieces that can give way, with the round each belongs to. */
+    private hinges: { round: number; swing: Swing; object: SceneObject }[] = [];
     private roundIndex: number = -1;
 
     /** Creates the whole board, hidden. Safe to call more than once. */
@@ -131,6 +137,31 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         group.enabled = true;
         this.roundIndex = roundIndex;
         this.placeAmbush(ROUND_SETS[roundIndex].ambushSpots);
+        this.setCollapse(0);
+    }
+
+    getAmbushCount(): number {
+        const set = ROUND_SETS[this.roundIndex];
+        return set ? set.ambushSpots.length : 0;
+    }
+
+    getCollapse(): Collapse | null {
+        const set = ROUND_SETS[this.roundIndex];
+        return set && set.collapse ? set.collapse : null;
+    }
+
+    setCollapse(progress: number): void {
+        for (let i = 0; i < this.hinges.length; i++) {
+            const hinge = this.hinges[i];
+            if (hinge.round !== this.roundIndex) {
+                continue;
+            }
+            const transform = hinge.object.getTransform();
+            const pivot = hinge.swing.pivot;
+            transform.setLocalPosition(this.toVec3(swingPoint(hinge.swing, progress, pivot)));
+            const angle = (hinge.swing.angleDeg * progress * Math.PI) / 180;
+            transform.setLocalRotation(quat.angleAxis(angle, vec3.forward()));
+        }
     }
 
     /** Moves the hidden red soldiers to the place this round's trap springs from. */
@@ -186,14 +217,33 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
 
             const scenery = set.terrain.concat(set.occluders);
             for (let j = 0; j < scenery.length; j++) {
-                this.createPiece(scenery[j].id, scenery[j], group, materials);
+                this.createRoundPiece(i, scenery[j], group, materials);
             }
             for (let j = 0; j < set.clueParts.length; j++) {
                 const part = set.clueParts[j];
-                const object = this.createPiece(part.id, part, group, materials);
+                const object = this.createRoundPiece(i, part, group, materials);
                 this.clueObjects.push({ id: part.id, object: object });
             }
         }
+    }
+
+    /** A piece that swings hangs from a hinge at its pivot, so it can be posed later. */
+    private createRoundPiece(
+        round: number,
+        piece: Piece,
+        group: SceneObject,
+        materials: Map<string, Material>
+    ): SceneObject {
+        if (!piece.swing) {
+            return this.createPiece(piece.id, piece, group, materials);
+        }
+        const pivot = this.toVec3(piece.swing.pivot);
+        const hinge = this.createChild(piece.id + "Hinge", group);
+        hinge.getTransform().setLocalPosition(pivot);
+        const object = this.createPiece(piece.id, piece, hinge, materials);
+        object.getTransform().setLocalPosition(pivot.uniformScale(-1));
+        this.hinges.push({ round: round, swing: piece.swing, object: hinge });
+        return object;
     }
 
     /** A static piece: its solids are already in board-local coordinates. */

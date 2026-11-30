@@ -4,6 +4,7 @@
  * Inputs: none.
  * Must not: hold state, game rules, geometry or scene access.
  */
+import type { Collapse } from "./WarTableLayout";
 
 /** Prefix for every log line of this experience. */
 export const LOG_PREFIX = "[WarTable]";
@@ -102,12 +103,22 @@ export interface BoardPort {
     hideRoundSet(): void;
 }
 
+/** The current round's trap, as the army controller sees it. */
+export interface HazardPort {
+    /** How many red soldiers this round brings out after a bad order. */
+    getAmbushCount(): number;
+    /** The crossing that gives way under this round's lost soldiers, or null. */
+    getCollapse(): Collapse | null;
+    /** 0 = standing, 1 = fallen. */
+    setCollapse(progress: number): void;
+}
+
 export interface MoveCommand {
     /** Z offset applied to every living soldier (negative = toward the far edge). */
     dz: number;
     /** Number of soldiers that fall, fade and are removed. */
     losses: number;
-    /** True when enemy soldiers appear. */
+    /** True when the round's trap springs (a bad order). */
     ambush: boolean;
     durationSeconds: number;
 }

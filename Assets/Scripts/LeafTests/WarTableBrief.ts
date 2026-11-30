@@ -17,6 +17,8 @@ export interface BriefRound {
   badLine: string
   /** Scene object names of the clue pieces for this round. */
   clueParts: string[]
+  /** True when a bad order brings out red soldiers. */
+  enemies: boolean
 }
 
 export const OPENING_LINES = ["One general is a traitor.", "Red soldiers are enemies."]
@@ -47,7 +49,8 @@ export const ROUNDS: BriefRound[] = [
     correct: "meera",
     goodLine: "Safe! An enemy hid behind the tent.",
     badLine: "Ambush! An enemy hid behind the tent.",
-    clueParts: ["r1_campSoldier", "r1_campFire"]
+    clueParts: ["r1_campSoldier", "r1_campFire"],
+    enemies: true
   },
   {
     claims: ["Meera|The bridge is safe. Use it.", "Rao|Walk through the river instead."],
@@ -55,7 +58,8 @@ export const ROUNDS: BriefRound[] = [
     correct: "rao",
     goodLine: "Safe! The bridge was broken.",
     badLine: "The broken bridge fell!",
-    clueParts: ["r2_brokenEnds", "r2_fallenDeck", "r2_brokenSupport"]
+    clueParts: ["r2_brokenEndLeft", "r2_brokenEndRight", "r2_fallenDeck", "r2_brokenSupport"],
+    enemies: false
   },
   {
     claims: ["Rao|My man holds the hill. Go up.", "Meera|Go through the valley."],
@@ -63,7 +67,8 @@ export const ROUNDS: BriefRound[] = [
     correct: "meera",
     goodLine: "Safe! Enemies waited on the hill.",
     badLine: "Ambush! Enemies waited on the hill.",
-    clueParts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"]
+    clueParts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"],
+    enemies: true
   }
 ]
 
@@ -82,5 +87,7 @@ export const START_JITTER_CM = 3
 export const UNNOTICEABLE_FRACTION = 0.01
 /** "Obvious": at least this fraction of every clue piece shows from at least one side. */
 export const OBVIOUS_FRACTION = 0.65
+/** Round 3, "clearly visible together": this much of every figure from each side. */
+export const TOGETHER_FRACTION = 0.9
 /** Where a moved user looks: the back half of the board. */
 export const LOOK_AT = new vec3(0, 2, -8)

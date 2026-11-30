@@ -14,7 +14,7 @@
  *   y <= 10.0 at z = 11 and y <= 10.4 at z = 14;
  * - nothing sits at z > 9 with |x| > 13 (near corners are out of view).
  */
-import { box, ColoredSolid, ColorKey, point, prism, PrismSolid, RoundSet, taper } from "./WarTableLayout";
+import { box, ColoredSolid, ColorKey, Piece, point, prism, PrismSolid, RoundSet, Swing, taper } from "./WarTableLayout";
 
 /** Colour-tagged prism along z from an [x, y] profile. */
 function slab(color: ColorKey, z0: number, z1: number, profile: number[][]): ColoredSolid {
@@ -129,14 +129,33 @@ function deck(x0: number, x1: number): ColoredSolid[] {
     return solids;
 }
 
-/** Flat bridge across the river. The middle span and its support are gone. */
-const BRIDGE: ColoredSolid[] = deck(-13, -2.4).concat(deck(2.4, 13), [
-    // Banks under both ends and the two sound supports.
+/** The spans over the water hinge near the banks, drop into the river and sink. */
+const LEFT_SPAN: Swing = { pivot: point(-9.5, 3.0, -11), angleDeg: -12, dropCm: 2.4 };
+const RIGHT_SPAN: Swing = { pivot: point(9.5, 3.0, -11), angleDeg: 12, dropCm: 2.4 };
+
+/** What stays standing: the banks and the deck that rests on them. */
+const BRIDGE: ColoredSolid[] = deck(-13, -9.5).concat(deck(9.5, 13), [
     block("rock", -13, -9.5, 0, 3.0, -12.4, -9.6),
     block("rock", 9.5, 13, 0, 3.0, -12.4, -9.6),
-    block("wood", -6.9, -5.7, 0, 3.0, -11.6, -10.4),
-    block("wood", 5.7, 6.9, 0, 3.0, -11.6, -10.4),
 ]);
+
+/** A sound support under one span; it topples toward the gap when the span goes. */
+function support(id: string, x0: number, x1: number, angleDeg: number): Piece {
+    return {
+        id: id,
+        solids: [block("wood", x0, x1, 0, 3.0, -11.6, -10.4)],
+        swing: { pivot: point((x0 + x1) / 2, 0, -11), angleDeg: angleDeg, dropCm: 0 },
+    };
+}
+
+/** Flat bridge across the river. The middle span and its support are gone. */
+const BRIDGE_PIECES: Piece[] = [
+    { id: "r2_bridge", solids: BRIDGE },
+    { id: "r2_spanLeft", solids: deck(-9.5, -2.4), swing: LEFT_SPAN },
+    { id: "r2_spanRight", solids: deck(2.4, 9.5), swing: RIGHT_SPAN },
+    support("r2_supportLeft", -6.9, -5.7, -75),
+    support("r2_supportRight", 5.7, 6.9, 75),
+];
 
 /** One tier of the pine: an eight-sided cone slice standing at x = 0, z = 12. */
 function pineTier(color: ColorKey, y0: number, y1: number, r0: number, r1: number): ColoredSolid {
@@ -156,19 +175,23 @@ const PINE: ColoredSolid[] = [
 
 const ROUND_2: RoundSet = {
     terrain: [
-        { id: "r2_river", solids: RIVER },
-        { id: "r2_bridge", solids: BRIDGE },
-    ],
+        { id: "r2_river", solids: RIVER } as Piece,
+    ].concat(BRIDGE_PIECES),
     occluders: [{ id: "r2_pine", solids: PINE }],
     clueParts: [
         {
-            // Splintered ends of the deck on both sides of the gap.
-            id: "r2_brokenEnds",
-            bounds: box(0, 3.3, -11, 4.8, 0.6, 2.4),
-            solids: [
-                slab("freshWood", -12.2, -9.8, [[-2.4, 3.0], [-1.5, 3.45], [-2.4, 3.6]]),
-                slab("freshWood", -12.2, -9.8, [[2.4, 3.0], [2.4, 3.6], [1.5, 3.45]]),
-            ],
+            // Splintered end of the deck on the left of the gap.
+            id: "r2_brokenEndLeft",
+            bounds: box(-1.95, 3.3, -11, 0.9, 0.6, 2.4),
+            solids: [slab("freshWood", -12.2, -9.8, [[-2.4, 3.0], [-1.5, 3.45], [-2.4, 3.6]])],
+            swing: LEFT_SPAN,
+        },
+        {
+            // Splintered end on the right.
+            id: "r2_brokenEndRight",
+            bounds: box(1.95, 3.3, -11, 0.9, 0.6, 2.4),
+            solids: [slab("freshWood", -12.2, -9.8, [[2.4, 3.0], [2.4, 3.6], [1.5, 3.45]])],
+            swing: RIGHT_SPAN,
         },
         {
             // The missing span, hanging from nothing and resting in the water.
@@ -192,18 +215,19 @@ const ROUND_2: RoundSet = {
             ],
         },
     ],
-    // On the deck, either side of the pine and clear of the counter.
-    ambushSpots: [point(-11.7, 3.6, -11), point(-9.4, 3.6, -11), point(10.4, 3.6, -11)],
+    ambushSpots: [],
+    // Clear of the pine as far as the spans allow, so the fall is seen from the start.
+    collapse: { riderX: [8.4, 6.2], deckY: 3.6, z: -11, endX: 13.8, left: LEFT_SPAN, right: RIGHT_SPAN },
 };
 
 // -------------------------------------------- Round 3: rock on the hill ----
 
 /** Height of the hill's flat top; everything on the hill stands on it. */
-const HILL_TOP = 1.4;
+const HILL_TOP = 1.1;
 
 /** Eight-sided footprint, [x, z]. */
 const HILL_BASE: number[][] = [
-    [-7.5, -16], [7.5, -16], [11, -12.5], [11, 11], [7.5, 15], [-7.5, 15], [-11, 11], [-11, -12.5],
+    [-7.5, -16.5], [7.5, -16.5], [11, -13], [11, 11], [7.5, 15], [-7.5, 15], [-11, 11], [-11, -13],
 ];
 const HILL_MID: number[][] = taper(HILL_BASE, 0.96, 0, 0);
 
@@ -214,22 +238,32 @@ const HILL: ColoredSolid[] = [
     block("trim", 8.5, 9.9, HILL_TOP, HILL_TOP + 0.08, -13, 12.5),
 ];
 
+/**
+ * Narrow enough that a 30 cm move to either side looks past it, tall enough to
+ * hide everyone behind it from the starting view.
+ */
 const ROCK_OUTLINE: number[][] = [
-    [-7.0, HILL_TOP], [7.05, HILL_TOP], [7.2, 5.5], [6.85, 9.85], [3.0, 10.0], [-2.0, 9.8], [-5.6, 8.4], [-7.2, 4.8],
+    [-5.2, HILL_TOP], [5.2, HILL_TOP], [4.75, 9.8], [3.4, 10.24], [-3.4, 10.24], [-4.75, 9.8],
 ];
 
-/** Boulder: full outline at the back, bevelled facets toward the user. */
+/** Boulder: full outline in the middle, bevelled facets to the front and back. */
 const ROCK: ColoredSolid[] = [
-    slab("rock", 11, 12.4, ROCK_OUTLINE),
-    { solid: prism("z", 12.4, 13.5, ROCK_OUTLINE, taper(ROCK_OUTLINE, 0.65, -0.8, 4.4)), color: "rock" },
+    { solid: prism("z", 11.4, 12.6, taper(ROCK_OUTLINE, 0.7, 0, HILL_TOP), ROCK_OUTLINE), color: "rock" },
+    slab("rock", 12.6, 13.2, ROCK_OUTLINE),
+    { solid: prism("z", 13.2, 14.0, ROCK_OUTLINE, taper(ROCK_OUTLINE, 0.7, -0.8, 4.4)), color: "rock" },
 ];
+
+/** Depth of the row of figures hiding at the back of the hill. */
+const HIDING_Z = -14;
 
 /** A red soldier crouching behind the rock with a spear held in front. */
-function hider(id: string, cx: number, cz: number) {
+function hider(id: string, cx: number) {
     return {
         id: id,
-        bounds: box(cx + 0.1, HILL_TOP + 2.05, cz + 0.2, 2.2, 4.1, 1.8),
-        solids: figure("enemy", cx, HILL_TOP, cz, 0.7).concat(spear(cx + 0.55, HILL_TOP, HILL_TOP + 4.1, cz + 0.86)),
+        bounds: box(cx + 0.1, HILL_TOP + 2.05, HIDING_Z + 0.2, 2.2, 4.1, 1.8),
+        solids: figure("enemy", cx, HILL_TOP, HIDING_Z, 0.7).concat(
+            spear(cx + 0.55, HILL_TOP, HILL_TOP + 4.1, HIDING_Z + 0.86)
+        ),
     };
 }
 
@@ -238,17 +272,17 @@ const ROUND_3: RoundSet = {
     occluders: [{ id: "r3_rock", solids: ROCK }],
     clueParts: [
         {
-            // Rao's man, all in yellow, standing and pointing at the path.
+            // Rao's man, all in yellow, standing and pointing the others toward the path.
             id: "r3_scout",
-            bounds: box(1.35, HILL_TOP + 2.15, -11, 3.8, 4.3, 1.4),
-            solids: figure("rao", 0.4, HILL_TOP, -11, 1.4).concat([
+            bounds: box(-2.65, HILL_TOP + 2.15, HIDING_Z, 3.6, 4.3, 1.4),
+            solids: figure("rao", -3.55, HILL_TOP, HIDING_Z, 1.15).concat([
                 // Pointing arm, raised over the others toward the path.
-                slab("rao", -10.9, -10.4, [[1.3, 3.8], [3.2, 5.0], [2.95, 5.45], [1.3, 4.4]]),
+                slab("rao", HIDING_Z + 0.1, HIDING_Z + 0.6, [[-2.65, 3.4], [-1.0, 4.6], [-1.25, 5.05], [-2.65, 4.0]]),
             ]),
         },
-        hider("r3_enemy1", 2.9, -13.2),
-        hider("r3_enemy2", 5.0, -12.2),
-        hider("r3_enemy3", 7.1, -13.2),
+        hider("r3_enemy1", -1.2),
+        hider("r3_enemy2", 1.15),
+        hider("r3_enemy3", 3.5),
     ],
     ambushSpots: [point(-5.8, 0.35, 14.8), point(0, 0.35, 14.8), point(5.8, 0.35, 14.8)],
 };

@@ -80,9 +80,46 @@ export interface ColoredSolid {
     color: ColorKey;
 }
 
+/** How a piece moves when a collapse reaches its end; angles turn about +Z. */
+export interface Swing {
+    pivot: Vec3Like;
+    angleDeg: number;
+    dropCm: number;
+}
+
 export interface Piece {
     id: string;
     solids: ColoredSolid[];
+    /** Set on pieces that give way in the round's collapse. */
+    swing?: Swing;
+}
+
+/**
+ * A crossing that gives way under the soldiers sent over it. Each side of the
+ * gap mirrors the other.
+ */
+export interface Collapse {
+    /** Distances from the middle where soldiers stand on a side, in filling order. */
+    riderX: number[];
+    deckY: number;
+    z: number;
+    /** Distance from the middle of each end of the crossing, where soldiers climb on. */
+    endX: number;
+    /** How the span under each side's soldiers moves. */
+    left: Swing;
+    right: Swing;
+}
+
+/** Where a point carried by a swinging piece is when the swing is `progress` (0..1) done. */
+export function swingPoint(swing: Swing, progress: number, p: Vec3Like): Vec3Like {
+    const angle = (swing.angleDeg * progress * Math.PI) / 180;
+    const dx = p.x - swing.pivot.x;
+    const dy = p.y - swing.pivot.y;
+    return point(
+        swing.pivot.x + dx * Math.cos(angle) - dy * Math.sin(angle),
+        swing.pivot.y + dx * Math.sin(angle) + dy * Math.cos(angle) - swing.dropCm * progress,
+        p.z
+    );
 }
 
 /** A clue piece; every solid stays inside `bounds`. */
@@ -97,8 +134,10 @@ export interface RoundSet {
     /** Large pieces that hide the clue from the starting view. */
     occluders: Piece[];
     clueParts: CluePart[];
-    /** Feet positions where the red soldiers appear after a bad order, at the place concerned. */
+    /** Feet positions where red soldiers appear after a bad order; empty for none. */
     ambushSpots: Vec3Like[];
+    /** Set when a bad order brings the crossing down under the soldiers lost to it. */
+    collapse?: Collapse;
 }
 
 export interface ArmySlot {
@@ -287,7 +326,7 @@ export const UI_SLOTS = {
 
 /**
  * Surfaces shown in front of the user's current view. Offsets are cm in the
- * plane facing the user: x right, y up, origin at the centre of the view.
+ * plane facing the user: x right, y up, origin at the centre of the group.
  */
 export const VIEW_SLOTS = {
     result: point(0, 0, 0),
@@ -298,23 +337,45 @@ export const VIEW_SLOTS = {
     playAgain: point(0, -6, 0),
 };
 
-/** Half width and half height (cm) of what each view group must keep on screen. */
+/** Half width and half height (cm) of each view group. */
 export const VIEW_EXTENTS = {
     result: point(25, 2.3, 0),
     accusation: point(25, 8.1, 0),
     end: point(22, 9.2, 0),
 };
 
+/** Highest points of the board, generals and counter; view groups stay above them. */
+export const BOARD_SKYLINE: Vec3Like[] = [
+    point(-23.5, 9.4, -10.5),
+    point(23.5, 9.4, -10.5),
+    point(-20.5, 9.4, -7.5),
+    point(20.5, 9.4, -7.5),
+    point(-8.5, 9.8, -17.5),
+    point(0, 9.8, -17.5),
+    point(8.5, 9.8, -17.5),
+    point(-5, 10.25, 12.6),
+    point(0, 10.25, 12.6),
+    point(5, 10.25, 12.6),
+    point(0, 10.15, 15.5),
+];
+
 /** Placement and following of the view surfaces. */
 export const VIEW_FOLLOW = {
     distanceCm: 100,
-    /** Following starts when a corner passes this fraction of the half view... */
-    leaveFraction: 1.0,
-    /** ...and stops once every corner is back inside this one, facing the viewer. */
-    arriveFraction: 0.95,
-    arriveAngleDeg: 8,
+    /** Clear space left between the board's skyline and the bottom of a group. */
+    boardGapDeg: 1,
+    /** A group is placed no higher than this fraction of the half view, so all of it shows. */
+    topFraction: 0.96,
+    /** Following starts after this much head turn away from the group... */
+    turnDeg: 15,
+    /** ...and stops this close to centred and facing the user. */
+    arriveDeg: 0.2,
+    /** After the head comes back down, a group this much higher than needed follows it. */
+    settleDeg: 5,
     /** Exponential approach rate per second while following. */
     rate: 5,
+    /** A ray this close to a group counts as aiming at it. */
+    aimMarginCm: 2,
     /** Above every board visual, so the table never hides a view surface. */
     renderOrder: 100,
 };

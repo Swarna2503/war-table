@@ -1,6 +1,7 @@
 /**
  * Done criterion 2: each round's clue is hidden or unnoticeable from the starting
- * view and obvious after a 30 cm move to at least one side. The fractions come from the lens's own
+ * view and obvious after a 30 cm move to at least one side; round 3's figures must
+ * show clearly together from both sides. The fractions come from the lens's own
  * visibility computation over its layout data (self-referential); the enabled
  * pieces and the UI sight lines are read from the live scene.
  */
@@ -12,6 +13,7 @@ import {
   ROUNDS,
   START_EYE,
   START_JITTER_CM,
+  TOGETHER_FRACTION,
   UNNOTICEABLE_FRACTION
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
@@ -79,7 +81,17 @@ export class WarTableC2_ClueHiddenAndRevealed extends Scenario {
         for (const [label, eye] of eyes) {
           const result = fractions(eye)
           for (const r of result) checks.note(`round ${round} ${r.id} from ${label}: ${r.fraction.toFixed(2)}`)
-          if (result.length > 0 && result.every((r) => r.fraction >= OBVIOUS_FRACTION)) obviousFrom.push(label)
+          // The two splintered deck ends are one clue; each side sees one end better.
+          const ends = result.filter((r) => r.id.indexOf("r2_brokenEnd") === 0)
+          const whole = result.filter((r) => ends.indexOf(r) < 0).map((r) => r.fraction)
+          if (ends.length > 0) whole.push(ends.reduce((sum, r) => sum + r.fraction, 0) / ends.length)
+          if (whole.length > 0 && whole.every((f) => f >= OBVIOUS_FRACTION)) obviousFrom.push(label)
+          if (round === 3) {
+            checks.that(
+              result.length === 4 && result.every((r) => r.fraction >= TOGETHER_FRACTION),
+              `round 3: Rao's man and all three red soldiers show clearly together from ${label}`
+            )
+          }
         }
         checks.note(`round ${round}: whole clue obvious from: ${obviousFrom.join(" and ") || "neither side"}`)
         checks.that(obviousFrom.length > 0, `round ${round}: the whole clue is obvious from at least one side`)
