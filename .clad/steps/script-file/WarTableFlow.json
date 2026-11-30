@@ -1,0 +1,1 @@
+{"path": "Assets/Scripts/WarTableFlow.ts", "role": "Plain-class game state machine: sole owner of phase, round, soldier count and the update-driven phase timer", "inputs": [], "exports": ["WarTableFlow"], "concerns": "none"}

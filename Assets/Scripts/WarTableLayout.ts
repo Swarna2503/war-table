@@ -1,0 +1,310 @@
+/**
+ * WarTableLayout
+ * Owns: the single source of truth for the shared solid types and for the board,
+ *   figure, army, UI and viewpoint positions. All values are WarTableRoot-local
+ *   cm: origin = centre of the tabletop top surface, +X user's right, +Y up,
+ *   +Z toward the user. The per-round solids live in WarTableRoundSets.
+ * Inputs: none (layout is an invariant, not an Inspector knob).
+ * Must not: touch the scene or any Lens API. The scene builder renders these
+ *   solids and WarTableVisibility ray-tests the same ones.
+ */
+import type { GeneralId, Vec3Like } from "./WarTableContracts";
+
+/** Axis-aligned box. */
+export interface BoxSolid {
+    kind: "box";
+    center: Vec3Like;
+    size: Vec3Like;
+}
+
+/**
+ * Convex polygon extruded along one axis from `from` to `to`.
+ * axis "x": profile points are [z, y]. axis "y": [x, z]. axis "z": [x, y].
+ * Profile winding may be either direction. An `endProfile` (the profile at
+ * `to`) tapers the solid; make it with `taper` so every side face stays flat.
+ */
+export interface PrismSolid {
+    kind: "prism";
+    axis: "x" | "y" | "z";
+    from: number;
+    to: number;
+    profile: number[][];
+    endProfile?: number[][];
+}
+
+export type Solid = BoxSolid | PrismSolid;
+
+/** Colours with a fixed value in FIXED_COLORS. */
+export type FixedColorKey =
+    | "tent"
+    | "tentShade"
+    | "tentTrim"
+    | "wood"
+    | "plank"
+    | "arch"
+    | "freshWood"
+    | "stone"
+    | "stoneTrim"
+    | "water"
+    | "foam"
+    | "grass"
+    | "grassTop"
+    | "rock"
+    | "flame"
+    | "flameCore"
+    | "smoke"
+    | "skin"
+    | "trim";
+/** "terrain", "ally", "enemy", "rao", "meera" are Inspector colours; "team" = owner's colour. */
+export type ColorKey = FixedColorKey | "terrain" | "ally" | "enemy" | "rao" | "meera" | "team";
+
+/** RGB 0..1. No dark values: the display is additive. */
+export const FIXED_COLORS: Record<FixedColorKey, number[]> = {
+    tent: [0.78, 0.66, 1.0],
+    tentShade: [0.52, 0.4, 0.76],
+    tentTrim: [1.0, 0.95, 0.78],
+    wood: [0.78, 0.54, 0.32],
+    plank: [0.94, 0.72, 0.46],
+    arch: [0.58, 0.44, 0.36],
+    freshWood: [1.0, 0.9, 0.62],
+    stone: [0.74, 0.8, 0.88],
+    stoneTrim: [0.94, 0.95, 0.98],
+    water: [0.34, 0.7, 1.0],
+    foam: [0.76, 0.92, 1.0],
+    grass: [0.44, 0.7, 0.34],
+    grassTop: [0.56, 0.84, 0.4],
+    rock: [0.8, 0.74, 0.68],
+    flame: [1.0, 0.55, 0.12],
+    flameCore: [1.0, 0.88, 0.3],
+    smoke: [0.84, 0.85, 0.88],
+    skin: [0.95, 0.76, 0.58],
+    trim: [0.96, 0.94, 0.86],
+};
+
+export interface ColoredSolid {
+    solid: Solid;
+    color: ColorKey;
+}
+
+export interface Piece {
+    id: string;
+    solids: ColoredSolid[];
+}
+
+/** A clue piece; every solid stays inside `bounds`. */
+export interface CluePart extends Piece {
+    bounds: BoxSolid;
+}
+
+/** Everything that appears only during one round. */
+export interface RoundSet {
+    /** Low ground features (river, bridge deck, hill). */
+    terrain: Piece[];
+    /** Large pieces that hide the clue from the starting view. */
+    occluders: Piece[];
+    clueParts: CluePart[];
+}
+
+export interface ArmySlot {
+    id: string;
+    /** Base (feet) position. */
+    position: Vec3Like;
+}
+
+export interface GeneralSlot {
+    id: GeneralId;
+    position: Vec3Like;
+}
+
+export function point(x: number, y: number, z: number): Vec3Like {
+    return { x: x, y: y, z: z };
+}
+
+export function box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): BoxSolid {
+    return { kind: "box", center: point(cx, cy, cz), size: point(sx, sy, sz) };
+}
+
+export function prism(
+    axis: "x" | "y" | "z",
+    from: number,
+    to: number,
+    profile: number[][],
+    endProfile?: number[][]
+): PrismSolid {
+    return { kind: "prism", axis: axis, from: from, to: to, profile: profile, endProfile: endProfile };
+}
+
+/** `profile` scaled about the point (u, v); every edge stays parallel to its source. */
+export function taper(profile: number[][], scale: number, u: number, v: number): number[][] {
+    return profile.map((p) => [u + (p[0] - u) * scale, v + (p[1] - v) * scale]);
+}
+
+/** Planar face of a convex solid; vertices run counter-clockwise seen from outside. */
+export interface Face {
+    /** Unit outward normal. */
+    normal: Vec3Like;
+    vertices: Vec3Like[];
+}
+
+/** Outward faces of a solid, shared by mesh building and visibility tests. */
+export function solidFaces(solid: Solid): Face[] {
+    const lower: Vec3Like[] = [];
+    const upper: Vec3Like[] = [];
+    if (solid.kind === "box") {
+        const c = solid.center;
+        const hx = solid.size.x / 2;
+        const hy = solid.size.y / 2;
+        const hz = solid.size.z / 2;
+        const corners = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]];
+        for (let i = 0; i < corners.length; i++) {
+            lower.push(point(c.x + corners[i][0], c.y + corners[i][1], c.z - hz));
+            upper.push(point(c.x + corners[i][0], c.y + corners[i][1], c.z + hz));
+        }
+    } else {
+        const end = solid.endProfile || solid.profile;
+        for (let i = 0; i < solid.profile.length; i++) {
+            lower.push(prismPoint(solid.axis, solid.from, solid.profile[i]));
+            upper.push(prismPoint(solid.axis, solid.to, end[i]));
+        }
+    }
+    const polygons: Vec3Like[][] = [lower, upper];
+    for (let i = 0; i < lower.length; i++) {
+        const j = (i + 1) % lower.length;
+        polygons.push([lower[i], lower[j], upper[j], upper[i]]);
+    }
+    const middle = average(lower.concat(upper));
+    return polygons.map((vertices) => orientedFace(vertices, middle));
+}
+
+function prismPoint(axis: "x" | "y" | "z", along: number, p: number[]): Vec3Like {
+    if (axis === "x") {
+        return point(along, p[1], p[0]);
+    }
+    return axis === "y" ? point(p[0], along, p[1]) : point(p[0], p[1], along);
+}
+
+function average(points: Vec3Like[]): Vec3Like {
+    const sum = point(0, 0, 0);
+    for (let i = 0; i < points.length; i++) {
+        sum.x += points[i].x;
+        sum.y += points[i].y;
+        sum.z += points[i].z;
+    }
+    return point(sum.x / points.length, sum.y / points.length, sum.z / points.length);
+}
+
+function orientedFace(vertices: Vec3Like[], solidMiddle: Vec3Like): Face {
+    // Newell's method gives a normal that follows the vertex winding.
+    let nx = 0;
+    let ny = 0;
+    let nz = 0;
+    for (let i = 0; i < vertices.length; i++) {
+        const a = vertices[i];
+        const b = vertices[(i + 1) % vertices.length];
+        nx += (a.y - b.y) * (a.z + b.z);
+        ny += (a.z - b.z) * (a.x + b.x);
+        nz += (a.x - b.x) * (a.y + b.y);
+    }
+    const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    const faceMiddle = average(vertices);
+    const outward =
+        nx * (faceMiddle.x - solidMiddle.x) +
+        ny * (faceMiddle.y - solidMiddle.y) +
+        nz * (faceMiddle.z - solidMiddle.z);
+    const sign = outward < 0 ? -1 : 1;
+    return {
+        normal: point((sign * nx) / length, (sign * ny) / length, (sign * nz) / length),
+        vertices: sign < 0 ? vertices.slice().reverse() : vertices.slice(),
+    };
+}
+
+// ---------------------------------------------------------------- Board ----
+
+export const TABLETOP_NAME = "VirtualTabletopStandIn";
+export const TABLETOP: Piece = {
+    id: TABLETOP_NAME,
+    solids: [{ solid: box(0, -0.5, 0, 50, 1, 35), color: "terrain" }],
+};
+
+// -------------------------------------------------------------- Figures ----
+
+/** Soldier solids relative to the feet; fits 1.8 x 4 x 1.4. */
+export const SOLDIER_SIZE: Vec3Like = point(1.8, 4, 1.4);
+export const SOLDIER_PARTS: ColoredSolid[] = [
+    { solid: box(-0.42, 0.7, 0, 0.6, 1.4, 0.9), color: "team" },
+    { solid: box(0.42, 0.7, 0, 0.6, 1.4, 0.9), color: "team" },
+    { solid: box(0, 2.25, 0, 1.8, 1.7, 1.4), color: "team" },
+    { solid: box(0, 3.55, 0, 1.0, 0.9, 1.0), color: "team" },
+];
+
+/** General solids relative to the feet; fits 3 x 6 x 3. */
+export const GENERAL_SIZE: Vec3Like = point(3, 6, 3);
+export const GENERAL_PARTS: ColoredSolid[] = [
+    { solid: box(0, 0.3, 0, 3, 0.6, 3), color: "trim" },
+    { solid: prism("z", -1.0, 1.0, [[-1.4, 0.6], [1.4, 0.6], [0.8, 4.0], [-0.8, 4.0]]), color: "team" },
+    { solid: box(0, 4.6, 0, 1.4, 1.2, 1.4), color: "skin" },
+    { solid: prism("z", -0.9, 0.9, [[-1.0, 5.2], [1.0, 5.2], [0, 6.0]]), color: "team" },
+];
+
+export const GENERALS: GeneralSlot[] = [
+    { id: "rao", position: point(-22, 0, -9) },
+    { id: "meera", position: point(22, 0, -9) },
+];
+
+/** White soldiers in FALL ORDER: sides alternate, rear row (nearest the user) first. */
+export const ARMY_SLOTS: ArmySlot[] = [
+    { id: "soldierL1", position: point(-15, 0, 8) },
+    { id: "soldierR1", position: point(15, 0, 8) },
+    { id: "soldierL2", position: point(-18.2, 0, 8) },
+    { id: "soldierR2", position: point(18.2, 0, 8) },
+    { id: "soldierL3", position: point(-15, 0, 4.25) },
+    { id: "soldierR3", position: point(15, 0, 4.25) },
+    { id: "soldierL4", position: point(-18.2, 0, 4.25) },
+    { id: "soldierR4", position: point(18.2, 0, 4.25) },
+    { id: "soldierL5", position: point(-15, 0, 0.5) },
+    { id: "soldierR5", position: point(15, 0, 0.5) },
+    { id: "soldierL6", position: point(-18.2, 0, 0.5) },
+    { id: "soldierR6", position: point(18.2, 0, 0.5) },
+];
+
+/** Red soldiers that appear only after a bad order. */
+export const AMBUSH_SLOTS: ArmySlot[] = [
+    { id: "ambush1", position: point(-17.5, 0, -7.5) },
+    { id: "ambush2", position: point(-13.5, 0, -7.5) },
+    { id: "ambush3", position: point(16.5, 0, -7.5) },
+];
+
+// ------------------------------------------------------------------- UI ----
+
+/** Root positions of the upright UI surfaces. */
+export const UI_SLOTS = {
+    narration: point(0, 26, -17.5),
+    claim: point(0, 26, -17.5),
+    raoOrder: point(-14, 15.7, -17.5),
+    meeraOrder: point(14, 15.7, -17.5),
+    counter: point(0, 7.9, -17.5),
+    accuseRao: point(-14, 15.7, -17.5),
+    accuseMeera: point(14, 15.7, -17.5),
+    end: point(0, 21.7, -17.5),
+    playAgain: point(0, 10.4, -17.5),
+};
+
+// ------------------------------------------------------------ Viewpoints ----
+
+export const EYES = {
+    start: point(0, 20, 80),
+    revealRight: point(45, 20, 80),
+    revealLeft: point(-45, 20, 80),
+};
+
+/** One-time placement from the settled camera pose, and UI turning limits. */
+export const PLACEMENT = {
+    distanceCm: 80,
+    dropCm: 20,
+    minSettleSeconds: 0.5,
+    maxWaitSeconds: 2.0,
+    stableFrames: 10,
+    positionToleranceCm: 0.5,
+    headingToleranceDeg: 1,
+    uiYawClampDeg: 35,
+};

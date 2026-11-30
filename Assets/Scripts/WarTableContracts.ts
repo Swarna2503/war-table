@@ -1,0 +1,132 @@
+/**
+ * WarTableContracts
+ * Owns: shared types, stable names and the ports between flow, board, army and UI.
+ * Inputs: none.
+ * Must not: hold state, game rules, geometry or scene access.
+ */
+
+/** Prefix for every log line of this experience. */
+export const LOG_PREFIX = "[WarTable]";
+
+export type GeneralId = "rao" | "meera";
+
+export type Phase =
+    | "placing"
+    | "opening"
+    | "roundLabel"
+    | "claim1"
+    | "claim2"
+    | "prompt"
+    | "investigation"
+    | "movement"
+    | "result"
+    | "accusation"
+    | "end";
+
+/** Read-only description of one UI element, reported by the UI modules. */
+export interface ElementView {
+    id: string;
+    visible: boolean;
+    text: string;
+    worldCorners: vec3[];
+    target: SceneObject | null;
+}
+
+export interface ClueVisibility {
+    id: string;
+    fraction: number;
+}
+
+export interface Snapshot {
+    phase: Phase;
+    /** 1-based; 0 before the first round. */
+    round: number;
+    soldierCount: number;
+    visibleSoldierCount: number;
+    elements: ElementView[];
+    visibleClueParts: string[];
+    lastChoice: GeneralId | null;
+    won: boolean | null;
+}
+
+/** Plain point in WarTableRoot-local centimetres. A Lens vec3 satisfies it. */
+export interface Vec3Like {
+    x: number;
+    y: number;
+    z: number;
+}
+
+export interface FlowTimings {
+    opening: number;
+    roundLabel: number;
+    claim: number;
+    round1Prompt: number;
+    movement: number;
+    result: number;
+}
+
+export interface FlowSettings {
+    timings: FlowTimings;
+    startingSoldiers: number;
+    lossPerBadOrder: number;
+}
+
+/** Subset of WarTableNarrationUI used by the flow. */
+export interface NarrationView {
+    showNarration(text: string): void;
+    showClaim(general: GeneralId, sentence: string): void;
+    hideMessage(): void;
+    setSoldierCount(count: number): void;
+    setCounterVisible(visible: boolean): void;
+    hideAll(): void;
+}
+
+/** Subset of WarTableOrdersUI used by the flow. */
+export interface OrdersView {
+    showOrders(raoOrder: string, meeraOrder: string): void;
+    lockOrder(general: GeneralId): void;
+    showAccusation(): void;
+    hideAll(): void;
+}
+
+/** Subset of WarTableEndUI used by the flow. */
+export interface EndView {
+    showEnd(title: string, explanation: string): void;
+    hideAll(): void;
+}
+
+/** Round-specific terrain, occluders and clue on the board. */
+export interface BoardPort {
+    showRoundSet(roundIndex: number): void;
+    hideRoundSet(): void;
+}
+
+export interface MoveCommand {
+    /** Z offset applied to every living soldier (negative = toward the far edge). */
+    dz: number;
+    /** Number of soldiers that fall, fade and are removed. */
+    losses: number;
+    /** True when enemy soldiers appear. */
+    ambush: boolean;
+    durationSeconds: number;
+}
+
+export interface ArmyPort {
+    beginMove(command: MoveCommand): void;
+    /** Jumps the running move to its final state. Safe to call when idle. */
+    finishMove(): void;
+    /** Living soldiers return home and enemies hide; fallen soldiers stay gone. */
+    resetPositions(): void;
+    /** New game: every soldier stands at home again and enemies hide. */
+    restoreAll(): void;
+}
+
+/** One soldier piece built by the scene builder and driven by the army controller. */
+export interface UnitHandle {
+    id: string;
+    object: SceneObject;
+    /** Base (feet) position, local to the object's parent. */
+    home: Vec3Like;
+    /** 1 = opaque; below 1 the piece is alpha blended. */
+    setAlpha(alpha: number): void;
+}

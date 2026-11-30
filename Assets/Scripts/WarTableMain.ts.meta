@@ -1,0 +1,110 @@
+- !<AssetImportMetadata/02aa5b61-481c-4a9c-af71-e72e4bec6fbd>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 3a003831-d9e4-486a-9ccb-e3e65a0c71fa
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 3a003831-d9e4-486a-9ccb-e3e65a0c71fa
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 022b5c42-22d7-4fea-bdee-2ed4292e9eb4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/022b5c42-22d7-4fea-bdee-2ed4292e9eb4>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: aa6af059-824b-45a3-ba3a-d44458860a82
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accuseMeeraRoot: false
+    accuseRaoRoot: false
+    claimRoot: false
+    claimSeconds: false
+    counterRoot: false
+    endRoot: false
+    endUI: false
+    lossPerBadOrder: false
+    mainCamera: false
+    meeraOrderRoot: false
+    movementSeconds: false
+    narrationRoot: false
+    narrationUI: false
+    openingSeconds: false
+    ordersUI: false
+    playAgainRoot: false
+    raoOrderRoot: false
+    resultSeconds: false
+    round1PromptSeconds: false
+    roundLabelSeconds: false
+    sceneBuilder: false
+    startingSoldiers: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - narrationUI: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      ordersUI: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      endUI: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      sceneBuilder: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      mainCamera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      narrationRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      claimRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      counterRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      raoOrderRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      meeraOrderRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      accuseRaoRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      accuseMeeraRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      endRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      playAgainRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      startingSoldiers: !<float> 12.000000
+      lossPerBadOrder: !<float> 3.000000
+      openingSeconds: !<float> 3.000000
+      roundLabelSeconds: !<float> 1.000000
+      claimSeconds: !<float> 4.000000
+      round1PromptSeconds: !<float> 3.000000
+      movementSeconds: !<float> 3.000000
+      resultSeconds: !<float> 3.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 narrationUI {"hint":"Narration, claim and soldier counter UI module"}'
+    - '// @input AssignableType_2 ordersUI {"hint":"Order and accusation banners UI module"}'
+    - '// @input AssignableType_3 endUI {"hint":"End screen and Play again UI module"}'
+    - '// @input AssignableType_4 sceneBuilder {"hint":"Builds the tabletop, figures and round pieces"}'
+    - '// @input Component.Camera mainCamera {"hint":"Main scene camera, used once for placement and to turn the UI"}'
+    - '// @input SceneObject narrationRoot {"hint":"UI surface: narration line"}'
+    - "// @input SceneObject claimRoot {\"hint\":\"UI surface: general's claim\"}"
+    - '// @input SceneObject counterRoot {"hint":"UI surface: soldier counter"}'
+    - '// @input SceneObject raoOrderRoot {"hint":"UI surface: Rao order banner (left)"}'
+    - '// @input SceneObject meeraOrderRoot {"hint":"UI surface: Meera order banner (right)"}'
+    - '// @input SceneObject accuseRaoRoot {"hint":"UI surface: accuse Rao"}'
+    - '// @input SceneObject accuseMeeraRoot {"hint":"UI surface: accuse Meera"}'
+    - '// @input SceneObject endRoot {"hint":"UI surface: end screen"}'
+    - '// @input SceneObject playAgainRoot {"hint":"UI surface: Play again"}'
+    - '// @input float startingSoldiers = 12 {"hint":"Soldiers at the start of a game (at most 12)"}'
+    - '// @input float lossPerBadOrder = 3 {"hint":"Soldiers lost to one bad order"}'
+    - '// @input float openingSeconds = 3 {"hint":"Seconds the opening line shows"}'
+    - '// @input float roundLabelSeconds = 1 {"hint":"Seconds the round label shows"}'
+    - '// @input float claimSeconds = 4 {"hint":"Seconds each claim shows"}'
+    - '// @input float round1PromptSeconds = 3 {"hint":"Seconds the round 1 prompt shows"}'
+    - '// @input float movementSeconds = 3 {"hint":"Seconds the soldiers move after an order"}'
+    - '// @input float resultSeconds = 3 {"hint":"Seconds the result line shows"}'

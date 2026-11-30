@@ -31,3 +31,6 @@ ls-live-instance.json.tmp
 .cursor/
 .codex/
 .vscode/
+
+# Added by Lens Studio (LEAF plugin)
+leaf_plugin_settings.json

@@ -1,0 +1,34 @@
+{
+  "step": "audit-static",
+  "status": "ok",
+  "errors": [],
+  "deviations": [
+    "Scope: static, Phase 1 only. Missing rounds 2/3, accusation, end screen flow and Play again were not counted. No recompile, preview, scene structure, placement or save check run (runtime/other steps own them)",
+    "requireAsset lint: 0 calls in Assets/Scripts, so nothing unresolved. Meshes, sfx, icons and music none planned. All 9 planned scripts, 3 UI modules and UIKitHelpers.ts are on disk with .meta files; each non-entry file is imported by another script",
+    "Assets/Materials/WarTableUnlit.mat and .meta were on disk at audit time (created concurrently, with unlit.graphShader); its binding to WarTableSceneBuilder.baseMaterial is a scene fact left to audit-runtime",
+    "Wiring manifest in scripts.json covers all 23 WarTableMain and 6 WarTableSceneBuilder inputs; the 9 UI root inputs are reported wired by bootstrap-ui.json. Actual scene wiring not verified here",
+    "Hard Rule 3: found 3 Component.Text creations and UIKit imports outside a *UI.ts name, all in UIKitHelpers.ts. Treated as the UI layer's composition helper (imported only by the 3 UI modules; specs-build-ui prescribes project-local composition code on helper version mismatch), not a violation. No hits in Main or controllers. Carve-out: 0 matches annotated, 0 violations. No hand-rolled BackPlate, Button or magic-offset label stack (UIKit Button, RoundedRectangle, FlexLayout)",
+    "Theme-private writes, BackPlate, hand-made close button: no hits. Music check not applicable. File sizes: max 341 lines (WarTableSceneBuilder.ts), none over 400; WarTableLayout.ts (335) will likely cross 400 when rounds 2/3 are appended",
+    "Static copy/colour/timing check against the brief: round 1 claims, orders, opening, round label, prompt, result lines, 'Soldiers: 12', 12 soldiers, loss 3, timings 3/1/4/3/3/3, banner 17x8.6 cm at x -14/+14, Rao left, white allies, red enemies, yellow Rao, blue Meera, no dark text: no mismatch. Rendered letter height (about 2 cm) is not verifiable statically",
+    "Not a documented check: general colours are separate inputs on WarTableSceneBuilder (Meera 0.36,0.66,1) and on the Narration/Orders UI modules (Meera 0.58,0.82,1), so retuning one does not change the others",
+    "UIKitHelpers.ts is not listed in plan.script_plan.files (already declared by the ui step)",
+    "git status at session start shows four tracked files under .agents/skills/plan-lens/ deleted (already reported by earlier steps); not restored"
+  ],
+  "retries": 0,
+  "issues": [
+    {
+      "category": "exposure-knob-cap",
+      "severity": "soft",
+      "file": "Assets/Scripts/WarTableMain.ts",
+      "detail": "Interactive tier, but WarTableMain exposes 9 tunable @inputs (lines 78-112: startingSoldiers, lossPerBadOrder, six *Seconds timings, debugColliders), over the ~6 cap. The plan's exposure_plan explicitly requested the two soldier values and six timings, so accepting this as planned is reasonable; otherwise demote some timings to in-code defaults.",
+      "responsible_step": "scripts"
+    },
+    {
+      "category": "exposure-knob-no-effect",
+      "severity": "soft",
+      "file": "Assets/Scripts/WarTableMain.ts",
+      "detail": "debugColliders (hint 'Draw every collider as a wireframe') reaches no collider: setColliderDebugAll runs once in onStart (line 232) over WarTableRoot's subtree only. No script creates a collider there; the only expected colliders belong to UIKit buttons built later in the UI modules' OnStartEvent under UI roots that bootstrap-ui.json lists as separate created_roots. Fix: apply the walker to the UI surface roots after the buttons exist, or drop the input.",
+      "responsible_step": "scripts"
+    }
+  ]
+}

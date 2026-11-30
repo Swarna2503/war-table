@@ -1,0 +1,346 @@
+/**
+ * WarTableSceneBuilder
+ * Owns: building all board geometry from WarTableLayout and WarTableRoundSets
+ *   with MeshBuilder, baked per-face shading, and showing only the current round set.
+ * Inputs: unlit base material and the five team / terrain colours.
+ * Must not: define geometry or positions of its own, hold game rules or move
+ *   soldiers. No black or very dark colours: the display is additive.
+ */
+import { BoardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
+import {
+    AMBUSH_SLOTS,
+    ARMY_SLOTS,
+    ArmySlot,
+    ColoredSolid,
+    ColorKey,
+    Face,
+    FIXED_COLORS,
+    GENERAL_PARTS,
+    GENERALS,
+    Piece,
+    SOLDIER_PARTS,
+    solidFaces,
+    TABLETOP,
+    TABLETOP_NAME,
+} from "./WarTableLayout";
+import { ROUND_SETS } from "./WarTableRoundSets";
+
+/** A colour key that names a concrete colour; what "team" resolves to. */
+type OwnerKey = Exclude<ColorKey, "team">;
+
+/** Faces that end up with the same final colour and therefore share one mesh. */
+interface FaceBatch {
+    rgb: number[];
+    faces: Face[];
+}
+
+/** Owner used by pieces that belong to no side. */
+const NEUTRAL_OWNER: OwnerKey = "trim";
+
+/** Unit direction toward the imagined light: above, left of and in front of the table. */
+const LIGHT_DIRECTION: Vec3Like = { x: -0.62, y: 0.7, z: 0.355 };
+/** Brightness of faces turned away from the light; kept high for the additive display. */
+const SHADE_AMBIENT = 0.56;
+const SHADE_DIFFUSE = 0.62;
+/** Shades snap to this step so nearly parallel faces share one material. */
+const SHADE_STEP = 0.04;
+
+@component
+export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPort {
+    @input
+    @hint("Unlit opaque material; cloned for every colour used on the board.")
+    baseMaterial: Material;
+
+    @input
+    @hint("Colour of the player's soldiers.")
+    @widget(new ColorWidget())
+    allyColor: vec4 = new vec4(0.95, 0.95, 0.92, 1);
+
+    @input
+    @hint("Colour of enemy soldiers and enemy clue pieces.")
+    @widget(new ColorWidget())
+    enemyColor: vec4 = new vec4(0.95, 0.24, 0.18, 1);
+
+    @input
+    @hint("Team colour of General Rao.")
+    @widget(new ColorWidget())
+    raoColor: vec4 = new vec4(1.0, 0.82, 0.12, 1);
+
+    @input
+    @hint("Team colour of General Meera.")
+    @widget(new ColorWidget())
+    meeraColor: vec4 = new vec4(0.36, 0.66, 1.0, 1);
+
+    @input
+    @hint("Colour of the tabletop and terrain.")
+    @widget(new ColorWidget())
+    terrainColor: vec4 = new vec4(0.84, 0.72, 0.48, 1);
+
+    private content: SceneObject | null = null;
+    private roundGroups: SceneObject[] = [];
+    private clueObjects: { id: string; object: SceneObject }[] = [];
+    private allyUnits: UnitHandle[] = [];
+    private ambushUnits: UnitHandle[] = [];
+    private roundIndex: number = -1;
+
+    /** Creates the whole board, hidden. Safe to call more than once. */
+    build(): void {
+        if (this.content) {
+            return;
+        }
+        if (!this.baseMaterial) {
+            print(LOG_PREFIX + " ERROR: WarTableSceneBuilder.baseMaterial is not wired; board not built.");
+            return;
+        }
+
+        const root = this.getSceneObject();
+        const transform = root.getTransform();
+        transform.setLocalPosition(vec3.zero());
+        transform.setLocalRotation(quat.quatIdentity());
+        transform.setLocalScale(vec3.one());
+
+        const content = this.createChild("WarTableContent", root);
+        content.enabled = false;
+        this.content = content;
+
+        const staticMaterials = new Map<string, Material>();
+        this.createPiece(TABLETOP_NAME, TABLETOP, content, staticMaterials);
+        this.buildGenerals(content, staticMaterials);
+        this.allyUnits = ARMY_SLOTS.map((slot) => this.createSoldier(slot, "ally", content));
+        this.ambushUnits = AMBUSH_SLOTS.map((slot) => {
+            const unit = this.createSoldier(slot, "enemy", content);
+            unit.object.enabled = false;
+            return unit;
+        });
+        this.buildRoundSets(content, staticMaterials);
+    }
+
+    setContentVisible(visible: boolean): void {
+        if (this.content) {
+            this.content.enabled = visible;
+        }
+    }
+
+    showRoundSet(roundIndex: number): void {
+        this.hideRoundSet();
+        const group = this.roundGroups[roundIndex];
+        if (!group) {
+            print(LOG_PREFIX + " WARNING: no round set for index " + roundIndex + "; showing none.");
+            return;
+        }
+        group.enabled = true;
+        this.roundIndex = roundIndex;
+    }
+
+    hideRoundSet(): void {
+        for (let i = 0; i < this.roundGroups.length; i++) {
+            this.roundGroups[i].enabled = false;
+        }
+        this.roundIndex = -1;
+    }
+
+    /** Player soldiers in ARMY_SLOTS order, which is the fall order. */
+    getAllyUnits(): UnitHandle[] {
+        return this.allyUnits.slice();
+    }
+
+    /** Ambush soldiers in AMBUSH_SLOTS order. */
+    getAmbushUnits(): UnitHandle[] {
+        return this.ambushUnits.slice();
+    }
+
+    getEnabledCluePartIds(): string[] {
+        return this.clueObjects.filter((clue) => clue.object.isEnabledInHierarchy).map((clue) => clue.id);
+    }
+
+    /** -1 when no round set is shown. */
+    getRoundIndex(): number {
+        return this.roundIndex;
+    }
+
+    private buildGenerals(parent: SceneObject, materials: Map<string, Material>): void {
+        for (let i = 0; i < GENERALS.length; i++) {
+            const general = GENERALS[i];
+            const figure = this.createChild(general.id + "Figure", parent);
+            figure.getTransform().setLocalPosition(this.toVec3(general.position));
+            this.addSolids(figure, GENERAL_PARTS, general.id, materials);
+        }
+    }
+
+    private buildRoundSets(parent: SceneObject, materials: Map<string, Material>): void {
+        for (let i = 0; i < ROUND_SETS.length; i++) {
+            const set = ROUND_SETS[i];
+            const group = this.createChild("RoundSet" + (i + 1), parent);
+            group.enabled = false;
+            this.roundGroups.push(group);
+
+            const scenery = set.terrain.concat(set.occluders);
+            for (let j = 0; j < scenery.length; j++) {
+                this.createPiece(scenery[j].id, scenery[j], group, materials);
+            }
+            for (let j = 0; j < set.clueParts.length; j++) {
+                const part = set.clueParts[j];
+                const object = this.createPiece(part.id, part, group, materials);
+                this.clueObjects.push({ id: part.id, object: object });
+            }
+        }
+    }
+
+    /** A static piece: its solids are already in board-local coordinates. */
+    private createPiece(
+        name: string,
+        piece: Piece,
+        parent: SceneObject,
+        materials: Map<string, Material>
+    ): SceneObject {
+        const object = this.createChild(name, parent);
+        this.addSolids(object, piece.solids, NEUTRAL_OWNER, materials);
+        return object;
+    }
+
+    /** A soldier owns its material clones so it can fade on its own. */
+    private createSoldier(slot: ArmySlot, owner: OwnerKey, parent: SceneObject): UnitHandle {
+        const object = this.createChild(slot.id, parent);
+        object.getTransform().setLocalPosition(this.toVec3(slot.position));
+        const materials = new Map<string, Material>();
+        this.addSolids(object, SOLDIER_PARTS, owner, materials);
+        const owned = Array.from(materials.values());
+        return {
+            id: slot.id,
+            object: object,
+            home: this.toVec3(slot.position),
+            setAlpha: (alpha: number) => this.applyAlpha(owned, alpha),
+        };
+    }
+
+    private applyAlpha(materials: Material[], alpha: number): void {
+        const clamped = Math.max(0, Math.min(1, alpha));
+        const opaque = clamped >= 1;
+        for (let i = 0; i < materials.length; i++) {
+            const pass = materials[i].mainPass;
+            const color: vec4 = pass.baseColor;
+            pass.blendMode = opaque ? BlendMode.Disabled : BlendMode.Normal;
+            pass.depthWrite = true;
+            pass.baseColor = new vec4(color.r, color.g, color.b, clamped);
+        }
+    }
+
+    private createChild(name: string, parent: SceneObject): SceneObject {
+        const object = global.scene.createSceneObject(name);
+        object.setParent(parent);
+        object.layer = parent.layer;
+        return object;
+    }
+
+    /** Adds one visual per final colour so faces of equal colour share a draw call. */
+    private addSolids(
+        object: SceneObject,
+        solids: ColoredSolid[],
+        owner: OwnerKey,
+        materials: Map<string, Material>
+    ): void {
+        const batches = new Map<string, FaceBatch>();
+        for (let i = 0; i < solids.length; i++) {
+            const base = this.baseRgb(solids[i].color, owner);
+            const faces = solidFaces(solids[i].solid);
+            for (let j = 0; j < faces.length; j++) {
+                const shade = this.faceShade(faces[j].normal);
+                const rgb = [base[0] * shade, base[1] * shade, base[2] * shade];
+                const key = rgb.map((channel) => channel.toFixed(4)).join(",");
+                let batch = batches.get(key);
+                if (!batch) {
+                    batch = { rgb: rgb, faces: [] };
+                    batches.set(key, batch);
+                }
+                batch.faces.push(faces[j]);
+            }
+        }
+
+        batches.forEach((batch, key) => {
+            let material = materials.get(key);
+            if (!material) {
+                material = this.createMaterial(batch.rgb);
+                materials.set(key, material);
+            }
+            const visual = object.createComponent("Component.RenderMeshVisual");
+            visual.mesh = this.createMesh(batch.faces);
+            visual.mainMaterial = material;
+        });
+    }
+
+    private baseRgb(key: ColorKey, owner: OwnerKey): number[] {
+        const resolved: OwnerKey = key === "team" ? owner : key;
+        switch (resolved) {
+            case "terrain":
+                return this.toRgb(this.terrainColor);
+            case "ally":
+                return this.toRgb(this.allyColor);
+            case "enemy":
+                return this.toRgb(this.enemyColor);
+            case "rao":
+                return this.toRgb(this.raoColor);
+            case "meera":
+                return this.toRgb(this.meeraColor);
+            default:
+                return FIXED_COLORS[resolved];
+        }
+    }
+
+    /** Baked directional shading for the unlit material, from the face normal. */
+    private faceShade(normal: Vec3Like): number {
+        const facing =
+            normal.x * LIGHT_DIRECTION.x + normal.y * LIGHT_DIRECTION.y + normal.z * LIGHT_DIRECTION.z;
+        const shade = SHADE_AMBIENT + SHADE_DIFFUSE * Math.max(0, facing);
+        return Math.min(1, Math.round(shade / SHADE_STEP) * SHADE_STEP);
+    }
+
+    private createMaterial(rgb: number[]): Material {
+        const material = this.baseMaterial.clone();
+        const pass = material.mainPass;
+        pass.blendMode = BlendMode.Disabled;
+        pass.depthTest = true;
+        pass.depthWrite = true;
+        pass.baseColor = new vec4(rgb[0], rgb[1], rgb[2], 1);
+        return material;
+    }
+
+    private createMesh(faces: Face[]): RenderMesh {
+        const builder = new MeshBuilder([
+            { name: "position", components: 3 },
+            { name: "normal", components: 3, normalized: true },
+            { name: "texture0", components: 2 },
+        ]);
+        builder.topology = MeshTopology.Triangles;
+        builder.indexType = MeshIndexType.UInt16;
+
+        const vertices: number[] = [];
+        const indices: number[] = [];
+        let first = 0;
+        for (let i = 0; i < faces.length; i++) {
+            const normal = faces[i].normal;
+            const corners = faces[i].vertices;
+            for (let j = 0; j < corners.length; j++) {
+                const corner = corners[j];
+                vertices.push(corner.x, corner.y, corner.z, normal.x, normal.y, normal.z, 0, 0);
+            }
+            // Fan triangulation; the corners already run counter-clockwise from outside.
+            for (let j = 1; j < corners.length - 1; j++) {
+                indices.push(first, first + j, first + j + 1);
+            }
+            first += corners.length;
+        }
+
+        builder.appendVerticesInterleaved(vertices);
+        builder.appendIndices(indices);
+        builder.updateMesh();
+        return builder.getMesh();
+    }
+
+    private toRgb(color: vec4): number[] {
+        return [color.r, color.g, color.b];
+    }
+
+    private toVec3(value: Vec3Like): vec3 {
+        return new vec3(value.x, value.y, value.z);
+    }
+}

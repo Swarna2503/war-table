@@ -1,0 +1,568 @@
+{
+  "step": "scripts",
+  "status": "ok",
+  "errors": [],
+  "deviations": [
+    "No per-file fan-out: phase 2 is edits to existing verified files plus one new data module (WarTableRoundSets.ts) whose geometry needed iterative numeric checks; authored inline",
+    "Geometry replaces plan.spatial_layout for rounds: R1 tent is now a pitched gable 12 wide x 9.55 tall facing the user (z 8..14) with door flap; R1 fire and smoke moved 0.6 cm left and smoke lowered 0.5 cm to stay hidden under the roof slopes",
+    "R2 bridge now runs front to back over a river crossing the table: stone gatehouse with plank ramp (occluder, z 8..15.9), deck narrowing to a 1.4 cm beam over z -10.5..-2 that rests on the snapped post (z -10.4..-8.6). The narrow far span keeps the post visible from both sides",
+    "R2 wading soldiers (good dz -5) and ambush enemies stand in the shallow water",
+    "R3 hill is a two-tier 1.4 cm mound, rock is a bevelled boulder plus two small stones, flag pole moved level with the red soldier so it shows from both sides (was 0.28 from the left in the plan)",
+    "Reveal is only guaranteed at x +-40 to +-45; at +-30 several parts are partly or fully hidden (R1 fire 0.15 left, R1 soldier 0.20 right, R2 broken top 0.34 left, R3 scout 0.00 right, flag and pole about 0 left)",
+    "Occluder tops project to y' 5.85 against the 3.8 cm counter plate bottom 6.0 (0.15 cm margin)",
+    "Army returns home and ambush enemies hide on entering the accusation; after an accusation lastChoice holds the accused general",
+    "debugColliders input and collider walker removed as instructed (clears audit-static exposure-knob-no-effect); Main keeps the 8 planned tunables (soft cap, accepted by plan)",
+    "Verified by static gate, recompile, Node harness (4 full playthroughs with replay, rejected double/hidden pinches) and numeric visibility. Headless preview ran clean only up to round 1 investigation; rounds 2/3, accusation, end, replay and the new geometry/shading are unverified in Lens rendering (shapes checked with an offline software render only)"
+  ],
+  "retries": 0,
+  "scripts": [
+    {
+      "path": "Assets/Scripts/WarTableMain.ts",
+      "role": "entry: wiring, ticks, getSnapshot/queryClueVisibility",
+      "inputs": [
+        {
+          "name": "narrationUI",
+          "type": "WarTableNarrationUI"
+        },
+        {
+          "name": "ordersUI",
+          "type": "WarTableOrdersUI"
+        },
+        {
+          "name": "endUI",
+          "type": "WarTableEndUI"
+        },
+        {
+          "name": "sceneBuilder",
+          "type": "WarTableSceneBuilder"
+        },
+        {
+          "name": "mainCamera",
+          "type": "Camera"
+        },
+        {
+          "name": "narrationRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "claimRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "counterRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "raoOrderRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "meeraOrderRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "accuseRaoRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "accuseMeeraRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "endRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "playAgainRoot",
+          "type": "SceneObject"
+        },
+        {
+          "name": "startingSoldiers",
+          "type": "number"
+        },
+        {
+          "name": "lossPerBadOrder",
+          "type": "number"
+        },
+        {
+          "name": "openingSeconds",
+          "type": "number"
+        },
+        {
+          "name": "roundLabelSeconds",
+          "type": "number"
+        },
+        {
+          "name": "claimSeconds",
+          "type": "number"
+        },
+        {
+          "name": "round1PromptSeconds",
+          "type": "number"
+        },
+        {
+          "name": "movementSeconds",
+          "type": "number"
+        },
+        {
+          "name": "resultSeconds",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "path": "Assets/Scripts/WarTableContracts.ts",
+      "role": "shared types, ports, log prefix",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTableRules.ts",
+      "role": "pure data: three rounds, accusation and end copy",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTableLayout.ts",
+      "role": "solid types and helpers, board, figures, army, UI slots, eye poses, placement constants",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTableRoundSets.ts",
+      "role": "per-round terrain, occluder and clue solids (pure data)",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTableVisibility.ts",
+      "role": "pure clue visible-fraction test",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTableSceneBuilder.ts",
+      "role": "component: MeshBuilder board, figures, round sets, directional per-face shading",
+      "inputs": [
+        {
+          "name": "baseMaterial",
+          "type": "Material"
+        },
+        {
+          "name": "allyColor",
+          "type": "vec4"
+        },
+        {
+          "name": "enemyColor",
+          "type": "vec4"
+        },
+        {
+          "name": "raoColor",
+          "type": "vec4"
+        },
+        {
+          "name": "meeraColor",
+          "type": "vec4"
+        },
+        {
+          "name": "terrainColor",
+          "type": "vec4"
+        }
+      ]
+    },
+    {
+      "path": "Assets/Scripts/WarTableArmyController.ts",
+      "role": "army movement, ambush, falls, reset",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTableFlow.ts",
+      "role": "state machine: rounds, accusation, end, play again",
+      "inputs": []
+    },
+    {
+      "path": "Assets/Scripts/WarTablePlacement.ts",
+      "role": "one-time placement and yaw-only UI billboard",
+      "inputs": []
+    }
+  ],
+  "recompile_status": "ok",
+  "lifecycle_gate": "passed",
+  "fanout": {
+    "files_total": 7,
+    "files_delegated": 0,
+    "spawn_messages": 0,
+    "inline_files": [
+      "WarTableRoundSets.ts",
+      "WarTableLayout.ts",
+      "WarTableSceneBuilder.ts",
+      "WarTableContracts.ts",
+      "WarTableRules.ts",
+      "WarTableFlow.ts",
+      "WarTableMain.ts"
+    ]
+  },
+  "animation_gated": [],
+  "aabb_applied": false,
+  "wiring_manifest": {
+    "assets_to_create": [],
+    "attach": [
+      {
+        "script": "WarTableSceneBuilder",
+        "object": "WarTableBoard",
+        "create_child": true,
+        "parent": "WarTableRoot",
+        "local_position": [
+          0,
+          0,
+          0
+        ],
+        "local_rotation": [
+          0,
+          0,
+          0
+        ],
+        "local_scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "script": "WarTableMain",
+        "object": "WarTableRoot",
+        "create_child": false
+      }
+    ],
+    "already_attached": [
+      "WarTableNarrationUI@WarTableNarrationRoot",
+      "WarTableOrdersUI@WarTableRaoOrderRoot",
+      "WarTableEndUI@WarTableEndRoot"
+    ],
+    "audio_components": [],
+    "wires": [
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "narrationUI",
+        "target": {
+          "object": "WarTableNarrationRoot",
+          "component": "WarTableNarrationUI"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "ordersUI",
+        "target": {
+          "object": "WarTableRaoOrderRoot",
+          "component": "WarTableOrdersUI"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "endUI",
+        "target": {
+          "object": "WarTableEndRoot",
+          "component": "WarTableEndUI"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "sceneBuilder",
+        "target": {
+          "object": "WarTableBoard",
+          "component": "WarTableSceneBuilder"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "mainCamera",
+        "target": {
+          "object": "Camera Object",
+          "component": "Camera"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "narrationRoot",
+        "target": {
+          "object": "WarTableNarrationRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "claimRoot",
+        "target": {
+          "object": "WarTableClaimRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "counterRoot",
+        "target": {
+          "object": "WarTableCounterRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "raoOrderRoot",
+        "target": {
+          "object": "WarTableRaoOrderRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "meeraOrderRoot",
+        "target": {
+          "object": "WarTableMeeraOrderRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "accuseRaoRoot",
+        "target": {
+          "object": "WarTableAccuseRaoRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "accuseMeeraRoot",
+        "target": {
+          "object": "WarTableAccuseMeeraRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "endRoot",
+        "target": {
+          "object": "WarTableEndRoot"
+        }
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "playAgainRoot",
+        "target": {
+          "object": "WarTablePlayAgainRoot"
+        }
+      },
+      {
+        "component": "WarTableSceneBuilder@WarTableBoard",
+        "input": "baseMaterial",
+        "target": {
+          "asset": "Assets/Materials/WarTableUnlit.mat"
+        }
+      }
+    ],
+    "explicit_defaults": [
+      {
+        "component": "WarTableSceneBuilder@WarTableBoard",
+        "input": "allyColor",
+        "value": [
+          0.95,
+          0.95,
+          0.92,
+          1
+        ]
+      },
+      {
+        "component": "WarTableSceneBuilder@WarTableBoard",
+        "input": "enemyColor",
+        "value": [
+          0.95,
+          0.24,
+          0.18,
+          1
+        ]
+      },
+      {
+        "component": "WarTableSceneBuilder@WarTableBoard",
+        "input": "raoColor",
+        "value": [
+          1.0,
+          0.82,
+          0.12,
+          1
+        ]
+      },
+      {
+        "component": "WarTableSceneBuilder@WarTableBoard",
+        "input": "meeraColor",
+        "value": [
+          0.36,
+          0.66,
+          1.0,
+          1
+        ]
+      },
+      {
+        "component": "WarTableSceneBuilder@WarTableBoard",
+        "input": "terrainColor",
+        "value": [
+          0.84,
+          0.72,
+          0.48,
+          1
+        ]
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "startingSoldiers",
+        "value": 12
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "lossPerBadOrder",
+        "value": 3
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "openingSeconds",
+        "value": 3
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "roundLabelSeconds",
+        "value": 1
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "claimSeconds",
+        "value": 4
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "round1PromptSeconds",
+        "value": 3
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "movementSeconds",
+        "value": 3
+      },
+      {
+        "component": "WarTableMain@WarTableRoot",
+        "input": "resultSeconds",
+        "value": 3
+      }
+    ],
+    "changes": {
+      "new_inputs": [],
+      "changed_inputs": [],
+      "removed_inputs": [
+        "WarTableMain@WarTableRoot.debugColliders"
+      ],
+      "new_assets": [],
+      "new_attachments": [],
+      "note": "No new wiring; attach/wires/explicit_defaults restate the existing scene. Separately, ui.json input_updates (text sizes) must be applied to the three UI components"
+    }
+  },
+  "visibility": {
+    "method": "WarTableVisibility; blockers = round terrain, occluders, other clue parts, generals, 12 soldiers; the 'with moving' case adds every soldier position along good and bad dz plus ambushers (identical results)",
+    "hidden_start_eye_pm3cm_max_fraction_75_eyes": {
+      "r1_campSoldier": 0,
+      "r1_campFire": 0,
+      "r1_campSmoke": 0,
+      "r2_postStump": 0,
+      "r2_postBrokenTop": 0,
+      "r3_scout": 0,
+      "r3_campEnemy": 0,
+      "r3_flagPole": 0,
+      "r3_redFlag": 0
+    },
+    "reveal_fraction_x_plus45_minus45": {
+      "r1_campSoldier": [
+        0.99,
+        1.0
+      ],
+      "r1_campFire": [
+        1.0,
+        1.0
+      ],
+      "r1_campSmoke": [
+        1.0,
+        1.0
+      ],
+      "r2_postStump": [
+        1.0,
+        0.98
+      ],
+      "r2_postBrokenTop": [
+        0.88,
+        0.84
+      ],
+      "r3_scout": [
+        0.92,
+        1.0
+      ],
+      "r3_campEnemy": [
+        0.98,
+        0.93
+      ],
+      "r3_flagPole": [
+        0.89,
+        0.95
+      ],
+      "r3_redFlag": [
+        1.0,
+        0.89
+      ]
+    },
+    "reveal_fraction_x_plus40_minus40": {
+      "r1_campSoldier": [
+        0.99,
+        1.0
+      ],
+      "r1_campFire": [
+        1.0,
+        1.0
+      ],
+      "r1_campSmoke": [
+        1.0,
+        1.0
+      ],
+      "r2_postStump": [
+        1.0,
+        0.98
+      ],
+      "r2_postBrokenTop": [
+        0.88,
+        0.78
+      ],
+      "r3_scout": [
+        0.89,
+        1.0
+      ],
+      "r3_campEnemy": [
+        0.99,
+        0.95
+      ],
+      "r3_flagPole": [
+        0.9,
+        0.95
+      ],
+      "r3_redFlag": [
+        1.0,
+        0.88
+      ]
+    },
+    "parts_below_0_7_at_pm45": [],
+    "max_projected_y_on_banner_plane_from_eyes": {
+      "round1": 5.85,
+      "round2": 5.78,
+      "round3": 5.85,
+      "army": 3.26,
+      "generals": 4.92,
+      "limit": 5.9
+    },
+    "near_corners_empty": true,
+    "clue_parts_in_front_of_banner_plane": true
+  },
+  "leaf_surface": {
+    "component": "WarTableMain",
+    "methods": [
+      "getSnapshot()",
+      "queryClueVisibility(eyeLocal: vec3)",
+      "getEyeLocal(name: 'start'|'revealRight'|'revealLeft')",
+      "getEyeWorld(name)",
+      "getStartEyeWorld()",
+      "getRevealEyeWorld(side: 'right'|'left')",
+      "localToWorld(local)",
+      "worldToLocal(world)"
+    ],
+    "phase_removed": "phase1Complete"
+  }
+}

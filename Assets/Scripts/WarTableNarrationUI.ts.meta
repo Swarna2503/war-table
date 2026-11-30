@@ -1,0 +1,65 @@
+- !<AssetImportMetadata/06273cf6-e672-4fb0-b2bf-221f48b32500>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> cc2c9859-5604-4d61-aba3-a119665efd9a
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> cc2c9859-5604-4d61-aba3-a119665efd9a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 69cbbe97-e875-4fef-a42d-ddeeae2ad640
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/69cbbe97-e875-4fef-a42d-ddeeae2ad640>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 354b660d-5a7a-4745-a11c-4346590010bc
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    claimRoot: false
+    counterRoot: false
+    counterTextSize: false
+    meeraColor: false
+    narrationRoot: false
+    narrationTextSize: false
+    raoColor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - narrationRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      claimRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      counterRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      raoColor: !<Vec4> {x: 1.000000, y: 0.840000, z: 0.200000, w: 1.000000}
+      meeraColor: !<Vec4> {x: 0.580000, y: 0.820000, z: 1.000000, w: 1.000000}
+      narrationTextSize: !<float> 72.000000
+      counterTextSize: !<float> 64.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input SceneObject narrationRoot
+    - // @input SceneObject claimRoot
+    - // @input SceneObject counterRoot
+    - '// @input vec4 raoColor = "{1.0, 0.84, 0.2, 1.0}" {"widget":"color"}'
+    - '// @input vec4 meeraColor = "{0.58, 0.82, 1.0, 1.0}" {"widget":"color"}'
+    - // @input float narrationTextSize = 108
+    - // @input float counterTextSize = 108

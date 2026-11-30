@@ -1,0 +1,37 @@
+{
+  "step": "plan-assets",
+  "status": "ok",
+  "errors": [],
+  "deviations": [
+    "is_authorized=false: AI-generated models, images, and RSG tokens are unavailable until sign-in; none are planned.",
+    "No mesh assets by design: all 3D geometry is code-authored in TypeScript (primitives/MeshBuilder) and owned by the plan and scripts steps; skip proxy and meshes. Pieces: 50x35 cm tabletop stand-in, white soldiers, red enemy soldiers, yellow Rao and blue Meera figures, large tent, small smoking fire, river, bridge with large snapped support post, hill, large rock, yellow-sashed scout, red flag.",
+    "No SFX, music, icon, or image assets: the brief calls for none (overrides skill defaults).",
+    "Win/loss titles 'You win!' and 'You lose.' are proposed; the brief gives no title wording.",
+    "Stretch-goal hint excluded."
+  ],
+  "retries": 0,
+  "tier": "interactive",
+  "theme": {
+    "style": "simple low-poly primitive shapes, clean miniature pieces",
+    "palette": "white allied pieces, red opposing pieces, yellow and blue accents, light earth tan, leafy green, light blue, near-white text; no black or very dark tones",
+    "mood": "neutral, quiet suspense, readable"
+  },
+  "assets": [
+    {
+      "type": "ui",
+      "name": "WarTableUI",
+      "description": "World-fixed upright UIKit surfaces that turn to face the user; light text with letters about 2 cm tall on an additive display; never covering clues; all pinch targets use SIK distance targeting and pinch, with clear hover highlight. Text only, no icons or images; no grabbable or following frames.",
+      "elements": [
+        { "element": "hud-panel", "name": "narrationPanel", "description": "Single transient line centered above the far edge: intro, round label, round 1 prompt, result line, accusation question; hidden when unused", "labels": ["One general is a traitor. Look closer.", "Round 1 of 3", "Round 2 of 3", "Round 3 of 3", "Look closer, then pinch", "You waited. Soldiers safe.", "Ambush at the camp!", "Safely across the river.", "The bridge gave way!", "The valley was clear.", "Trapped on the hill!", "Who is the traitor?"], "container": "backplate" },
+        { "element": "hud-panel", "name": "claimPanel", "description": "General name in the general's colour (Rao yellow, Meera blue) plus one claim sentence, centered above the banner area; one claim at a time; hidden when unused", "labels": ["Rao", "Meera", "Enemy abandoned the camp. March in.", "It's too quiet. Hold back.", "The bridge is sound; cross it.", "Wade the river instead.", "My scout holds the hill; climb it.", "Take the valley road."], "container": "backplate" },
+        { "element": "button", "name": "raoBanner", "description": "Upright order banner, left, center 14 cm left of middle, under 18 cm wide, about 9 cm tall; two lines (name, order) in yellow; one pinch locks and highlights it and hides the other", "labels": ["Rao", "March in", "Wade river", "Climb hill"], "container": "none" },
+        { "element": "button", "name": "meeraBanner", "description": "Upright order banner, right, center 14 cm right of middle, under 18 cm wide, about 9 cm tall; two lines (name, order) in blue; one pinch locks and highlights it and hides the other", "labels": ["Meera", "Hold back", "Cross bridge", "Take valley"], "container": "none" },
+        { "element": "hud-panel", "name": "soldierCounter", "description": "Small counter centered below the banners, not covering clues; shown during investigation, soldier movement and result", "labels": ["Soldiers: 12"], "container": "backplate" },
+        { "element": "button", "name": "accuseRaoButton", "description": "Accusation target at the left banner position, yellow, starts hidden", "labels": ["Rao"], "container": "none" },
+        { "element": "button", "name": "accuseMeeraButton", "description": "Accusation target at the right banner position, blue, starts hidden", "labels": ["Meera"], "container": "none" },
+        { "element": "dialog", "name": "endDialog", "description": "End screen with win or loss title and one explanation line, fully inside the starting view, starts hidden", "labels": ["You win!", "You lose.", "Rao's scout was with the enemy."], "container": "backplate" },
+        { "element": "button", "name": "playAgainButton", "description": "Large pinch target on the end screen that restarts at the opening with 12 soldiers, starts hidden", "labels": ["Play again"], "container": "none" }
+      ]
+    }
+  ]
+}

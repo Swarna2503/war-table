@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/0a9220ed-97d1-41fe-8e3e-4a14374e6f94>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ff1cee8a-90ba-490c-9327-ffae0c0c7edf
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ff1cee8a-90ba-490c-9327-ffae0c0c7edf
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 7b96daab-d4e5-4f1b-abff-30bc78367e2b
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/7b96daab-d4e5-4f1b-abff-30bc78367e2b>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: cc898c45-c222-4352-846b-2ad9f5d9d3dc
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    bodyTextSize: false
+    buttonTextSize: false
+    endRoot: false
+    playAgainRoot: false
+    titleTextSize: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - endRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      playAgainRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      titleTextSize: !<float> 90.000000
+      bodyTextSize: !<float> 72.000000
+      buttonTextSize: !<float> 80.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input SceneObject endRoot
+    - // @input SceneObject playAgainRoot
+    - // @input float titleTextSize = 125
+    - // @input float bodyTextSize = 108
+    - // @input float buttonTextSize = 115

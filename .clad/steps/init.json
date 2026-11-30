@@ -1,0 +1,17 @@
+{
+  "step": "init",
+  "status": "success",
+  "errors": [],
+  "deviations": [
+    "Setup script run via the path argument from a temporary copy in the project's .clad folder (only EXPECT_PROJECT filled in); copy removed afterwards",
+    "Warning (non-blocking): not signed in; sign-in-gated features, including SPECS Text-to-3D, not attempted",
+    "Warning (non-blocking): Blender CLI not found; voxel/rigged-GLB backend unavailable. FAST3D tool schema resolves but was not exercised"
+  ],
+  "retries": 0,
+  "project_ready": true,
+  "project_path": "/Users/swarna/lens-projects/my-lens/Base Template.esproj",
+  "sik_installed": true,
+  "uikit_installed": true,
+  "blockers": [],
+  "packages_installed": []
+}

@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/26e37379-9224-4f85-b60d-88f0a07f3806>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 8d760770-394d-4ecd-982f-37bdfd52ef30
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 8d760770-394d-4ecd-982f-37bdfd52ef30
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> e1121e70-3d29-4a03-91fe-c62ac89028b3
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/e1121e70-3d29-4a03-91fe-c62ac89028b3>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 20161f8c-c29f-4e3f-9078-0a0c102e07ef
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    allyColor: false
+    baseMaterial: false
+    enemyColor: false
+    meeraColor: false
+    raoColor: false
+    terrainColor: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - baseMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      allyColor: !<Vec4> {x: 0.950000, y: 0.950000, z: 0.920000, w: 1.000000}
+      enemyColor: !<Vec4> {x: 0.950000, y: 0.240000, z: 0.180000, w: 1.000000}
+      raoColor: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.120000, w: 1.000000}
+      meeraColor: !<Vec4> {x: 0.360000, y: 0.660000, z: 1.000000, w: 1.000000}
+      terrainColor: !<Vec4> {x: 0.840000, y: 0.720000, z: 0.480000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material baseMaterial {"hint":"Unlit opaque material; cloned for every colour used on the board."}'
+    - "// @input vec4 allyColor = {0.95,0.95,0.92,1} {\"hint\":\"Colour of the player's soldiers.\", \"widget\":\"color\"}"
+    - '// @input vec4 enemyColor = {0.95,0.24,0.18,1} {"hint":"Colour of enemy soldiers and enemy clue pieces.", "widget":"color"}'
+    - '// @input vec4 raoColor = {1,0.82,0.12,1} {"hint":"Team colour of General Rao.", "widget":"color"}'
+    - '// @input vec4 meeraColor = {0.36,0.66,1,1} {"hint":"Team colour of General Meera.", "widget":"color"}'
+    - '// @input vec4 terrainColor = {0.84,0.72,0.48,1} {"hint":"Colour of the tabletop and terrain.", "widget":"color"}'

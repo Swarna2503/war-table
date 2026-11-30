@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/6fd42d26-1d18-40f3-86e5-e5da14b1841b>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1d892566-67f4-4703-a6fa-a1b3bdb94790
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1d892566-67f4-4703-a6fa-a1b3bdb94790
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> e47360e7-d78b-489b-8a32-f4626c616b58
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/e47360e7-d78b-489b-8a32-f4626c616b58>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: caea48da-f153-4977-a8ca-12f330c0a651
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accuseMeeraRoot: false
+    accuseRaoRoot: false
+    accuseTextSize: false
+    bannerTextSize: false
+    meeraColor: false
+    meeraOrderRoot: false
+    raoColor: false
+    raoOrderRoot: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - raoOrderRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      meeraOrderRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      accuseRaoRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      accuseMeeraRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      raoColor: !<Vec4> {x: 1.000000, y: 0.840000, z: 0.200000, w: 1.000000}
+      meeraColor: !<Vec4> {x: 0.580000, y: 0.820000, z: 1.000000, w: 1.000000}
+      bannerTextSize: !<float> 72.000000
+      accuseTextSize: !<float> 90.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input SceneObject raoOrderRoot
+    - // @input SceneObject meeraOrderRoot
+    - // @input SceneObject accuseRaoRoot
+    - // @input SceneObject accuseMeeraRoot
+    - '// @input vec4 raoColor = "{1.0, 0.84, 0.2, 1.0}" {"widget":"color"}'
+    - '// @input vec4 meeraColor = "{0.58, 0.82, 1.0, 1.0}" {"widget":"color"}'
+    - // @input float bannerTextSize = 110
+    - // @input float accuseTextSize = 125

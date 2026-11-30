@@ -1,0 +1,1 @@
+{"path": "/Users/swarna/lens-projects/my-lens/Assets/Scripts/WarTablePlacement.ts", "role": "Plain class: settle-then-place the board once per launch from camera position and yaw, plus yaw-only clamped billboard for upright UI surfaces", "inputs": [], "exports": ["PlacedSurface", "WarTablePlacement"], "concerns": "none"}

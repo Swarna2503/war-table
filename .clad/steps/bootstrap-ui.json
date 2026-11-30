@@ -1,0 +1,38 @@
+{
+  "step": "bootstrap-ui",
+  "status": "ok",
+  "errors": [],
+  "deviations": [
+    "ThemeManager already existed as first root with _theme System3; reused, not created. It is listed in created_roots because bootstrap-scripts must reuse it",
+    "Skeleton step was not run; WarTableRoot and the nine UI roots were all created here",
+    "UI components are hosted on surface roots: WarTableNarrationUI on WarTableNarrationRoot, WarTableOrdersUI on WarTableRaoOrderRoot, WarTableEndUI on WarTableEndRoot; keep these three hosts and WarTableRoot enabled at runtime",
+    "SceneObject inputs were wired in the single apply (no separate recompile) and read back: all 9 refs bound; colours and text sizes are at script defaults",
+    "No ImageMaterial created: no UI module or helper uses Component.Image or requireAsset",
+    "No recompile, preview capture or runtime log check in this step; runtime UI behaviour and placement are unverified",
+    "git status after the save shows four tracked files under .agents/skills/plan-lens/ as deleted and the .agents folder is absent (.claude/skills/plan-lens symlink now dangles). An earlier check in this step, before the apply, did not show it; no command or instruction issued by this step deletes files; cause unknown; not restored",
+    "VirtualScene read left the untracked tool file .virtual-scene.json in the project root"
+  ],
+  "retries": 0,
+  "applies_used": 1,
+  "created_roots": [
+    "ThemeManager",
+    "WarTableRoot",
+    "WarTableNarrationRoot",
+    "WarTableClaimRoot",
+    "WarTableRaoOrderRoot",
+    "WarTableMeeraOrderRoot",
+    "WarTableCounterRoot",
+    "WarTableAccuseRaoRoot",
+    "WarTableAccuseMeeraRoot",
+    "WarTableEndRoot",
+    "WarTablePlayAgainRoot"
+  ],
+  "apply_errors": [],
+  "ui_components_attached": [
+    "WarTableNarrationUI@WarTableNarrationRoot",
+    "WarTableOrdersUI@WarTableRaoOrderRoot",
+    "WarTableEndUI@WarTableEndRoot"
+  ],
+  "created_assets": [],
+  "screenshot_paths": []
+}

@@ -5,6 +5,8 @@
     - !<own> 00000000-0000-0065-0000-000000000064
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> f5d74682-203a-4970-81ea-9fa7b88c96bb
+    - !<own> f0fcd014-ec93-4050-81c1-76201bd2464f
+    - !<own> 4eee68c7-ded2-46d1-b148-abc99b361cab
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -192,6 +194,37 @@
     - !<own> 276368e3-f687-4cc6-947d-24de3a78c9af
   Components:
     []
+- !<SceneObject/02c85b0d-8a23-43b3-9eb7-f68e565881eb>
+  PrefabRemaps:
+    []
+  Name: WarTableMeeraOrderRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 14.000000, y: 15.700000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<ScriptComponent/02f21d33-8d60-469b-aae4-3c2ae9ac0d97>
+  PrefabRemaps:
+    []
+  Name: AgentInteractScript
+  Enabled: true
+  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/0451d993-a1f7-464e-9b69-32c0d9af8ed7>
   PrefabRemaps:
     []
@@ -207,6 +240,41 @@
     []
   Components:
     - !<own> 35501b69-b651-41e6-9b64-72a252df8105
+- !<SceneObject/04b2b87d-17ba-49e7-bfb4-1fc2e3e1c610>
+  PrefabRemaps:
+    []
+  Name: WarTableEndRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 21.700001, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 04dee8c3-4891-4f88-9125-992cc6a1f767
+- !<ScriptComponent/04dee8c3-4891-4f88-9125-992cc6a1f767>
+  PrefabRemaps:
+    []
+  Name: WarTableEndUI
+  Enabled: true
+  ScriptAsset: !<reference> ff1cee8a-90ba-490c-9327-ffae0c0c7edf
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      endRoot: !<reference.SceneObject> 04b2b87d-17ba-49e7-bfb4-1fc2e3e1c610
+      playAgainRoot: !<reference.SceneObject> aad53719-241d-4027-9e6f-cda339bc8c5d
+      titleTextSize: !<float> 125.000000
+      bodyTextSize: !<float> 108.000000
+      buttonTextSize: !<float> 115.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/05147ea1-cb6b-4629-9484-199a4aa4d92a>
   PrefabRemaps:
     []
@@ -630,6 +698,21 @@
     ring-3_end_end_end: !<reference> b93dfa60-41bd-4999-ac0f-4b2f1df2bdaf
     thumb-3_end_end_end_end: !<reference> 08e3cc22-f2e1-49fb-9ddc-145fe6547ce3
     pinky-3_end_end: !<reference> d08269e3-acd4-4156-b5b9-477ca259611d
+- !<SceneObject/2a9d066d-2f2f-4ca9-b6f9-c825b364fc9d>
+  PrefabRemaps:
+    []
+  Name: WarTableBoard
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> a1b3f27f-c0cc-4c8e-a3a0-06b67d07976a
 - !<SceneObject/2dae2a27-8ce6-466a-8bff-622195c1b3a8>
   PrefabRemaps:
     []
@@ -881,6 +964,22 @@
     []
   Components:
     - !<own> 5f153ad7-2baa-4fd9-a298-0dcfad86da3b
+- !<SceneObject/4eee68c7-ded2-46d1-b148-abc99b361cab>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fe978866-a445-48c8-b05b-d8debfcef2f3
+    - !<own> 02f21d33-8d60-469b-aae4-3c2ae9ac0d97
 - !<SceneObject/52ecefe4-5642-445a-ad16-52ce818076bc>
   PrefabRemaps:
     []
@@ -947,6 +1046,29 @@
       mouseTargetingMode: !<float> 2.000000
       moveInDepth: false
       moveInDepthAmount: !<float> 5.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/614f551c-eb77-4f80-9b41-0c46d12b3854>
+  PrefabRemaps:
+    []
+  Name: WarTableNarrationUI
+  Enabled: true
+  ScriptAsset: !<reference> cc2c9859-5604-4d61-aba3-a119665efd9a
+  ScriptInputsDefault:
+    raoColor: true
+    meeraColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      narrationRoot: !<reference.SceneObject> bbdc950f-714d-49a8-85b8-00203ef77a13
+      claimRoot: !<reference.SceneObject> 7277ba08-7906-4612-9b9f-034e039b46a1
+      counterRoot: !<reference.SceneObject> 9ea366db-1410-4d08-8202-ee1864d7ec16
+      raoColor: !<Vec4> {x: 1.000000, y: 0.840000, z: 0.200000, w: 1.000000}
+      meeraColor: !<Vec4> {x: 0.580000, y: 0.820000, z: 1.000000, w: 1.000000}
+      narrationTextSize: !<float> 108.000000
+      counterTextSize: !<float> 108.000000
   ScriptTypes:
     "":
       {}
@@ -1116,6 +1238,21 @@
     - !<own> 879ce45b-bd5e-40ff-a3fe-d821523427e4
   Components:
     - !<own> 64f27597-c99d-4c59-8a08-05459cc2258d
+- !<SceneObject/7277ba08-7906-4612-9b9f-034e039b46a1>
+  PrefabRemaps:
+    []
+  Name: WarTableClaimRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 26.000000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/74d13517-1dbf-42e6-b536-27afc4909c65>
   PrefabRemaps:
     []
@@ -1364,6 +1501,30 @@
     - !<own> 1fc7fa3e-6910-4741-b8a7-1b6660a39a9d
   Components:
     - !<own> 28e05826-1521-46fa-a54c-80f2957ec80c
+- !<ScriptComponent/8a2a694e-aaa7-4dcc-9763-ea5a1cdcd2b1>
+  PrefabRemaps:
+    []
+  Name: WarTableOrdersUI
+  Enabled: true
+  ScriptAsset: !<reference> 1d892566-67f4-4703-a6fa-a1b3bdb94790
+  ScriptInputsDefault:
+    raoColor: true
+    meeraColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      raoOrderRoot: !<reference.SceneObject> 9d0de688-a55e-46b5-82c4-1d8b8a71f9bb
+      meeraOrderRoot: !<reference.SceneObject> 02c85b0d-8a23-43b3-9eb7-f68e565881eb
+      accuseRaoRoot: !<reference.SceneObject> e5ced504-d642-4068-a757-e457a524ef3c
+      accuseMeeraRoot: !<reference.SceneObject> c7bc6b91-2f1b-456d-b6ff-a169f8fff7db
+      raoColor: !<Vec4> {x: 1.000000, y: 0.840000, z: 0.200000, w: 1.000000}
+      meeraColor: !<Vec4> {x: 0.580000, y: 0.820000, z: 1.000000, w: 1.000000}
+      bannerTextSize: !<float> 110.000000
+      accuseTextSize: !<float> 125.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/8b877074-7eee-4be1-b669-714f8d5a1da3>
   PrefabRemaps:
     []
@@ -1494,6 +1655,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/9d0de688-a55e-46b5-82c4-1d8b8a71f9bb>
+  PrefabRemaps:
+    []
+  Name: WarTableRaoOrderRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -14.000000, y: 15.700000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8a2a694e-aaa7-4dcc-9763-ea5a1cdcd2b1
 - !<SceneObject/9e373d68-993f-4c8f-83a0-6644f1d9fefd>
   PrefabRemaps:
     []
@@ -1507,6 +1683,21 @@
     HasSegmentScaleCompensation: false
   Children:
     - !<own> 23861703-e5d4-4885-be1b-c3358c1877a4
+  Components:
+    []
+- !<SceneObject/9ea366db-1410-4d08-8202-ee1864d7ec16>
+  PrefabRemaps:
+    []
+  Name: WarTableCounterRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 7.900000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
   Components:
     []
 - !<SceneObject/9eeb9f24-5cbc-47c2-83e9-12feb9eb69a6>
@@ -1524,6 +1715,31 @@
     - !<own> 46ea93d6-d161-4453-9064-6ac11e1d6523
   Components:
     []
+- !<ScriptComponent/a1b3f27f-c0cc-4c8e-a3a0-06b67d07976a>
+  PrefabRemaps:
+    []
+  Name: WarTableSceneBuilder
+  Enabled: true
+  ScriptAsset: !<reference> 8d760770-394d-4ecd-982f-37bdfd52ef30
+  ScriptInputsDefault:
+    allyColor: true
+    enemyColor: true
+    raoColor: true
+    meeraColor: true
+    terrainColor: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      baseMaterial: !<reference.Material> 2061a735-38f4-4520-9c72-4fe4e0ee65db
+      allyColor: !<Vec4> {x: 0.950000, y: 0.950000, z: 0.920000, w: 1.000000}
+      enemyColor: !<Vec4> {x: 0.950000, y: 0.240000, z: 0.180000, w: 1.000000}
+      raoColor: !<Vec4> {x: 1.000000, y: 0.820000, z: 0.120000, w: 1.000000}
+      meeraColor: !<Vec4> {x: 0.360000, y: 0.660000, z: 1.000000, w: 1.000000}
+      terrainColor: !<Vec4> {x: 0.840000, y: 0.720000, z: 0.480000, w: 1.000000}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/a4b1ce71-4840-4493-bc52-58f3c13933e1>
   PrefabRemaps:
     []
@@ -1648,6 +1864,21 @@
     []
   Components:
     - !<own> 11c4bb09-7c38-4023-9802-74f9f28709a9
+- !<SceneObject/aad53719-241d-4027-9e6f-cda339bc8c5d>
+  PrefabRemaps:
+    []
+  Name: WarTablePlayAgainRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 10.400000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/abfa4c71-3560-46f0-9471-90e212f21185>
   PrefabRemaps:
     []
@@ -1828,6 +2059,21 @@
     - !<own> fe93d992-1114-4f1f-8bef-0a0bbd75747d
   Components:
     []
+- !<SceneObject/bbdc950f-714d-49a8-85b8-00203ef77a13>
+  PrefabRemaps:
+    []
+  Name: WarTableNarrationRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 26.000000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 614f551c-eb77-4f80-9b41-0c46d12b3854
 - !<SceneObject/bf2095b6-c6f8-48c8-b840-e0a6cec0dc99>
   PrefabRemaps:
     []
@@ -1836,6 +2082,21 @@
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 3.549800, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
+- !<SceneObject/c7bc6b91-2f1b-456d-b6ff-a169f8fff7db>
+  PrefabRemaps:
+    []
+  Name: WarTableAccuseMeeraRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 14.000000, y: 15.700000, z: -17.500000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -2201,6 +2462,21 @@
     InvertRotation: false
   SurfaceOptions: !<SurfaceOptions>
     EnhanceWithNativeAR: false
+- !<SceneObject/e5ced504-d642-4068-a757-e457a524ef3c>
+  PrefabRemaps:
+    []
+  Name: WarTableAccuseRaoRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: -14.000000, y: 15.700000, z: -17.500000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    []
 - !<SceneObject/e76a5053-8f30-4cda-9cd1-def2036e3255>
   PrefabRemaps:
     []
@@ -2269,6 +2545,30 @@
     []
   Components:
     []
+- !<SceneObject/f0fcd014-ec93-4050-81c1-76201bd2464f>
+  PrefabRemaps:
+    []
+  Name: WarTableRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> bbdc950f-714d-49a8-85b8-00203ef77a13
+    - !<own> 7277ba08-7906-4612-9b9f-034e039b46a1
+    - !<own> 9d0de688-a55e-46b5-82c4-1d8b8a71f9bb
+    - !<own> 02c85b0d-8a23-43b3-9eb7-f68e565881eb
+    - !<own> 9ea366db-1410-4d08-8202-ee1864d7ec16
+    - !<own> e5ced504-d642-4068-a757-e457a524ef3c
+    - !<own> c7bc6b91-2f1b-456d-b6ff-a169f8fff7db
+    - !<own> 04b2b87d-17ba-49e7-bfb4-1fc2e3e1c610
+    - !<own> aad53719-241d-4027-9e6f-cda339bc8c5d
+    - !<own> 2a9d066d-2f2f-4ca9-b6f9-c825b364fc9d
+  Components:
+    - !<own> f387dbb5-1fed-4a2f-be0d-1851b71ff8f1
 - !<SceneObject/f36287fd-ed56-442d-ba20-78f9ef6f3502>
   PrefabRemaps:
     []
@@ -2285,6 +2585,50 @@
   Components:
     - !<own> d3e2fbc5-8795-4913-9af6-c8626f8e6d9c
     - !<own> 275aeb4d-77ac-4b1b-811e-907652542110
+- !<ScriptComponent/f387dbb5-1fed-4a2f-be0d-1851b71ff8f1>
+  PrefabRemaps:
+    []
+  Name: WarTableMain
+  Enabled: true
+  ScriptAsset: !<reference> 3a003831-d9e4-486a-9ccb-e3e65a0c71fa
+  ScriptInputsDefault:
+    startingSoldiers: true
+    lossPerBadOrder: true
+    openingSeconds: true
+    roundLabelSeconds: true
+    claimSeconds: true
+    round1PromptSeconds: true
+    movementSeconds: true
+    resultSeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      narrationUI: !<MappingBased.AssignableType_1> 614f551c-eb77-4f80-9b41-0c46d12b3854
+      ordersUI: !<MappingBased.AssignableType_2> 8a2a694e-aaa7-4dcc-9763-ea5a1cdcd2b1
+      endUI: !<MappingBased.AssignableType_3> 04dee8c3-4891-4f88-9125-992cc6a1f767
+      sceneBuilder: !<MappingBased.AssignableType_4> a1b3f27f-c0cc-4c8e-a3a0-06b67d07976a
+      mainCamera: !<reference.Camera> 00000000-0000-0065-0000-000000000065
+      narrationRoot: !<reference.SceneObject> bbdc950f-714d-49a8-85b8-00203ef77a13
+      claimRoot: !<reference.SceneObject> 7277ba08-7906-4612-9b9f-034e039b46a1
+      counterRoot: !<reference.SceneObject> 9ea366db-1410-4d08-8202-ee1864d7ec16
+      raoOrderRoot: !<reference.SceneObject> 9d0de688-a55e-46b5-82c4-1d8b8a71f9bb
+      meeraOrderRoot: !<reference.SceneObject> 02c85b0d-8a23-43b3-9eb7-f68e565881eb
+      accuseRaoRoot: !<reference.SceneObject> e5ced504-d642-4068-a757-e457a524ef3c
+      accuseMeeraRoot: !<reference.SceneObject> c7bc6b91-2f1b-456d-b6ff-a169f8fff7db
+      endRoot: !<reference.SceneObject> 04b2b87d-17ba-49e7-bfb4-1fc2e3e1c610
+      playAgainRoot: !<reference.SceneObject> aad53719-241d-4027-9e6f-cda339bc8c5d
+      startingSoldiers: !<float> 12.000000
+      lossPerBadOrder: !<float> 3.000000
+      openingSeconds: !<float> 3.000000
+      roundLabelSeconds: !<float> 1.000000
+      claimSeconds: !<float> 4.000000
+      round1PromptSeconds: !<float> 3.000000
+      movementSeconds: !<float> 3.000000
+      resultSeconds: !<float> 3.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/f5d74682-203a-4970-81ea-9fa7b88c96bb>
   PrefabRemaps:
     - 0847d2bb-a13f-4c4a-a404-169f67308f6f: d4da8107-4c33-4f45-469e-e20df6a6ac7e
@@ -2394,3 +2738,19 @@
     - !<own> bb75b5ea-8baf-4d8d-bcf8-49bd79873881
   Components:
     []
+- !<ScriptComponent/fe978866-a445-48c8-b05b-d8debfcef2f3>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
