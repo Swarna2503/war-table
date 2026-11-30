@@ -8,6 +8,7 @@
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {MEERA_BLUE, PinchButton, RAO_YELLOW, resolveColor, resolveSize} from "./UIKitHelpers"
 import {ElementView, GeneralId} from "./WarTableContracts"
+import {VIEW_FOLLOW} from "./WarTableLayout"
 
 const BUTTON_WIDTH_CM = 17
 const BUTTON_HEIGHT_CM = 8.6
@@ -149,6 +150,9 @@ export class WarTableOrdersUI extends BaseScriptComponent {
     }
     this.elements.accuseRaoButton.setText(RAO_NAME)
     this.elements.accuseMeeraButton.setText(MEERA_NAME)
+    // The accusation appears in front of the view, over the board.
+    this.elements.accuseRaoButton.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.elements.accuseMeeraButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.render()
   }
 

@@ -1,17 +1,18 @@
 /**
- * Done criterion 2: each round's clue is hidden from the starting view and clearly
- * visible after moving to the side. The fractions come from the lens's own
+ * Done criterion 2: each round's clue is hidden or unnoticeable from the starting
+ * view and obvious after a 30 cm move to at least one side. The fractions come from the lens's own
  * visibility computation over its layout data (self-referential); the enabled
  * pieces and the UI sight lines are read from the live scene.
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
-  CLEARLY_VISIBLE_FRACTION,
+  OBVIOUS_FRACTION,
   REVEAL_LEFT_EYE,
   REVEAL_RIGHT_EYE,
   ROUNDS,
   START_EYE,
-  START_JITTER_CM
+  START_JITTER_CM,
+  UNNOTICEABLE_FRACTION
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {aabbCorners, WarTableDriver} from "./WarTableDriver"
@@ -65,29 +66,23 @@ export class WarTableC2_ClueHiddenAndRevealed extends Scenario {
         }
         for (const id of parts) {
           checks.that(
-            worstHidden[id] !== undefined && worstHidden[id] <= 0.001,
-            `${id} is hidden from the starting view +-${START_JITTER_CM} cm (visible fraction ${worstHidden[id]})`
+            worstHidden[id] !== undefined && worstHidden[id] <= UNNOTICEABLE_FRACTION,
+            `${id} is unnoticeable from the starting view +-${START_JITTER_CM} cm (visible fraction ${worstHidden[id]})`
           )
         }
 
         const eyes: [string, vec3][] = [
-          ["right 45 cm", REVEAL_RIGHT_EYE],
-          ["left 45 cm", REVEAL_LEFT_EYE]
+          ["right 30 cm", REVEAL_RIGHT_EYE],
+          ["left 30 cm", REVEAL_LEFT_EYE]
         ]
+        const obviousFrom: string[] = []
         for (const [label, eye] of eyes) {
-          for (const r of fractions(eye)) {
-            checks.note(`round ${round} ${r.id} from ${label}: ${r.fraction.toFixed(2)}`)
-            checks.that(
-              r.fraction >= CLEARLY_VISIBLE_FRACTION,
-              `${r.id} is clearly visible from ${label} (fraction ${r.fraction.toFixed(2)})`
-            )
-          }
+          const result = fractions(eye)
+          for (const r of result) checks.note(`round ${round} ${r.id} from ${label}: ${r.fraction.toFixed(2)}`)
+          if (result.length > 0 && result.every((r) => r.fraction >= OBVIOUS_FRACTION)) obviousFrom.push(label)
         }
-        // Not a criterion: how much a smaller lean shows.
-        for (const x of [30, -30]) {
-          const values = fractions(new vec3(x, 20, 80)).map((r) => `${r.id}=${r.fraction.toFixed(2)}`)
-          checks.note(`round ${round} lean x=${x} cm: ${values.join(", ")}`)
-        }
+        checks.note(`round ${round}: whole clue obvious from: ${obviousFrom.join(" and ") || "neither side"}`)
+        checks.that(obviousFrom.length > 0, `round ${round}: the whole clue is obvious from at least one side`)
 
         // No banner or counter lies between an eye and a clue piece (live scene).
         const uiShown = lens.snapshot().elements.filter((e) => e.visible)

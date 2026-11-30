@@ -1,19 +1,20 @@
 /**
  * WarTableRoundSets
- * Owns: the per-round terrain, occluders and clue parts (convex solids,
- *   WarTableRoot-local cm; see WarTableLayout for the frame).
+ * Owns: the per-round terrain, occluders, clue parts and ambush spots (convex
+ *   solids, WarTableRoot-local cm; see WarTableLayout for the frame).
  * Inputs: none (layout is an invariant, not an Inspector knob).
  * Must not: touch the scene or any Lens API, or hold rules or copy.
  *
  * Invariants to re-check with WarTableVisibility after any change:
- * - every clue part is fully hidden from the starting eye +-3 cm and clearly
- *   visible (>= 0.7) from both reveal eyes;
+ * - every clue part is hidden from the starting eye +-3 cm and obvious from at
+ *   least one reveal eye 30 cm to the side (rounds 1 and 2: both sides;
+ *   round 3: the right side);
  * - every vertex projected from the starting eye onto the banner plane stays
  *   under the counter plate (y' < 5.9). At occluder depth that means about
- *   y <= 9.55 at z = 8 and y <= 10.4 at z = 14;
+ *   y <= 10.0 at z = 11 and y <= 10.4 at z = 14;
  * - nothing sits at z > 9 with |x| > 13 (near corners are out of view).
  */
-import { box, ColoredSolid, ColorKey, prism, PrismSolid, RoundSet, taper } from "./WarTableLayout";
+import { box, ColoredSolid, ColorKey, point, prism, PrismSolid, RoundSet, taper } from "./WarTableLayout";
 
 /** Colour-tagged prism along z from an [x, y] profile. */
 function slab(color: ColorKey, z0: number, z1: number, profile: number[][]): ColoredSolid {
@@ -28,47 +29,50 @@ function block(color: ColorKey, x0: number, x1: number, y0: number, y1: number, 
     };
 }
 
-/** Cross board lying on the bridge ramp, starting at depth z. */
-function rampBoard(z: number): ColoredSolid {
-    // The ramp surface drops 1 cm per cm from (z 10.6, y 5.3).
-    const top = (at: number) => 15.9 - at;
-    return {
-        solid: prism("x", -2, 2, [[z, top(z)], [z + 0.45, top(z + 0.45)], [z + 0.45, top(z + 0.45) + 0.12], [z, top(z) + 0.12]]),
-        color: "wood",
-    };
+/** Eight-sided footprint [x, z] centred on (cx, cz) with radii rx and rz. */
+function octagon(cx: number, cz: number, rx: number, rz: number): number[][] {
+    const k = 0.414;
+    return [
+        [cx - rx * k, cz - rz], [cx + rx * k, cz - rz], [cx + rx, cz - rz * k], [cx + rx, cz + rz * k],
+        [cx + rx * k, cz + rz], [cx - rx * k, cz + rz], [cx - rx, cz + rz * k], [cx - rx, cz - rz * k],
+    ];
 }
 
-/** Eight-sided block (axis z) filling a w x h x d box: smoke puffs. */
-function puff(cx: number, cy: number, cz: number, w: number, h: number, d: number): PrismSolid {
-    const hw = w / 2;
-    const hh = h / 2;
-    const iw = w * 0.22;
-    const ih = h * 0.22;
-    return prism("z", cz - d / 2, cz + d / 2, [
-        [cx - iw, cy - hh],
-        [cx + iw, cy - hh],
-        [cx + hw, cy - ih],
-        [cx + hw, cy + ih],
-        [cx + iw, cy + hh],
-        [cx - iw, cy + hh],
-        [cx - hw, cy + ih],
-        [cx - hw, cy - ih],
-    ]);
+/**
+ * A soldier with the same legs, torso and head sizes as the army, standing on
+ * y = base. `legs` is the leg height: 1.4 stands, 0.7 crouches.
+ */
+function figure(color: ColorKey, cx: number, base: number, cz: number, legs: number): ColoredSolid[] {
+    const hip = base + legs;
+    const legDepth = legs < 1.4 ? 1.3 : 0.9;
+    return [
+        block(color, cx - 0.72, cx - 0.12, base, hip, cz - legDepth / 2, cz + legDepth / 2),
+        block(color, cx + 0.12, cx + 0.72, base, hip, cz - legDepth / 2, cz + legDepth / 2),
+        block(color, cx - 0.9, cx + 0.9, hip, hip + 1.7, cz - 0.7, cz + 0.7),
+        block(color, cx - 0.5, cx + 0.5, hip + 1.7, hip + 2.6, cz - 0.5, cz + 0.5),
+    ];
+}
+
+/** Upright spear: a pale shaft from `base` with a white point ending at `top`. */
+function spear(x: number, base: number, top: number, z: number): ColoredSolid[] {
+    const neck = top - 0.9;
+    return [
+        block("plank", x - 0.16, x + 0.16, base, neck, z - 0.16, z + 0.16),
+        slab("trim", z - 0.2, z + 0.2, [[x - 0.46, neck], [x + 0.46, neck], [x, top]]),
+    ];
 }
 
 // ------------------------------------------------ Round 1: tent and camp ----
 
 /** Pitched tent: ridge runs front to back, so the peaked gable faces the user. */
 const TENT: ColoredSolid[] = [
-    slab("tent", 8, 14, [[-6, 0], [6, 0], [5.3, 5.4], [0, 9.55], [-5.3, 5.4]]),
+    slab("tent", 12, 15.5, [[-4.5, 0], [4.5, 0], [4.15, 7.9], [0, 10.15], [-4.15, 7.9]]),
     // Roof edging on the front gable.
-    slab("tentTrim", 14, 14.14, [[-5.45, 4.55], [-5.3, 5.4], [0, 9.55], [0, 8.7]]),
-    slab("tentTrim", 14, 14.14, [[0, 8.7], [0, 9.55], [5.3, 5.4], [5.45, 4.55]]),
+    slab("tentTrim", 15.5, 15.64, [[-4.3, 7.1], [-4.15, 7.9], [0, 10.15], [0, 9.3]]),
+    slab("tentTrim", 15.5, 15.64, [[0, 9.3], [0, 10.15], [4.15, 7.9], [4.3, 7.1]]),
     // Door opening with one flap folded back.
-    slab("tentShade", 14, 14.08, [[-2.3, 0], [2.3, 0], [0, 6.6]]),
-    slab("tentTrim", 14.08, 14.2, [[0.7, 0], [3.5, 0], [0, 6.6]]),
-    // Ridge pole tip.
-    block("wood", -0.25, 0.25, 9.4, 10.1, 13.5, 14),
+    slab("tentShade", 15.5, 15.58, [[-1.9, 0], [1.9, 0], [0, 6.8]]),
+    slab("tentTrim", 15.58, 15.7, [[0.6, 0], [2.9, 0], [0, 6.8]]),
 ];
 
 const ROUND_1: RoundSet = {
@@ -76,107 +80,78 @@ const ROUND_1: RoundSet = {
     occluders: [{ id: "r1_tent", solids: TENT }],
     clueParts: [
         {
+            // Crouching: shorter legs, same torso and head as the army, spear upright.
             id: "r1_campSoldier",
-            bounds: box(-1.7, 1.6, -9.5, 2.2, 3.2, 2),
-            solids: [
-                block("enemy", -2.6, -0.8, 0, 0.8, -10.4, -8.6),
-                slab("enemy", -10.1, -8.9, [[-2.5, 0.8], [-1.3, 0.8], [-0.9, 2.2], [-2.1, 2.2]]),
-                { solid: box(-1.3, 2.65, -9.5, 0.9, 0.9, 0.9), color: "enemy" },
-                { solid: box(-1.3, 3.15, -9.5, 1.0, 0.1, 1.0), color: "enemy" },
-            ],
+            bounds: box(1.31, 2.3, -13, 2.6, 4.6, 1.8),
+            solids: figure("enemy", 1.7, 0, -13, 0.7)
+                .concat(spear(0.47, 0, 4.6, -12.7), [block("enemy", 0.5, 0.82, 1.4, 1.9, -12.9, -12.5)]),
         },
         {
             id: "r1_campFire",
-            bounds: box(0.7, 0.7, -8.5, 2.2, 1.4, 2),
+            bounds: box(-1.95, 1.4, -13, 2.6, 2.8, 2),
             solids: [
-                { solid: box(0.7, 0.15, -8.5, 2.2, 0.3, 0.45), color: "wood" },
-                { solid: box(0.7, 0.15, -8.5, 0.45, 0.3, 2.0), color: "wood" },
-                slab("flame", -8.95, -8.05, [[0.05, 0.3], [1.35, 0.3], [0.7, 1.4]]),
-                slab("flameCore", -9.05, -7.95, [[0.35, 0.3], [1.05, 0.3], [0.7, 1.0]]),
-            ],
-        },
-        {
-            id: "r1_campSmoke",
-            bounds: box(0.7, 3.05, -8.5, 1.4, 2.9, 1.2),
-            solids: [
-                { solid: puff(0.55, 1.95, -8.5, 0.7, 0.7, 0.7), color: "smoke" },
-                { solid: puff(0.85, 2.8, -8.5, 0.9, 0.9, 0.9), color: "smoke" },
-                { solid: puff(0.7, 3.95, -8.5, 1.4, 1.1, 1.2), color: "smoke" },
+                block("wood", -3.2, -0.7, 0, 0.4, -13.25, -12.75),
+                block("wood", -2.15, -1.75, 0, 0.4, -14, -12),
+                slab("flame", -13.45, -12.55, [[-2.8, 0.4], [-1.0, 0.4], [-1.9, 2.8]]),
+                slab("flame", -13.2, -12.4, [[-3.2, 0.4], [-2.4, 0.4], [-2.95, 1.8]]),
+                slab("flame", -13.2, -12.4, [[-1.4, 0.4], [-0.7, 0.4], [-0.95, 1.9]]),
+                slab("flameCore", -13.65, -12.2, [[-2.4, 0.4], [-1.4, 0.4], [-1.9, 1.8]]),
             ],
         },
     ],
+    ambushSpots: [point(-7.6, 0, 14.8), point(7.6, 0, 14.8), point(10.8, 0, 14.8)],
 };
 
 // ------------------------------------------ Round 2: bridge over a river ----
 
-/**
- * Water crossing the table under the whole bridge; it narrows past the army and
- * the generals so they stay on dry ground.
- */
+/** Water running from the far edge to the near edge, clear of army and generals. */
 const RIVER: ColoredSolid[] = [
-    block("water", -12.6, 12.6, 0, 0.12, -11.4, 9.2),
-    block("water", -19.8, -12.6, 0, 0.12, -9.5, -1),
-    block("water", 12.6, 19.8, 0, 0.12, -9.5, -1),
-    block("water", -25, -19.8, 0, 0.12, -6.8, -1),
-    block("water", 19.8, 25, 0, 0.12, -6.8, -1),
+    block("water", -9.5, 9.5, 0, 0.12, -16.5, 16.5),
     // Flow streaks.
-    block("foam", -11, -6.5, 0.12, 0.17, -3.2, -2.6),
-    block("foam", 5, 10.5, 0.12, 0.17, -5.2, -4.6),
-    block("foam", -9, -4.5, 0.12, 0.17, -8.4, -7.8),
-    block("foam", 6.5, 11, 0.12, 0.17, -9.6, -9),
-    block("foam", -11.5, -7.5, 0.12, 0.17, 4.6, 5.2),
-    block("foam", 7, 11.5, 0.12, 0.17, 2.4, 3),
+    block("foam", -7.6, -7.0, 0.12, 0.17, -5.5, -1),
+    block("foam", 5.8, 6.4, 0.12, 0.17, -4, 0.5),
+    block("foam", -4.2, -3.6, 0.12, 0.17, 1.5, 6),
+    block("foam", 3.0, 3.6, 0.12, 0.17, 3.5, 8),
+    block("foam", -7.0, -6.4, 0.12, 0.17, 9, 13),
+    block("foam", 6.6, 7.2, 0.12, 0.17, 10, 14),
 ];
 
-/**
- * Deck from the gatehouse back over the water. Its far span is a single narrow
- * beam that rests on the snapped post, so the post stays visible from both
- * sides. Side rails and the two sound posts carry the near span.
- */
-const BRIDGE: ColoredSolid[] = [
-    block("plank", -2, 2, 4.8, 5.3, -2, 8),
-    block("plank", -0.7, 0.7, 4.8, 5.3, -10.5, -2),
-    block("freshWood", -2, 2, 5.3, 5.36, -1.2, -0.7),
-    block("freshWood", -2, 2, 5.3, 5.36, 2.3, 2.8),
-    block("freshWood", -2, 2, 5.3, 5.36, 5.8, 6.3),
-    block("wood", -2.1, -1.8, 6.1, 6.4, -2, 8),
-    block("wood", 1.8, 2.1, 6.1, 6.4, -2, 8),
-    block("wood", -2.1, -1.8, 5.3, 6.1, -2, -1.7),
-    block("wood", 1.8, 2.1, 5.3, 6.1, -2, -1.7),
-    block("wood", -2.1, -1.8, 5.3, 6.1, 2.9, 3.2),
-    block("wood", 1.8, 2.1, 5.3, 6.1, 2.9, 3.2),
-    // Sound posts, near enough to the user that they never cover the broken one.
-    block("wood", -1.9, -1.1, 0, 4.8, 0.2, 1.2),
-    block("wood", 1.1, 1.9, 0, 4.8, 0.2, 1.2),
-    block("wood", -1.9, -1.1, 0, 4.8, 5, 6),
-    block("wood", 1.1, 1.9, 0, 4.8, 5, 6),
-];
+/** One half of the flat deck from x0 to x1, with plank seams and low edge beams. */
+function deck(x0: number, x1: number): ColoredSolid[] {
+    const solids: ColoredSolid[] = [
+        block("plank", x0, x1, 3.0, 3.6, -12.4, -9.6),
+        block("wood", x0, x1, 3.6, 3.95, -12.4, -12.1),
+        block("wood", x0, x1, 3.6, 3.95, -9.9, -9.6),
+    ];
+    for (let x = x0 + 1.8; x < x1 - 0.5; x += 1.8) {
+        solids.push(block("wood", x - 0.1, x + 0.1, 3.6, 3.66, -12.1, -9.9));
+    }
+    return solids;
+}
 
-/** Near end of the bridge: a stone gatehouse with a ramp up into its arch. */
-const BRIDGE_GATE: ColoredSolid[] = [
-    block("stone", -5.6, 5.6, 0, 8.8, 8, 10.6),
-    // Battlements.
-    block("stoneTrim", -5.6, -3.6, 8.8, 9.5, 8, 10.6),
-    block("stoneTrim", -1, 1, 8.8, 9.5, 8, 10.6),
-    block("stoneTrim", 3.6, 5.6, 8.8, 9.5, 8, 10.6),
-    block("stoneTrim", -5.6, 5.6, 8.4, 8.8, 10.6, 10.75),
-    // Painted passage the deck runs into (flush on the front wall).
-    slab("arch", 10.6, 10.68, [[-2.2, 5.3], [2.2, 5.3], [2.2, 6.7], [1.3, 7.65], [0, 7.95], [-1.3, 7.65], [-2.2, 6.7]]),
-    // Painted water arches either side of the ramp.
-    slab("water", 10.6, 10.68, [[-5.0, 0], [-3.0, 0], [-3.0, 2.4], [-3.5, 3.2], [-4.0, 3.45], [-4.5, 3.2], [-5.0, 2.4]]),
-    slab("water", 10.6, 10.68, [[3.0, 0], [5.0, 0], [5.0, 2.4], [4.5, 3.2], [4.0, 3.45], [3.5, 3.2], [3.0, 2.4]]),
-    // Plank ramp from the near bank (x prisms use [z, y] profiles).
-    { solid: prism("x", -2, 2, [[10.6, 4.7], [15.1, 0], [15.9, 0], [10.6, 5.3]]), color: "plank" },
-    rampBoard(11.4),
-    rampBoard(12.7),
-    rampBoard(14),
-    // Hand rails on posts.
-    { solid: prism("x", -2.5, -2.1, [[10.6, 6.7], [15.6, 1.5], [15.6, 2], [10.6, 7.2]]), color: "wood" },
-    { solid: prism("x", 2.1, 2.5, [[10.6, 6.7], [15.6, 1.5], [15.6, 2], [10.6, 7.2]]), color: "wood" },
-    block("wood", -2.5, -2.1, 0, 4.7, 12.5, 12.9),
-    block("wood", 2.1, 2.5, 0, 4.7, 12.5, 12.9),
-    block("wood", -2.5, -2.1, 0, 1.8, 15.1, 15.6),
-    block("wood", 2.1, 2.5, 0, 1.8, 15.1, 15.6),
+/** Flat bridge across the river. The middle span and its support are gone. */
+const BRIDGE: ColoredSolid[] = deck(-13, -2.4).concat(deck(2.4, 13), [
+    // Banks under both ends and the two sound supports.
+    block("rock", -13, -9.5, 0, 3.0, -12.4, -9.6),
+    block("rock", 9.5, 13, 0, 3.0, -12.4, -9.6),
+    block("wood", -6.9, -5.7, 0, 3.0, -11.6, -10.4),
+    block("wood", 5.7, 6.9, 0, 3.0, -11.6, -10.4),
+]);
+
+/** One tier of the pine: an eight-sided cone slice standing at x = 0, z = 12. */
+function pineTier(color: ColorKey, y0: number, y1: number, r0: number, r1: number): ColoredSolid {
+    return {
+        solid: prism("y", y0, y1, octagon(0, 12, r0, r0 * 0.55), octagon(0, 12, r1, r1 * 0.55)),
+        color: color,
+    };
+}
+
+/** A broad pine on the near bank that stands between the user and the broken span. */
+const PINE: ColoredSolid[] = [
+    pineTier("grass", 0, 4.0, 4.0, 3.3),
+    pineTier("grassTop", 4.0, 6.8, 3.8, 3.1),
+    pineTier("grass", 6.8, 8.6, 3.55, 2.75),
+    pineTier("grassTop", 8.6, 10.1, 2.9, 0.15),
 ];
 
 const ROUND_2: RoundSet = {
@@ -184,31 +159,41 @@ const ROUND_2: RoundSet = {
         { id: "r2_river", solids: RIVER },
         { id: "r2_bridge", solids: BRIDGE },
     ],
-    occluders: [{ id: "r2_bridgeGate", solids: BRIDGE_GATE }],
+    occluders: [{ id: "r2_pine", solids: PINE }],
     clueParts: [
         {
-            // Lower half of the far post, still standing in the water.
-            id: "r2_postStump",
-            bounds: box(0, 1.25, -9.5, 2.4, 2.5, 1.8),
+            // Splintered ends of the deck on both sides of the gap.
+            id: "r2_brokenEnds",
+            bounds: box(0, 3.3, -11, 4.8, 0.6, 2.4),
             solids: [
-                block("wood", -1.2, 1.2, 0, 1.45, -10.4, -8.6),
-                block("freshWood", -1.2, 1.2, 1.45, 1.6, -10.4, -8.6),
-                slab("freshWood", -10.2, -8.6, [[-1.2, 1.6], [-0.4, 1.6], [-0.95, 2.45]]),
-                slab("freshWood", -10.2, -8.6, [[0.3, 1.6], [1.2, 1.6], [0.7, 2.3]]),
+                slab("freshWood", -12.2, -9.8, [[-2.4, 3.0], [-1.5, 3.45], [-2.4, 3.6]]),
+                slab("freshWood", -12.2, -9.8, [[2.4, 3.0], [2.4, 3.6], [1.5, 3.45]]),
             ],
         },
         {
-            // Upper half, knocked sideways but still hanging under the beam.
-            id: "r2_postBrokenTop",
-            bounds: box(0.45, 3.475, -9.5, 3.1, 2.65, 1.8),
+            // The missing span, hanging from nothing and resting in the water.
+            id: "r2_fallenDeck",
+            bounds: box(-0.85, 1.535, -10.95, 3.1, 2.83, 2.5),
             solids: [
-                slab("wood", -10.4, -8.6, [[-0.2, 3.05], [2.0, 3.05], [1.1, 4.8], [-1.1, 4.8]]),
-                block("freshWood", -0.2, 2.0, 2.9, 3.05, -10.4, -8.6),
-                slab("freshWood", -10.2, -8.6, [[-0.2, 2.9], [0.6, 2.9], [0.2, 2.2]]),
-                slab("freshWood", -10.2, -8.6, [[1.2, 2.9], [2.0, 2.9], [1.9, 2.15]]),
+                slab("plank", -12.2, -9.8, [[-2.4, 2.3], [0.3, 0.12], [0.7, 0.6], [-2.4, 2.95]]),
+                slab("freshWood", -9.8, -9.7, [[-1.5, 1.75], [-1.1, 1.45], [-0.75, 1.9], [-1.15, 2.2]]),
+            ],
+        },
+        {
+            // Snapped support: a stump in the water and the post lying beside it.
+            id: "r2_brokenSupport",
+            bounds: box(0.9, 1.0, -10, 3.4, 2.0, 3.2),
+            solids: [
+                block("wood", 0.9, 2.1, 0, 1.2, -11.6, -10.4),
+                slab("freshWood", -11.6, -10.4, [[0.9, 1.2], [1.5, 1.2], [1.05, 2.0]]),
+                slab("freshWood", -11.6, -10.4, [[1.55, 1.2], [2.1, 1.2], [1.95, 1.75]]),
+                slab("wood", -9.5, -8.5, [[-0.5, 0.12], [2.4, 0.9], [2.2, 1.65], [-0.7, 0.85]]),
+                slab("freshWood", -8.5, -8.4, [[-0.5, 0.12], [-0.05, 0.25], [-0.25, 0.98], [-0.7, 0.85]]),
             ],
         },
     ],
+    // On the deck, either side of the pine and clear of the counter.
+    ambushSpots: [point(-11.7, 3.6, -11), point(-9.4, 3.6, -11), point(10.4, 3.6, -11)],
 };
 
 // -------------------------------------------- Round 3: rock on the hill ----
@@ -218,87 +203,54 @@ const HILL_TOP = 1.4;
 
 /** Eight-sided footprint, [x, z]. */
 const HILL_BASE: number[][] = [
-    [-8.5, -12.4], [8.5, -12.4], [12.8, -8], [12.8, 10], [8.5, 15], [-8.5, 15], [-12.8, 10], [-12.8, -8],
+    [-7.5, -16], [7.5, -16], [11, -12.5], [11, 11], [7.5, 15], [-7.5, 15], [-11, 11], [-11, -12.5],
 ];
-const HILL_MID: number[][] = taper(HILL_BASE, 0.92, 0, 1);
+const HILL_MID: number[][] = taper(HILL_BASE, 0.96, 0, 0);
 
 const HILL: ColoredSolid[] = [
     { solid: prism("y", 0, 0.8, HILL_BASE, HILL_MID), color: "grass" },
-    { solid: prism("y", 0.8, HILL_TOP, HILL_MID, taper(HILL_MID, 0.93, 0, 1)), color: "grassTop" },
+    { solid: prism("y", 0.8, HILL_TOP, HILL_MID, taper(HILL_MID, 0.96, 0, 0)), color: "grassTop" },
+    // The path up the hill, along its right side.
+    block("trim", 8.5, 9.9, HILL_TOP, HILL_TOP + 0.08, -13, 12.5),
 ];
 
 const ROCK_OUTLINE: number[][] = [
-    [-5.0, HILL_TOP], [5.0, HILL_TOP], [5.6, 4.2], [4.9, 8.3], [3.5, 9.55], [-1.8, 9.55], [-4.4, 8.4], [-5.5, 5.0],
+    [-7.0, HILL_TOP], [7.05, HILL_TOP], [7.2, 5.5], [6.85, 9.85], [3.0, 10.0], [-2.0, 9.8], [-5.6, 8.4], [-7.2, 4.8],
 ];
 
 /** Boulder: full outline at the back, bevelled facets toward the user. */
 const ROCK: ColoredSolid[] = [
-    slab("rock", 8, 10.2, ROCK_OUTLINE),
-    { solid: prism("z", 10.2, 12.6, ROCK_OUTLINE, taper(ROCK_OUTLINE, 0.55, -0.8, 4.4)), color: "rock" },
-    {
-        solid: prism(
-            "y",
-            HILL_TOP,
-            3.4,
-            [[-7.6, 10.6], [-4.6, 10.4], [-3.8, 12.4], [-5.8, 13.4], [-7.8, 12.4]],
-            taper([[-7.6, 10.6], [-4.6, 10.4], [-3.8, 12.4], [-5.8, 13.4], [-7.8, 12.4]], 0.45, -5.8, 11.6)
-        ),
-        color: "rock",
-    },
-    {
-        solid: prism(
-            "y",
-            HILL_TOP,
-            2.8,
-            [[3.6, 11.4], [6.2, 10.6], [7.4, 12.2], [6, 13.6], [4, 13]],
-            taper([[3.6, 11.4], [6.2, 10.6], [7.4, 12.2], [6, 13.6], [4, 13]], 0.45, 5.4, 12)
-        ),
-        color: "rock",
-    },
+    slab("rock", 11, 12.4, ROCK_OUTLINE),
+    { solid: prism("z", 12.4, 13.5, ROCK_OUTLINE, taper(ROCK_OUTLINE, 0.65, -0.8, 4.4)), color: "rock" },
 ];
+
+/** A red soldier crouching behind the rock with a spear held in front. */
+function hider(id: string, cx: number, cz: number) {
+    return {
+        id: id,
+        bounds: box(cx + 0.1, HILL_TOP + 2.05, cz + 0.2, 2.2, 4.1, 1.8),
+        solids: figure("enemy", cx, HILL_TOP, cz, 0.7).concat(spear(cx + 0.55, HILL_TOP, HILL_TOP + 4.1, cz + 0.86)),
+    };
+}
 
 const ROUND_3: RoundSet = {
     terrain: [{ id: "r3_hill", solids: HILL }],
     occluders: [{ id: "r3_rock", solids: ROCK }],
     clueParts: [
         {
-            // Rao's scout: white like the army, with a broad yellow sash and belt.
+            // Rao's man, all in yellow, standing and pointing at the path.
             id: "r3_scout",
-            bounds: box(-2.1, 3.35, -9.2, 2.2, 3.9, 1.8),
-            solids: [
-                block("ally", -2.75, -2.15, 1.4, 2.5, -9.65, -8.75),
-                block("ally", -1.95, -1.35, 1.4, 2.5, -9.65, -8.75),
-                block("ally", -2.95, -1.15, 2.5, 4.15, -9.9, -8.5),
-                block("ally", -2.55, -1.55, 4.15, 5.05, -9.7, -8.7),
-                block("rao", -3.05, -1.05, 2.5, 3.05, -10, -8.4),
-                slab("rao", -8.5, -8.32, [[-2.95, 4.15], [-2.0, 4.15], [-1.15, 3.05], [-2.1, 3.05]]),
-                // Yellow cap.
-                block("rao", -2.6, -1.5, 5.05, 5.3, -9.75, -8.65),
-            ],
+            bounds: box(1.35, HILL_TOP + 2.15, -11, 3.8, 4.3, 1.4),
+            solids: figure("rao", 0.4, HILL_TOP, -11, 1.4).concat([
+                // Pointing arm, raised over the others toward the path.
+                slab("rao", -10.9, -10.4, [[1.3, 3.8], [3.2, 5.0], [2.95, 5.45], [1.3, 4.4]]),
+            ]),
         },
-        {
-            id: "r3_campEnemy",
-            bounds: box(0.45, 3.2, -9.2, 2.5, 3.6, 1.6),
-            solids: [
-                block("enemy", -0.55, 0.05, 1.4, 2.5, -9.65, -8.75),
-                block("enemy", 0.25, 0.85, 1.4, 2.5, -9.65, -8.75),
-                block("enemy", -0.75, 1.05, 2.5, 4.15, -9.9, -8.5),
-                block("enemy", -0.35, 0.65, 4.15, 5.0, -9.7, -8.7),
-                // Arm reaching out to the flag pole.
-                block("enemy", 1.05, 1.7, 3.0, 3.5, -9.1, -8.6),
-            ],
-        },
-        {
-            id: "r3_flagPole",
-            bounds: box(1.9, 3.7, -8.8, 0.4, 4.6, 0.4),
-            solids: [block("trim", 1.7, 2.1, 1.4, 6.0, -9.0, -8.6)],
-        },
-        {
-            id: "r3_redFlag",
-            bounds: box(2.85, 5.1, -8.8, 1.5, 1.8, 0.3),
-            solids: [slab("enemy", -8.95, -8.65, [[2.1, 4.2], [3.6, 4.45], [3.6, 5.75], [2.1, 6.0]])],
-        },
+        hider("r3_enemy1", 2.9, -13.2),
+        hider("r3_enemy2", 5.0, -12.2),
+        hider("r3_enemy3", 7.1, -13.2),
     ],
+    ambushSpots: [point(-5.8, 0.35, 14.8), point(0, 0.35, 14.8), point(5.8, 0.35, 14.8)],
 };
 
 /** Index = round index. */

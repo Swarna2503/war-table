@@ -69,6 +69,16 @@ function addRoundedRect(host: SceneObject, width: number, height: number, fill: 
   return rect
 }
 
+function rectOnTop(rect: RoundedRectangle, order: number): void {
+  rect.renderMeshVisual.renderOrder = order
+  rect.renderMeshVisual.mainPass.depthTest = false
+}
+
+function textOnTop(text: Text, order: number): void {
+  text.depthTest = false
+  text.setRenderOrder(order)
+}
+
 /** World corners of a width x height rect centred on host: top-left, top-right, bottom-right, bottom-left. */
 function rectWorldCorners(host: SceneObject, width: number, height: number): vec3[] {
   const world = host.getTransform().getWorldTransform()
@@ -83,6 +93,7 @@ function rectWorldCorners(host: SceneObject, width: number, height: number): vec
 export class Plate {
   public readonly host: SceneObject
   private readonly background: RoundedRectangle
+  private readonly texts: Text[] = []
 
   public constructor(
     root: SceneObject,
@@ -111,7 +122,14 @@ export class Plate {
     object.getTransform().setLocalPosition(new vec3(0, 0, CONTENT_Z))
     const text = object.createComponent("Component.Text")
     configureText(text, width, height, size, color, options)
+    this.texts.push(text)
     return text
+  }
+
+  /** Draws over the board, for surfaces that can sit behind the table in depth. */
+  public drawOnTop(order: number): void {
+    rectOnTop(this.background, order)
+    this.texts.forEach((text) => textOnTop(text, order + 2))
   }
 
   /** Adds a vertically centred Flex column of texts, one per row, in front of the backing. */
@@ -138,6 +156,7 @@ export class Plate {
       item.flexShrink = 0
       const text = object.createComponent("Component.Text")
       configureText(text, width, row.height, row.size, row.color, {wrap: row.wrap})
+      this.texts.push(text)
       return text
     })
 
@@ -163,6 +182,7 @@ export class Plate {
  */
 export class PinchButton {
   public readonly host: SceneObject
+  private readonly button: Button
   private readonly ring: RoundedRectangle
   private readonly label: Text
   private hovered: boolean = false
@@ -184,6 +204,7 @@ export class PinchButton {
     button.size = new vec3(width, height, 1)
     button.initialize()
     button.interactable.targetingMode = TargetingMode.Direct | TargetingMode.Indirect
+    this.button = button
 
     const ringObject = createChildSceneObjectWithParentLayer(id + "Highlight", this.host)
     ringObject.getTransform().setLocalPosition(new vec3(0, 0, button.contentZOffset + BUTTON_RING_Z))
@@ -220,6 +241,14 @@ export class PinchButton {
       onPinch()
     })
     this.paint()
+  }
+
+  /** Draws over the board, for buttons that can sit behind the table in depth. */
+  public drawOnTop(order: number): void {
+    this.button.renderOrder = order
+    this.button.depthTest = false
+    rectOnTop(this.ring, order + 1)
+    textOnTop(this.label, order + 2)
   }
 
   public setText(text: string): void {

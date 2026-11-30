@@ -5,7 +5,7 @@
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {nextFrame} from "Leaf.lspkg/Utils/common/Utils"
-import {General, SECONDS, SECONDS_TOLERANCE, START_SOLDIERS} from "./WarTableBrief"
+import {General, START_SOLDIERS} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {accuseName, WarTableDriver} from "./WarTableDriver"
 import {ALLY_NAMES} from "./WarTableLens"
@@ -46,6 +46,9 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
         )
         checks.equal(standing.length, START_SOLDIERS, `${label} starts with 12 figures standing`)
 
+        await driver.waitPhase("roundLabel", 1, 12000)
+        // The first game's opening is already running when the scenario starts watching.
+        driver.checkOpening(label, i === 0)
         const soldiers = await driver.playRounds(game.orders, ["right", "right", "right"])
         checks.equal(soldiers, game.soldiers, `${label} expected total`)
         checks.equal(lens.snapshot().soldierCount, game.soldiers, `${label} soldiers at the accusation`)
@@ -60,10 +63,8 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
 
       await driver.choose("playAgainButton", "right")
       await driver.waitPhase("opening", 0, 5000)
-      await driver.waitPhase("roundLabel", 1, 8000)
-      for (const record of driver.timeline.filter((r) => r.phase === "opening" && r.end > 0).slice(1)) {
-        checks.within(record.end - record.start, SECONDS.opening, SECONDS_TOLERANCE, "opening after Play again lasts 3 s")
-      }
+      await driver.waitPhase("roundLabel", 1, 12000)
+      driver.checkOpening("after the third Play again")
       driver.stop()
     })
   }

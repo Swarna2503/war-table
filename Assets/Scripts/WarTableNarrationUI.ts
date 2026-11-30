@@ -1,14 +1,16 @@
 /**
  * WarTableNarrationUI
- * Owns: the narration panel, the general's claim panel (one shared message slot) and the soldier counter.
+ * Owns: the narration panel, the small round label, the general's claim panel (one shared message slot)
+ *   and the soldier counter.
  * Inputs: three scene-authored roots, the two general colours and two text sizes.
  * Must not: hold game rules, timers or phases, or move or toggle its roots.
  */
 
 import {ElementView, GeneralId, LOG_PREFIX} from "./WarTableContracts"
 import {MEERA_BLUE, Plate, RAO_YELLOW, TEXT_LIGHT, resolveColor, resolveSize} from "./UIKitHelpers"
+import {VIEW_FOLLOW} from "./WarTableLayout"
 
-type Message = "none" | "narration" | "claim"
+type Message = "none" | "narration" | "roundLabel" | "claim"
 
 const MESSAGE_WIDTH_CM = 50
 const MESSAGE_HEIGHT_CM = 9.6
@@ -17,7 +19,10 @@ const MESSAGE_TEXT_WIDTH_CM = 49
 const CLAIM_NAME_ROW_CM = 4.4
 const CLAIM_SENTENCE_ROW_CM = 4.8
 const SHORT_NARRATION_HEIGHT_CM = 4.6
-const SHORT_NARRATION_MAX_CHARS = 30
+const SHORT_NARRATION_MAX_CHARS = 40
+const ROUND_LABEL_WIDTH_CM = 17
+const ROUND_LABEL_HEIGHT_CM = 3
+const ROUND_LABEL_TEXT_SIZE = 68
 const COUNTER_WIDTH_CM = 17
 const COUNTER_HEIGHT_CM = 3.8
 const COUNTER_TEXT_WIDTH_CM = 16.8
@@ -54,6 +59,7 @@ export class WarTableNarrationUI extends BaseScriptComponent {
 
   private message: Message = "none"
   private narration: string = ""
+  private roundText: string = ""
   private claimGeneral: GeneralId = "rao"
   private claimSentence: string = ""
   private hasClaim: boolean = false
@@ -63,6 +69,8 @@ export class WarTableNarrationUI extends BaseScriptComponent {
   private built: boolean = false
   private narrationPlate: Plate
   private narrationLabel: Text
+  private roundPlate: Plate
+  private roundTextLabel: Text
   private claimPlate: Plate
   private claimNameLabel: Text
   private claimSentenceLabel: Text
@@ -79,6 +87,13 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.render()
   }
 
+  /** The small "Round N of 3" label, in the narration slot. */
+  public showRoundLabel(text: string): void {
+    this.message = "roundLabel"
+    this.roundText = text
+    this.render()
+  }
+
   public showClaim(general: GeneralId, sentence: string): void {
     this.message = "claim"
     this.claimGeneral = general
@@ -87,7 +102,7 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.render()
   }
 
-  /** Hides narration and claim; the counter is left as it is. */
+  /** Hides narration, round label and claim; the counter is left as it is. */
   public hideMessage(): void {
     this.message = "none"
     this.render()
@@ -110,13 +125,14 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.render()
   }
 
-  /** Empty before build; afterwards narration panel, claim panel, soldier counter. */
+  /** Empty before build; afterwards narration panel, round label, claim panel, soldier counter. */
   public getElementViews(): ElementView[] {
     if (!this.built) {
       return []
     }
     return [
       this.narrationPlate.view(this.narration),
+      this.roundPlate.view(this.roundText),
       this.claimPlate.view(this.claimText()),
       this.counterPlate.view(this.counterText())
     ]
@@ -145,6 +161,16 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.narrationLabel = this.narrationPlate.addText(MESSAGE_TEXT_WIDTH_CM, 9.2, messageSize, TEXT_LIGHT, {
       wrap: true
     })
+    // Results and the question are shown in front of the view, over the board.
+    this.narrationPlate.drawOnTop(VIEW_FOLLOW.renderOrder)
+
+    this.roundPlate = new Plate(this.narrationRoot, "roundLabel", ROUND_LABEL_WIDTH_CM, ROUND_LABEL_HEIGHT_CM)
+    this.roundTextLabel = this.roundPlate.addText(
+      ROUND_LABEL_WIDTH_CM - 0.4,
+      ROUND_LABEL_HEIGHT_CM + 0.6,
+      ROUND_LABEL_TEXT_SIZE,
+      TEXT_LIGHT
+    )
 
     this.claimPlate = new Plate(this.claimRoot, "claimPanel", MESSAGE_WIDTH_CM, MESSAGE_HEIGHT_CM)
     const claimRows = this.claimPlate.addTextColumn(
@@ -181,6 +207,9 @@ export class WarTableNarrationUI extends BaseScriptComponent {
       this.narration.length <= SHORT_NARRATION_MAX_CHARS ? SHORT_NARRATION_HEIGHT_CM : MESSAGE_HEIGHT_CM
     )
     this.narrationPlate.setVisible(this.message === "narration")
+
+    this.roundTextLabel.text = this.roundText
+    this.roundPlate.setVisible(this.message === "roundLabel")
 
     if (this.hasClaim) {
       this.claimNameLabel.textFill.color =

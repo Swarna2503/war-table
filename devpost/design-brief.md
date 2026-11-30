@@ -7,7 +7,7 @@ status: approved
 <!-- Filled in by plan-lens from the learner's interview. Values marked (default) were proposed by the interviewer and accepted by the learner. -->
 
 ## The one spatial moment
-I am a king commanding a tiny battlefield on my table. General Rao says "Enemy abandoned the camp. March in." I lean around a large tent and see an enemy soldier crouching beside a small smoking fire, hidden from my starting view. Then I pinch an order. Over 3 rounds I catch false claims, accuse the traitor and see win or loss. About 2 minutes.
+I am a king commanding a tiny battlefield on my table. General Rao says "The enemy left. March in." I lean around a large tent and see a red soldier with a spear crouching beside a fire, hidden from my starting view. Then I pinch an order. Over 3 rounds I catch false claims, accuse the traitor and see win or loss. About 2 minutes.
 
 ## Why it belongs on glasses
 - Uses: draws in the world; leaves your body free.
@@ -23,13 +23,14 @@ I am a king commanding a tiny battlefield on my table. General Rao says "Enemy a
 - Where the user is looking during the main task: at the battlefield, leaning in and around it.
 - Tabletop: 50 cm wide, 35 cm deep. Center 80 cm away horizontally and 20 cm below eye level, centered in front of the user at start, then fixed in the world.
 - Keep important clues, text and pinch targets away from the near corners.
-- Terrain and soldiers: simple shapes. My soldiers white (default), enemy soldiers red (default).
-- Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right. Figures must not cover banners or clues (default).
-- Claims: centered above the far edge, above the banner area (default height).
+- Terrain and soldiers: simple shapes. My soldiers white (default), enemy soldiers red (default). Enemy soldiers have the same body shape as mine.
+- Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right, each on a small stand so both are fully visible from the starting view (soldiers never cover them). Figures must not cover banners or clues (default).
+- Claims: centered above the far edge, above the banner area, with the whole panel inside the starting view.
 - Order banners: large and upright along the far edge, centered 14 cm left and right of the middle, each under 18 cm wide, about 9 cm tall (default). Rao is always left, Meera always right. Two short lines each: general's name, then the order, in the general's colour.
 - Soldier counter: small, centered below the banners, without covering clues. Reads "Soldiers: 12" (default).
-- All text is upright, fixed in place, turns to face me, and is large enough to read from the starting position (letters about 2 cm tall (default)).
-- Clues can be revealed by leaning or moving to the left or right, without going behind the banners (default).
+- Fixed on the table: opening lines, round label, claims, order banners and the soldier counter. This text is upright, turns to face me, and is large enough to read from the starting position (letters about 2 cm tall (default); the round label is smaller).
+- In front of my current view: result lines, the accusation question and buttons, the ending text and "Play again". Each appears centered in whatever I am looking at, about 1 m away, facing me, drawn over the board. It stays still, and follows smoothly only when part of it leaves my view, until it is all on screen again.
+- Clues can be revealed by moving about 30 cm to the left or right, without going behind the banners.
 
 ## Hands and input
 - Pinch is the only input.
@@ -37,6 +38,7 @@ I am a king commanding a tiny battlefield on my table. General Rao says "Enemy a
 - Accuse: pinch "Rao" or "Meera" (same positions as the banners (default)).
 - Restart: pinch "Play again" on the end screen.
 - All pinch targets (banners, accusation buttons, Play again) must work by distance targeting and pinch, without reaching to touch them.
+- Order banners stay fixed on the table.
 - Targets are big and highlight when aimed at.
 - Voice: none.
 
@@ -44,45 +46,45 @@ I am a king commanding a tiny battlefield on my table. General Rao says "Enemy a
 
 | Round | Claims, in speaking order (default order) | Banners | Clue on the board | False claim | Correct order |
 |---|---|---|---|---|---|
-| 1 | Rao: "Enemy abandoned the camp. March in." / Meera: "It's too quiet. Hold back." | "March in" / "Hold back" | Enemy soldier crouching by a small smoking fire behind a large tent | Rao | Hold back |
-| 2 | Meera: "The bridge is sound; cross it." / Rao: "Wade the river instead." | "Wade river" (Rao, left) / "Cross bridge" (Meera, right) | Large snapped support post on the hidden side of the bridge | Meera (honest mistake) | Wade river |
-| 3 | Rao: "My scout holds the hill; climb it." / Meera: "Take the valley road." | "Climb hill" / "Take valley" | Behind a large rock on the hill, Rao's yellow-sashed scout stands beside an enemy soldier holding a red flag | Rao (deliberate) | Take valley |
+| 1 | Rao: "The enemy left. March in." / Meera: "It's too quiet. Wait here." | "March in" (Rao, left) / "Wait here" (Meera, right) | A crouching red soldier with a spear behind a large tent, beside a clear fire | Rao | Wait here |
+| 2 | Meera: "The bridge is safe. Use it." / Rao: "Walk through the river instead." | "Walk in river" (Rao, left) / "Use bridge" (Meera, right) | A simple flat bridge with a clear gap and its fallen support, behind a pine tree | Meera (honest mistake) | Walk in river |
+| 3 | Rao: "My man holds the hill. Go up." / Meera: "Go through the valley." | "Go uphill" (Rao, left) / "Use valley" (Meera, right) | Behind a large rock on the hill, three red soldiers with spears hiding, and Rao's man in yellow pointing them toward the path | Rao (deliberate) | Use valley |
 
 - Rao is the secret traitor.
 - Only the current round's clue is visible. It is on the board from the start of the round, with no highlight or marker.
-- Clues are hidden from the starting view. Other upright pieces never hide clues or banners.
+- Each clue is hidden or unnoticeable from the starting view, and obvious after moving 30 cm to at least one side (rounds 1 and 2: either side; round 3: the right side). Apart from the tent, tree and rock that hide them, upright pieces never hide clues or banners.
 
 ## When things show
-- Opening, before round 1 (including after "Play again" (default)): "One general is a traitor. Look closer." appears alone for 3 seconds.
+- Opening, before round 1 (including after "Play again" (default)): "One general is a traitor." appears alone for 3 seconds, then "Red soldiers are enemies." appears alone for 3 seconds.
 
 Then, each round:
-1. "Round 1 of 3" (2 of 3, 3 of 3): small label for 1 second.
+1. "Round 1 of 3" (2 of 3, 3 of 3): small label, smaller than other text, for 1 second.
 2. First claim: name and sentence for 4 seconds, then disappears. Then the second claim, the same way.
 3. Round 1 only: "Look closer, then pinch" appears alone for 3 seconds, after Meera's claim and before the banners.
 4. Investigation: only the two banners and the soldier counter show. No timer; I can lean and move as long as I want.
-5. After the pinch: soldiers move for about 3 seconds. Good order: they stay safe or gain ground, no losses. Bad order: enemies appear, and 3 soldiers (default) fall flat and fade.
-6. The counter updates and one short line says what happened, for 3 seconds (default). The next round starts automatically.
+5. After the pinch: soldiers move for about 3 seconds. Good order: they stay safe or gain ground, no losses. Bad order: red enemies appear at the place concerned (beside the tent, on the bridge, on the front of the hill), and 3 soldiers (default) fall flat and fade.
+6. The counter updates and one short line says what happened, in front of my current view, for 4 seconds. The next round starts automatically.
 7. A wrong choice costs soldiers but never ends the game early.
-8. After round 3: "Who is the traitor?" (default) with "Rao" and "Meera". The round 3 clue stays visible until I pinch (default).
-9. End screen: accusing Rao wins; accusing Meera loses. One short line explains the yellow scout: "Rao's scout was with the enemy." (default) Then "Play again", which restarts from round 1 with 12 soldiers (default).
+8. After round 3: "Who is the traitor?" (default) with "Rao" and "Meera", in front of my current view. The round 3 clue stays on the board until I pinch (default).
+9. End screen, in front of my current view: accusing Rao wins; accusing Meera loses. Either way one short line explains the yellow soldier: "Rao's man helped the enemy." Then "Play again", which restarts from round 1 with 12 soldiers (default).
 
-Result lines (default):
+Result lines:
 
 | Round | Good order | Bad order |
 |---|---|---|
-| 1 | "You waited. Soldiers safe." | "Ambush at the camp!" |
-| 2 | "Safely across the river." | "The bridge gave way!" |
-| 3 | "The valley was clear." | "Trapped on the hill!" |
+| 1 | "Safe! An enemy hid behind the tent." | "Ambush! An enemy hid behind the tent." |
+| 2 | "Safe! The bridge was broken." | "The broken bridge fell!" |
+| 3 | "Safe! Enemies waited on the hill." | "Ambush! Enemies waited on the hill." |
 
-- Text and banners must never cover the clue from the starting view or the leaning view.
+- Table text and banners must never cover the clue from the starting view or the leaning view. The surfaces shown in front of my view may cover part of the board.
 - If something needs attention out of view: none.
 
 ## Done criteria
 Each one can be checked in Lens Studio's preview.
 1. From the starting view, both banners, all claims, the counter and the playing area are fully visible, and each claim is readable before the banners show. Empty near corners may be clipped. Nothing important is placed there.
-2. In round 1 the soldier is hidden from the starting view and clearly visible when I move around the tent. Rounds 2 and 3 clues work the same way.
+2. In round 1 the soldier is hidden from the starting view and obvious when I move 30 cm to the side of the tent. Rounds 2 and 3 clues work the same way (round 3 from the right).
 3. Pinching either banner once locks the choice, moves the soldiers, updates the counter, and starts the next round automatically (after round 3, the accusation).
-4. After round 3 I can accuse Rao or Meera, see the correct win or loss screen with the explanation, and nothing gets cut off at the edges.
+4. After round 3 I can accuse Rao or Meera, see the correct win or loss screen with the explanation centered in my current view, even from a side angle, and nothing gets cut off at the edges.
 5. I can play from start to finish three times in a row, using "Play again", choosing differently, with no errors, stuck states or soldier counts that look wrong.
 
 ## Stretch goal (only after all done criteria pass)

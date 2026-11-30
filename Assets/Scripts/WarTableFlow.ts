@@ -20,7 +20,7 @@ import {
     END_EXPLANATION,
     END_LOSE_TITLE,
     END_WIN_TITLE,
-    OPENING_LINE,
+    OPENING_LINES,
     roundLabel,
     RoundRules,
     ROUNDS,
@@ -168,9 +168,20 @@ export class WarTableFlow {
         this.enterPhase("opening");
         this.narration.setSoldierCount(this.soldiers);
         this.narration.setCounterVisible(false);
-        this.narration.showNarration(OPENING_LINE);
         this.board.hideRoundSet();
-        this.startTimer(this.settings.timings.opening, () => this.beginRound(0));
+        this.showOpeningLine(0);
+    }
+
+    /** Each opening line gets the full opening time; round 1 follows the last. */
+    private showOpeningLine(index: number): void {
+        this.narration.showNarration(OPENING_LINES[index]);
+        this.startTimer(this.settings.timings.opening, () => {
+            if (index + 1 < OPENING_LINES.length) {
+                this.showOpeningLine(index + 1);
+            } else {
+                this.beginRound(0);
+            }
+        });
     }
 
     private beginRound(index: number): void {
@@ -180,7 +191,7 @@ export class WarTableFlow {
         this.orders.hideAll();
         this.narration.setCounterVisible(false);
         this.board.showRoundSet(index);
-        this.narration.showNarration(roundLabel(this.getRoundNumber()));
+        this.narration.showRoundLabel(roundLabel(this.getRoundNumber()));
         this.startTimer(this.settings.timings.roundLabel, () => this.enterClaim(0));
     }
 

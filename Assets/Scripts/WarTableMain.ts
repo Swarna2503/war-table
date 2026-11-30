@@ -1,19 +1,31 @@
 /**
  * WarTableMain (on WarTableRoot)
- * Owns: wiring between the scene builder, army, flow, placement and the three UI
- *   modules; the per-frame ticks; the read-only query surface used by tests.
+ * Owns: wiring between the scene builder, army, flow, placement, view following
+ *   and the three UI modules; which surfaces sit in front of the user's view in
+ *   each phase; the per-frame ticks; the read-only query surface used by tests.
  * Inputs: the UI modules, the scene builder, the camera, the nine UI surface
  *   roots, soldier counts and the six timings.
  * Must not: decide game rules, build geometry or create text and controls.
  */
-import { ClueVisibility, LOG_PREFIX, Snapshot } from "./WarTableContracts";
-import { ARMY_SLOTS, box, EYES, GENERALS, GENERAL_SIZE, Solid, UI_SLOTS } from "./WarTableLayout";
+import { ClueVisibility, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts";
+import {
+    ARMY_SLOTS,
+    box,
+    EYES,
+    GENERALS,
+    GENERAL_SIZE,
+    Solid,
+    UI_SLOTS,
+    VIEW_EXTENTS,
+    VIEW_SLOTS,
+} from "./WarTableLayout";
 import { ROUND_SETS } from "./WarTableRoundSets";
 import { computeClueVisibility } from "./WarTableVisibility";
 import { WarTableSceneBuilder } from "./WarTableSceneBuilder";
 import { WarTableArmyController } from "./WarTableArmyController";
 import { WarTableFlow } from "./WarTableFlow";
 import { PlacedSurface, WarTablePlacement } from "./WarTablePlacement";
+import { ViewMember, WarTableViewFollow } from "./WarTableViewFollow";
 import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
@@ -88,7 +100,7 @@ export class WarTableMain extends BaseScriptComponent {
     lossPerBadOrder: number = 3;
 
     @input
-    @hint("Seconds the opening line shows")
+    @hint("Seconds each opening line shows")
     openingSeconds: number = 3;
 
     @input
@@ -109,11 +121,13 @@ export class WarTableMain extends BaseScriptComponent {
 
     @input
     @hint("Seconds the result line shows")
-    resultSeconds: number = 3;
+    resultSeconds: number = 4;
 
     private army: WarTableArmyController;
     private flow: WarTableFlow;
     private placement: WarTablePlacement;
+    private viewFollow: WarTableViewFollow;
+    private viewPhase: Phase = "placing";
     private started: boolean = false;
 
     onAwake(): void {
@@ -239,7 +253,8 @@ export class WarTableMain extends BaseScriptComponent {
             startingSoldiers: soldiers,
             lossPerBadOrder: this.lossPerBadOrder,
         });
-        this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.uiSurfaces());
+        this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.tableSurfaces());
+        this.viewFollow = new WarTableViewFollow(this.mainCamera);
         // The flow rejects any pinch that does not match its current phase.
         this.ordersUI.onOrderPinched.add((event) => {
             this.flow.chooseOrder(event.general);
@@ -274,22 +289,59 @@ export class WarTableMain extends BaseScriptComponent {
     private onLateUpdate(): void {
         if (this.started) {
             this.placement.faceUser();
+            this.updateViewSurfaces(getDeltaTime());
+        }
+    }
+
+    /** Results, the accusation and the end screen appear in front of the current view. */
+    private updateViewSurfaces(dt: number): void {
+        const phase = this.flow.getPhase();
+        if (phase !== this.viewPhase) {
+            this.viewPhase = phase;
+            // The narration line is borrowed from the table for results and the question.
+            this.placement.restore(this.narrationRoot);
+            this.viewFollow.show(this.viewMembers(phase), this.viewExtent(phase));
+        }
+        this.viewFollow.update(dt);
+    }
+
+    private viewExtent(phase: Phase) {
+        if (phase === "accusation") {
+            return VIEW_EXTENTS.accusation;
+        }
+        return phase === "end" ? VIEW_EXTENTS.end : VIEW_EXTENTS.result;
+    }
+
+    /** Empty for every phase whose surfaces stay over the table. */
+    private viewMembers(phase: Phase): ViewMember[] {
+        switch (phase) {
+            case "result":
+                return [{ object: this.narrationRoot, offset: VIEW_SLOTS.result }];
+            case "accusation":
+                return [
+                    { object: this.narrationRoot, offset: VIEW_SLOTS.question },
+                    { object: this.accuseRaoRoot, offset: VIEW_SLOTS.accuseRao },
+                    { object: this.accuseMeeraRoot, offset: VIEW_SLOTS.accuseMeera },
+                ];
+            case "end":
+                return [
+                    { object: this.endRoot, offset: VIEW_SLOTS.end },
+                    { object: this.playAgainRoot, offset: VIEW_SLOTS.playAgain },
+                ];
+            default:
+                return [];
         }
     }
 
     // ------------------------------------------------------------- Helpers ----
 
-    private uiSurfaces(): PlacedSurface[] {
+    private tableSurfaces(): PlacedSurface[] {
         return [
             { object: this.narrationRoot, local: UI_SLOTS.narration },
             { object: this.claimRoot, local: UI_SLOTS.claim },
             { object: this.counterRoot, local: UI_SLOTS.counter },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },
-            { object: this.accuseRaoRoot, local: UI_SLOTS.accuseRao },
-            { object: this.accuseMeeraRoot, local: UI_SLOTS.accuseMeera },
-            { object: this.endRoot, local: UI_SLOTS.end },
-            { object: this.playAgainRoot, local: UI_SLOTS.playAgain },
         ];
     }
 

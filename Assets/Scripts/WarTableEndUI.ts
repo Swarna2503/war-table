@@ -7,6 +7,7 @@
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {Plate, PinchButton, resolveSize, TEXT_LIGHT} from "./UIKitHelpers"
 import {ElementView} from "./WarTableContracts"
+import {VIEW_FOLLOW} from "./WarTableLayout"
 
 const DIALOG_WIDTH_CM = 44
 const DIALOG_HEIGHT_CM = 10.4
@@ -114,6 +115,9 @@ export class WarTableEndUI extends BaseScriptComponent {
       () => this.onPlayAgainEvent.invoke()
     )
     this.playAgainButton.setText(PLAY_AGAIN_LABEL)
+    // The end screen appears in front of the view, over the board.
+    this.dialog.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.playAgainButton.drawOnTop(VIEW_FOLLOW.renderOrder)
 
     this.render()
   }

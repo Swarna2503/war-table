@@ -74,6 +74,7 @@ export interface FlowSettings {
 /** Subset of WarTableNarrationUI used by the flow. */
 export interface NarrationView {
     showNarration(text: string): void;
+    showRoundLabel(text: string): void;
     showClaim(general: GeneralId, sentence: string): void;
     hideMessage(): void;
     setSoldierCount(count: number): void;

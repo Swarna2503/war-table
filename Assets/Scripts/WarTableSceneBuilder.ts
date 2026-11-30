@@ -130,6 +130,16 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         }
         group.enabled = true;
         this.roundIndex = roundIndex;
+        this.placeAmbush(ROUND_SETS[roundIndex].ambushSpots);
+    }
+
+    /** Moves the hidden red soldiers to the place this round's trap springs from. */
+    private placeAmbush(spots: Vec3Like[]): void {
+        for (let i = 0; i < this.ambushUnits.length && i < spots.length; i++) {
+            const unit = this.ambushUnits[i];
+            unit.home = this.toVec3(spots[i]);
+            unit.object.getTransform().setLocalPosition(this.toVec3(spots[i]));
+        }
     }
 
     hideRoundSet(): void {

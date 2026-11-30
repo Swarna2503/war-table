@@ -5,7 +5,7 @@
  * are checked in WarTableDriver.playRounds.
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
-import {General, SECONDS_TOLERANCE} from "./WarTableBrief"
+import {General, SECONDS, SECONDS_TOLERANCE} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {bannerName, WarTableDriver} from "./WarTableDriver"
 import {ALLY_NAMES} from "./WarTableLens"
@@ -67,11 +67,11 @@ export class WarTableC3_PinchLocksAndAdvances extends Scenario {
       // A second pinch must not restart, shorten or repeat anything: one movement and one
       // result per round, each at its normal length, followed by the next round.
       for (let round = 1; round <= 3; round++) {
-        for (const phase of ["movement", "result"]) {
+        for (const phase of ["movement", "result"] as ("movement" | "result")[]) {
           const records = driver.timeline.filter((r) => r.round === round && r.phase === phase)
           checks.equal(records.length, 1, `round ${round} has exactly one ${phase}`)
           if (records.length === 1 && records[0].end > 0) {
-            checks.within(records[0].end - records[0].start, 3, SECONDS_TOLERANCE, `round ${round} ${phase} duration`)
+            checks.within(records[0].end - records[0].start, SECONDS[phase], SECONDS_TOLERANCE, `round ${round} ${phase} duration`)
           }
         }
       }

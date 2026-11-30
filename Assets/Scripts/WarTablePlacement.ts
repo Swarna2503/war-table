@@ -5,7 +5,8 @@
  *   clamped billboard of the upright UI surfaces.
  * Inputs: none.
  * Must not: show or hide content, follow the user, or move anything after
- *   placement (only surface rotation keeps changing).
+ *   placement (only surface rotation keeps changing; restore() puts a borrowed
+ *   surface back on its table position).
  */
 import { LOG_PREFIX, Vec3Like } from "./WarTableContracts";
 import { PLACEMENT } from "./WarTableLayout";
@@ -69,6 +70,19 @@ export class WarTablePlacement {
         return this.placed;
     }
 
+    /** Puts a surface back at its table position after something else moved it. */
+    restore(object: SceneObject): void {
+        if (!this.placed) {
+            return;
+        }
+        for (let i = 0; i < this.surfaces.length; i++) {
+            if (this.surfaces[i].object === object) {
+                this.moveToSlot(this.surfaces[i]);
+                this.faceUser();
+            }
+        }
+    }
+
     /** Turns each surface toward the user around the vertical axis. */
     faceUser(): void {
         if (!this.placed) {
@@ -120,17 +134,20 @@ export class WarTablePlacement {
         this.rootTransform.setWorldPosition(rootPosition);
         this.rootTransform.setWorldRotation(quat.lookAt(back, vec3.up()));
 
-        const rootWorld = this.rootTransform.getWorldTransform();
         for (let i = 0; i < this.surfaces.length; i++) {
-            const local = this.surfaces[i].local;
-            this.surfaces[i].object
-                .getTransform()
-                .setWorldPosition(rootWorld.multiplyPoint(new vec3(local.x, local.y, local.z)));
+            this.moveToSlot(this.surfaces[i]);
         }
 
         this.placed = true;
         this.faceUser();
         this.logPlacement(cameraPosition, settled);
+    }
+
+    private moveToSlot(surface: PlacedSurface): void {
+        const local = surface.local;
+        surface.object
+            .getTransform()
+            .setWorldPosition(this.rootTransform.getWorldTransform().multiplyPoint(new vec3(local.x, local.y, local.z)));
     }
 
     private cameraInRootSpace(cameraPosition: vec3): vec3 {

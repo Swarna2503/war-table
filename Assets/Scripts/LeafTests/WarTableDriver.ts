@@ -10,12 +10,14 @@ import {nextFrame, sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
 import {Phase, Snapshot} from "../WarTableContracts"
 import {
   General,
+  LOOK_AT,
   LOSS_PER_BAD_ORDER,
-  OPENING_LINE,
+  OPENING_LINES,
   PROMPT_LINE,
   QUESTION_LINE,
   ROUNDS,
   SECONDS,
+  SECONDS_TOLERANCE,
   START_SOLDIERS
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
@@ -42,9 +44,10 @@ export const accuseName = (g: General) => (g === "rao" ? "accuseRaoButton" : "ac
 function expectedElements(snapshot: Snapshot): string[] {
   switch (snapshot.phase) {
     case "opening":
-    case "roundLabel":
     case "prompt":
       return ["narrationPanel"]
+    case "roundLabel":
+      return ["roundLabel"]
     case "claim1":
     case "claim2":
       return ["claimPanel"]
@@ -66,8 +69,12 @@ function expectedElements(snapshot: Snapshot): string[] {
 export class WarTableDriver {
   readonly lens = new WarTableLens()
   readonly timeline: PhaseRecord[] = []
-  /** Camera pose at the start of the scenario: the brief's "starting view". */
+  /** Camera pose the user currently holds: the starting view until moveView changes it. */
   startView!: ViewPose
+  /** The opening lines seen in the current opening, with the time each appeared. */
+  openingLog: {text: string; time: number}[] = []
+  /** Called on the first full frame of each phase, before the user's view can change again. */
+  onArrive: ((snapshot: Snapshot) => void) | null = null
   /** Called once per phase, a few frames after it began. */
   onSettledPhase: ((snapshot: Snapshot) => void) | null = null
   pinchAttempts = 0
@@ -115,10 +122,17 @@ export class WarTableDriver {
       if (last) last.end = now
       this.timeline.push({phase: snapshot.phase, round: snapshot.round, start: now, end: -1})
       this.framesInPhase = 0
+      if (snapshot.phase === "opening") this.openingLog = []
       print(`[WT-PHASE] ${snapshot.phase} round=${snapshot.round} soldiers=${snapshot.soldierCount}`)
       return
     }
     this.framesInPhase++
+    if (this.framesInPhase === 1 && this.onArrive) this.onArrive(snapshot)
+    if (snapshot.phase === "opening") {
+      const text = this.lens.liveText("narrationPanel")
+      const latest = this.openingLog[this.openingLog.length - 1]
+      if (text && (!latest || latest.text !== text)) this.openingLog.push({text, time: now})
+    }
     if (this.framesInPhase < 3) return
     const where = `${snapshot.phase} (round ${snapshot.round})`
     this.checks.equal(this.shownElements(), expectedElements(snapshot), `UI on screen during ${where}`)
@@ -143,10 +157,13 @@ export class WarTableDriver {
       this.checks.equal(text(name), value, `text of ${name} during ${where}`)
     switch (snapshot.phase) {
       case "opening":
-        expectText("narrationPanel", OPENING_LINE)
+        this.checks.that(
+          OPENING_LINES.indexOf(text("narrationPanel")) >= 0,
+          `opening shows one of its two lines, saw "${text("narrationPanel")}"`
+        )
         break
       case "roundLabel":
-        expectText("narrationPanel", `Round ${snapshot.round} of 3`)
+        expectText("roundLabel", `Round ${snapshot.round} of 3`)
         break
       case "claim1":
         expectText("claimPanel", round.claims[0])
@@ -241,7 +258,46 @@ export class WarTableDriver {
     await sleep(1500)
   }
 
-  /** The arm interactor turns the head toward its target; put the starting view back. */
+  /** Both opening lines, in order, each for its full time. Call once round 1 has begun. */
+  checkOpening(label: string, firstWasPartial: boolean = false): void {
+    this.checks.equal(
+      this.openingLog.map((l) => l.text),
+      OPENING_LINES,
+      `${label}: opening lines, one after the other`
+    )
+    const labelStart = this.timeline.filter((r) => r.phase === "roundLabel" && r.round === 1).pop()
+    if (this.openingLog.length !== 2 || !labelStart) return
+    const first = this.openingLog[1].time - this.openingLog[0].time
+    const second = labelStart.start - this.openingLog[1].time
+    this.checks.note(`${label}: opening lines lasted ${first.toFixed(2)} s and ${second.toFixed(2)} s`)
+    if (!firstWasPartial) {
+      this.checks.within(first, SECONDS.openingLine, SECONDS_TOLERANCE, `${label}: first opening line duration`)
+    }
+    this.checks.within(second, SECONDS.openingLine, SECONDS_TOLERANCE, `${label}: second opening line duration`)
+  }
+
+  /** Camera pose at a board-local eye, looking at a board-local point. */
+  pose(eyeLocal: vec3, lookLocal: vec3 = LOOK_AT): ViewPose {
+    const position = this.lens.main.localToWorld(eyeLocal)
+    const back = position.sub(this.lens.main.localToWorld(lookLocal)).normalize()
+    return {position, rotation: quat.lookAt(back, vec3.up())}
+  }
+
+  /**
+   * Moves the user to a new pose; later pinches and projections use it. The
+   * preview's head tracking is switched off, or it would put the camera back on
+   * the next frame.
+   */
+  async moveView(view: ViewPose): Promise<void> {
+    const camera = this.lens.camera.getSceneObject()
+    const tracking = camera.getComponent("Component.DeviceTracking") as DeviceTracking
+    if (!tracking) throw new Error("camera has no DeviceTracking to suspend")
+    tracking.enabled = false
+    this.startView = view
+    await this.restoreView()
+  }
+
+  /** The arm interactor turns the head toward its target; put the user's view back. */
   async restoreView(): Promise<void> {
     if (this.ik) (this.ik as any)._headController = new (this.headControllerClass())()
     const t = this.lens.camera.getTransform()

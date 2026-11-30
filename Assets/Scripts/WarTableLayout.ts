@@ -41,10 +41,8 @@ export type FixedColorKey =
     | "tentTrim"
     | "wood"
     | "plank"
-    | "arch"
     | "freshWood"
     | "stone"
-    | "stoneTrim"
     | "water"
     | "foam"
     | "grass"
@@ -52,7 +50,6 @@ export type FixedColorKey =
     | "rock"
     | "flame"
     | "flameCore"
-    | "smoke"
     | "skin"
     | "trim";
 /** "terrain", "ally", "enemy", "rao", "meera" are Inspector colours; "team" = owner's colour. */
@@ -65,10 +62,8 @@ export const FIXED_COLORS: Record<FixedColorKey, number[]> = {
     tentTrim: [1.0, 0.95, 0.78],
     wood: [0.78, 0.54, 0.32],
     plank: [0.94, 0.72, 0.46],
-    arch: [0.58, 0.44, 0.36],
     freshWood: [1.0, 0.9, 0.62],
     stone: [0.74, 0.8, 0.88],
-    stoneTrim: [0.94, 0.95, 0.98],
     water: [0.34, 0.7, 1.0],
     foam: [0.76, 0.92, 1.0],
     grass: [0.44, 0.7, 0.34],
@@ -76,7 +71,6 @@ export const FIXED_COLORS: Record<FixedColorKey, number[]> = {
     rock: [0.8, 0.74, 0.68],
     flame: [1.0, 0.55, 0.12],
     flameCore: [1.0, 0.88, 0.3],
-    smoke: [0.84, 0.85, 0.88],
     skin: [0.95, 0.76, 0.58],
     trim: [0.96, 0.94, 0.86],
 };
@@ -103,6 +97,8 @@ export interface RoundSet {
     /** Large pieces that hide the clue from the starting view. */
     occluders: Piece[];
     clueParts: CluePart[];
+    /** Feet positions where the red soldiers appear after a bad order, at the place concerned. */
+    ambushSpots: Vec3Like[];
 }
 
 export interface ArmySlot {
@@ -237,13 +233,17 @@ export const SOLDIER_PARTS: ColoredSolid[] = [
     { solid: box(0, 3.55, 0, 1.0, 0.9, 1.0), color: "team" },
 ];
 
-/** General solids relative to the feet; fits 3 x 6 x 3. */
-export const GENERAL_SIZE: Vec3Like = point(3, 6, 3);
+/** Height of the stand that keeps each general clear of the soldiers in front. */
+const STAND = 3.4;
+
+/** General solids relative to the table, stand included; fits 3 x 9.4 x 3. */
+export const GENERAL_SIZE: Vec3Like = point(3, STAND + 6, 3);
 export const GENERAL_PARTS: ColoredSolid[] = [
-    { solid: box(0, 0.3, 0, 3, 0.6, 3), color: "trim" },
-    { solid: prism("z", -1.0, 1.0, [[-1.4, 0.6], [1.4, 0.6], [0.8, 4.0], [-0.8, 4.0]]), color: "team" },
-    { solid: box(0, 4.6, 0, 1.4, 1.2, 1.4), color: "skin" },
-    { solid: prism("z", -0.9, 0.9, [[-1.0, 5.2], [1.0, 5.2], [0, 6.0]]), color: "team" },
+    { solid: box(0, STAND / 2, 0, 3, STAND, 3), color: "stone" },
+    { solid: box(0, STAND + 0.3, 0, 3, 0.6, 3), color: "trim" },
+    { solid: prism("z", -1.0, 1.0, [[-1.4, STAND + 0.6], [1.4, STAND + 0.6], [0.8, STAND + 4.0], [-0.8, STAND + 4.0]]), color: "team" },
+    { solid: box(0, STAND + 4.6, 0, 1.4, 1.2, 1.4), color: "skin" },
+    { solid: prism("z", -0.9, 0.9, [[-1.0, STAND + 5.2], [1.0, STAND + 5.2], [0, STAND + 6.0]]), color: "team" },
 ];
 
 export const GENERALS: GeneralSlot[] = [
@@ -267,7 +267,7 @@ export const ARMY_SLOTS: ArmySlot[] = [
     { id: "soldierR6", position: point(18.2, 0, 0.5) },
 ];
 
-/** Red soldiers that appear only after a bad order. */
+/** Red soldiers that appear only after a bad order; each round moves them to its own spots. */
 export const AMBUSH_SLOTS: ArmySlot[] = [
     { id: "ambush1", position: point(-17.5, 0, -7.5) },
     { id: "ambush2", position: point(-13.5, 0, -7.5) },
@@ -276,25 +276,55 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 
 // ------------------------------------------------------------------- UI ----
 
-/** Root positions of the upright UI surfaces. */
+/** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
-    narration: point(0, 26, -17.5),
-    claim: point(0, 26, -17.5),
+    narration: point(0, 24.5, -17.5),
+    claim: point(0, 24.5, -17.5),
     raoOrder: point(-14, 15.7, -17.5),
     meeraOrder: point(14, 15.7, -17.5),
     counter: point(0, 7.9, -17.5),
-    accuseRao: point(-14, 15.7, -17.5),
-    accuseMeera: point(14, 15.7, -17.5),
-    end: point(0, 21.7, -17.5),
-    playAgain: point(0, 10.4, -17.5),
+};
+
+/**
+ * Surfaces shown in front of the user's current view. Offsets are cm in the
+ * plane facing the user: x right, y up, origin at the centre of the view.
+ */
+export const VIEW_SLOTS = {
+    result: point(0, 0, 0),
+    question: point(0, 5.8, 0),
+    accuseRao: point(-14, -3, 0),
+    accuseMeera: point(14, -3, 0),
+    end: point(0, 4, 0),
+    playAgain: point(0, -6, 0),
+};
+
+/** Half width and half height (cm) of what each view group must keep on screen. */
+export const VIEW_EXTENTS = {
+    result: point(25, 2.3, 0),
+    accusation: point(25, 8.1, 0),
+    end: point(22, 9.2, 0),
+};
+
+/** Placement and following of the view surfaces. */
+export const VIEW_FOLLOW = {
+    distanceCm: 100,
+    /** Following starts when a corner passes this fraction of the half view... */
+    leaveFraction: 1.0,
+    /** ...and stops once every corner is back inside this one, facing the viewer. */
+    arriveFraction: 0.95,
+    arriveAngleDeg: 8,
+    /** Exponential approach rate per second while following. */
+    rate: 5,
+    /** Above every board visual, so the table never hides a view surface. */
+    renderOrder: 100,
 };
 
 // ------------------------------------------------------------ Viewpoints ----
 
 export const EYES = {
     start: point(0, 20, 80),
-    revealRight: point(45, 20, 80),
-    revealLeft: point(-45, 20, 80),
+    revealRight: point(30, 20, 80),
+    revealLeft: point(-30, 20, 80),
 };
 
 /** One-time placement from the settled camera pose, and UI turning limits. */

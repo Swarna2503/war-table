@@ -19,50 +19,51 @@ export interface BriefRound {
   clueParts: string[]
 }
 
-export const OPENING_LINE = "One general is a traitor. Look closer."
+export const OPENING_LINES = ["One general is a traitor.", "Red soldiers are enemies."]
 export const PROMPT_LINE = "Look closer, then pinch"
 export const QUESTION_LINE = "Who is the traitor?"
-export const EXPLANATION_LINE = "Rao's scout was with the enemy."
+export const EXPLANATION_LINE = "Rao's man helped the enemy."
 export const PLAY_AGAIN_LABEL = "Play again"
 export const START_SOLDIERS = 12
 export const LOSS_PER_BAD_ORDER = 3
 export const TRAITOR: General = "rao"
 
 export const SECONDS = {
-  opening: 3,
+  /** Each of the two opening lines. */
+  openingLine: 3,
   roundLabel: 1,
   claim: 4,
   prompt: 3,
   movement: 3,
-  result: 3
+  result: 4
 }
 /** Allowed timing error for a phase observed frame by frame. */
 export const SECONDS_TOLERANCE = 0.4
 
 export const ROUNDS: BriefRound[] = [
   {
-    claims: ["Rao|Enemy abandoned the camp. March in.", "Meera|It's too quiet. Hold back."],
-    banners: {rao: "Rao|March in", meera: "Meera|Hold back"},
+    claims: ["Rao|The enemy left. March in.", "Meera|It's too quiet. Wait here."],
+    banners: {rao: "Rao|March in", meera: "Meera|Wait here"},
     correct: "meera",
-    goodLine: "You waited. Soldiers safe.",
-    badLine: "Ambush at the camp!",
-    clueParts: ["r1_campSoldier", "r1_campFire", "r1_campSmoke"]
+    goodLine: "Safe! An enemy hid behind the tent.",
+    badLine: "Ambush! An enemy hid behind the tent.",
+    clueParts: ["r1_campSoldier", "r1_campFire"]
   },
   {
-    claims: ["Meera|The bridge is sound; cross it.", "Rao|Wade the river instead."],
-    banners: {rao: "Rao|Wade river", meera: "Meera|Cross bridge"},
+    claims: ["Meera|The bridge is safe. Use it.", "Rao|Walk through the river instead."],
+    banners: {rao: "Rao|Walk in river", meera: "Meera|Use bridge"},
     correct: "rao",
-    goodLine: "Safely across the river.",
-    badLine: "The bridge gave way!",
-    clueParts: ["r2_postStump", "r2_postBrokenTop"]
+    goodLine: "Safe! The bridge was broken.",
+    badLine: "The broken bridge fell!",
+    clueParts: ["r2_brokenEnds", "r2_fallenDeck", "r2_brokenSupport"]
   },
   {
-    claims: ["Rao|My scout holds the hill; climb it.", "Meera|Take the valley road."],
-    banners: {rao: "Rao|Climb hill", meera: "Meera|Take valley"},
+    claims: ["Rao|My man holds the hill. Go up.", "Meera|Go through the valley."],
+    banners: {rao: "Rao|Go uphill", meera: "Meera|Use valley"},
     correct: "meera",
-    goodLine: "The valley was clear.",
-    badLine: "Trapped on the hill!",
-    clueParts: ["r3_scout", "r3_campEnemy", "r3_flagPole", "r3_redFlag"]
+    goodLine: "Safe! Enemies waited on the hill.",
+    badLine: "Ambush! Enemies waited on the hill.",
+    clueParts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"]
   }
 ]
 
@@ -72,9 +73,14 @@ export const TABLE_HALF_DEPTH_CM = 17.5
 /** "About 7 cm of each near corner" may be out of view; 0.5 cm of slack. */
 export const NEAR_CORNER_CLIP_CM = 7.5
 
-/** Viewpoints in board-local cm: 80 cm back, 20 cm above the table; reveal 45 cm to either side. */
+/** Viewpoints in board-local cm: 80 cm back, 20 cm above the table; a 30 cm move to either side. */
 export const START_EYE = new vec3(0, 20, 80)
-export const REVEAL_RIGHT_EYE = new vec3(45, 20, 80)
-export const REVEAL_LEFT_EYE = new vec3(-45, 20, 80)
+export const REVEAL_RIGHT_EYE = new vec3(30, 20, 80)
+export const REVEAL_LEFT_EYE = new vec3(-30, 20, 80)
 export const START_JITTER_CM = 3
-export const CLEARLY_VISIBLE_FRACTION = 0.7
+/** "Hidden or unnoticeable": at most this fraction of a clue piece shows from the start. */
+export const UNNOTICEABLE_FRACTION = 0.01
+/** "Obvious": at least this fraction of every clue piece shows from at least one side. */
+export const OBVIOUS_FRACTION = 0.65
+/** Where a moved user looks: the back half of the board. */
+export const LOOK_AT = new vec3(0, 2, -8)

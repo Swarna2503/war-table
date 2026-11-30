@@ -36,14 +36,15 @@ export interface RoundRules {
 /** Rounds in a full game; used by the round label. */
 export const TOTAL_ROUNDS = 3;
 
-export const OPENING_LINE = "One general is a traitor. Look closer.";
+/** Shown one after the other before round 1. */
+export const OPENING_LINES = ["One general is a traitor.", "Red soldiers are enemies."];
 
 export const ACCUSATION_QUESTION = "Who is the traitor?";
 /** The general whose accusation wins. */
 export const TRAITOR: GeneralId = "rao";
 export const END_WIN_TITLE = "You win!";
 export const END_LOSE_TITLE = "You lose.";
-export const END_EXPLANATION = "Rao's scout was with the enemy.";
+export const END_EXPLANATION = "Rao's man helped the enemy.";
 
 export function roundLabel(roundNumber: number): string {
     return "Round " + roundNumber + " of " + TOTAL_ROUNDS;
@@ -52,43 +53,43 @@ export function roundLabel(roundNumber: number): string {
 export const ROUNDS: RoundRules[] = [
     {
         claims: [
-            { general: "rao", sentence: "Enemy abandoned the camp. March in." },
-            { general: "meera", sentence: "It's too quiet. Hold back." },
+            { general: "rao", sentence: "The enemy left. March in." },
+            { general: "meera", sentence: "It's too quiet. Wait here." },
         ],
-        orders: { rao: "March in", meera: "Hold back" },
+        orders: { rao: "March in", meera: "Wait here" },
         falseClaim: "rao",
         correct: "meera",
         promptAfterClaims: "Look closer, then pinch",
-        resultGood: "You waited. Soldiers safe.",
-        resultBad: "Ambush at the camp!",
+        resultGood: "Safe! An enemy hid behind the tent.",
+        resultBad: "Ambush! An enemy hid behind the tent.",
         moveGoodDz: 1,
         moveBadDz: -3,
     },
     {
         claims: [
-            { general: "meera", sentence: "The bridge is sound; cross it." },
-            { general: "rao", sentence: "Wade the river instead." },
+            { general: "meera", sentence: "The bridge is safe. Use it." },
+            { general: "rao", sentence: "Walk through the river instead." },
         ],
-        orders: { rao: "Wade river", meera: "Cross bridge" },
+        orders: { rao: "Walk in river", meera: "Use bridge" },
         falseClaim: "meera",
         correct: "rao",
         promptAfterClaims: null,
-        resultGood: "Safely across the river.",
-        resultBad: "The bridge gave way!",
+        resultGood: "Safe! The bridge was broken.",
+        resultBad: "The broken bridge fell!",
         moveGoodDz: -5,
         moveBadDz: -3,
     },
     {
         claims: [
-            { general: "rao", sentence: "My scout holds the hill; climb it." },
-            { general: "meera", sentence: "Take the valley road." },
+            { general: "rao", sentence: "My man holds the hill. Go up." },
+            { general: "meera", sentence: "Go through the valley." },
         ],
-        orders: { rao: "Climb hill", meera: "Take valley" },
+        orders: { rao: "Go uphill", meera: "Use valley" },
         falseClaim: "rao",
         correct: "meera",
         promptAfterClaims: null,
-        resultGood: "The valley was clear.",
-        resultBad: "Trapped on the hill!",
+        resultGood: "Safe! Enemies waited on the hill.",
+        resultBad: "Ambush! Enemies waited on the hill.",
         moveGoodDz: -5,
         moveBadDz: -3,
     },

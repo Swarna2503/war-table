@@ -2663,7 +2663,6 @@
     claimSeconds: true
     round1PromptSeconds: true
     movementSeconds: true
-    resultSeconds: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -2689,7 +2688,7 @@
       claimSeconds: !<float> 4.000000
       round1PromptSeconds: !<float> 3.000000
       movementSeconds: !<float> 3.000000
-      resultSeconds: !<float> 3.000000
+      resultSeconds: !<float> 4.000000
   ScriptTypes:
     "":
       {}

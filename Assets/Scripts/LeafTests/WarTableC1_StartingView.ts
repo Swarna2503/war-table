@@ -14,10 +14,10 @@ import {
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {aabbCorners, WarTableDriver} from "./WarTableDriver"
-import {visualsUnder} from "./WarTableLens"
+import {textsUnder, visualsUnder} from "./WarTableLens"
 
-/** Tolerance on the view edge, in half-screen units (0.003 is about 1.5 mm at the far edge). */
-const EDGE = 0.003
+/** No tolerance: everything checked must be inside the view. */
+const EDGE = 0
 
 @component
 export class WarTableC1_StartingView extends Scenario {
@@ -79,6 +79,7 @@ export class WarTableC1_StartingView extends Scenario {
         )
       }
 
+      let labelSize = 0
       const checkScreen = () => {
         for (const name of driver.shownElements()) {
           const element = lens.snapshot().elements.filter((e) => e.id === name)[0]
@@ -91,14 +92,62 @@ export class WarTableC1_StartingView extends Scenario {
         // Nothing important may sit in a clipped region: every figure and round piece is in view.
         for (const name of driver.allFigureNames().concat(lens.shownRoundPieces())) {
           if (!lens.isShown(name)) continue
-          const visual = lens.object(name)!.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
-          if (!visual) continue
-          // The river is ground cover that runs off both sides of the table.
-          if (name === "r2_river") continue
-          inView(name, aabbCorners(visual))
+          let corners: vec3[] = []
+          for (const visual of visualsUnder(lens.object(name)!)) corners = corners.concat(aabbCorners(visual))
+          if (corners.length > 0) inView(name, corners)
         }
       }
-      driver.onSettledPhase = () => checkScreen()
+
+      /** Screen rectangle of world points: [minX, maxX, minY, maxY]. */
+      const rect = (points: vec3[]) => {
+        const p = points.map((point) => driver.project(point))
+        const xs = p.map((q) => q.x)
+        const ys = p.map((q) => q.y)
+        return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+      }
+      const overlaps = (a: number[], b: number[]) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
+      /** Nothing is drawn over either general above their stand. */
+      const checkGenerals = () => {
+        for (const [name, x] of [["raoFigure", -22], ["meeraFigure", 22]] as [string, number][]) {
+          const body: vec3[] = []
+          for (const dx of [-1.5, 1.5]) {
+            for (const y of [3.4, 9.4]) {
+              for (const dz of [-1.5, 1.5]) body.push(lens.main.localToWorld(new vec3(x + dx, y, -9 + dz)))
+            }
+          }
+          const general = rect(body)
+          for (const soldier of driver.allFigureNames().filter((n) => n.indexOf("soldier") === 0)) {
+            if (!lens.isShown(soldier)) continue
+            let corners: vec3[] = []
+            for (const visual of visualsUnder(lens.object(soldier)!)) corners = corners.concat(aabbCorners(visual))
+            checks.that(!overlaps(general, rect(corners)), `${soldier} does not cover ${name} from the starting view`)
+          }
+          for (const element of lens.snapshot().elements.filter((e) => e.visible)) {
+            checks.that(
+              !overlaps(general, rect(element.worldCorners)),
+              `${element.id} does not cover ${name} from the starting view`
+            )
+          }
+        }
+      }
+      driver.onSettledPhase = (snapshot) => {
+        checkScreen()
+        // Results and the question are centred in the view on purpose, so they may cross a general.
+        if (snapshot.phase !== "result" && snapshot.phase !== "accusation") checkGenerals()
+        if (snapshot.phase === "roundLabel") {
+          const size = (name: string) => textsUnder(lens.object(name)!)[0].size
+          const height = (name: string) => {
+            const c = lens.snapshot().elements.filter((e) => e.id === name)[0].worldCorners
+            return c[0].distance(c[3])
+          }
+          labelSize = size("roundLabel")
+          checks.that(height("roundLabel") <= 3.2, `round label is a small panel (${height("roundLabel").toFixed(1)} cm)`)
+        }
+        if (snapshot.phase === "investigation") {
+          const banner = textsUnder(lens.object("raoBanner")!)[0].size
+          checks.that(labelSize > 0 && labelSize < banner * 0.7, `round label text ${labelSize} is smaller than ${banner}`)
+        }
+      }
 
       await driver.playRounds(["meera", "rao", "meera"], ["right", "right", "right"])
       await driver.waitPhase("accusation", 3)
