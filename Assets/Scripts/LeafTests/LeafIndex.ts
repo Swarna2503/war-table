@@ -1,9 +1,22 @@
 import {scenariosIndex} from "Leaf.lspkg/Scenarios/decorator/ScenarioIndexDecorator"
 import {ScenarioMetadata} from "Leaf.lspkg/Scenarios/scenario/ScenarioMetadata"
-import {WarTableProbeTMP} from "./WarTableProbeTMP"
+import {WarTableC1_StartingView} from "./WarTableC1_StartingView"
+import {WarTableC2_ClueHiddenAndRevealed} from "./WarTableC2_ClueHiddenAndRevealed"
+import {WarTableC3_PinchLocksAndAdvances} from "./WarTableC3_PinchLocksAndAdvances"
+import {WarTableC4_AccuseMeeraLoses} from "./WarTableC4_AccuseMeeraLoses"
+import {WarTableC4_AccuseRaoWins} from "./WarTableC4_AccuseRaoWins"
+import {WarTableC5_ThreePlaythroughs} from "./WarTableC5_ThreePlaythroughs"
 
+// WarTableProbeTMP is deliberately not registered: it was running when Lens Studio crashed.
 @component
 export class LeafIndex extends BaseScriptComponent {
   @scenariosIndex
-  static scenariosIndex: ScenarioMetadata[] = [{id: "WarTableProbeTMP", typename: WarTableProbeTMP.getTypeName()}]
+  static scenariosIndex: ScenarioMetadata[] = [
+    {id: "WarTableC1_StartingView", typename: WarTableC1_StartingView.getTypeName()},
+    {id: "WarTableC2_ClueHiddenAndRevealed", typename: WarTableC2_ClueHiddenAndRevealed.getTypeName()},
+    {id: "WarTableC3_PinchLocksAndAdvances", typename: WarTableC3_PinchLocksAndAdvances.getTypeName()},
+    {id: "WarTableC4_AccuseRaoWins", typename: WarTableC4_AccuseRaoWins.getTypeName()},
+    {id: "WarTableC4_AccuseMeeraLoses", typename: WarTableC4_AccuseMeeraLoses.getTypeName()},
+    {id: "WarTableC5_ThreePlaythroughs", typename: WarTableC5_ThreePlaythroughs.getTypeName()}
+  ]
 }
