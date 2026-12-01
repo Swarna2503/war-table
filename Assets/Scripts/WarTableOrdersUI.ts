@@ -100,6 +100,24 @@ export class WarTableOrdersUI extends BaseScriptComponent {
     this.render()
   }
 
+  /** Dims both accusation buttons until the proof is in; they still report pinches. */
+  public setAccusationEnabled(enabled: boolean): void {
+    if (!this.elements) {
+      return
+    }
+    this.elements.accuseRaoButton.setDimmed(!enabled)
+    this.elements.accuseMeeraButton.setDimmed(!enabled)
+  }
+
+  /** After a pinch the game refused, the buttons report the next pinch. */
+  public rearmAccusation(): void {
+    this.accusationChosen = false
+    if (this.elements) {
+      this.elements.accuseRaoButton.rearm()
+      this.elements.accuseMeeraButton.rearm()
+    }
+  }
+
   public hideAll(): void {
     this.mode = "hidden"
     this.render()

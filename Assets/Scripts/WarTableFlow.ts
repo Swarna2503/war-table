@@ -21,16 +21,27 @@ import {
 } from "./WarTableContracts";
 import {
     ACCUSATION_QUESTION,
-    END_EXPLANATION,
     END_LOSE_TITLE,
     END_WIN_TITLE,
+    EVIDENCE_FOUND,
+    finalLines,
+    lostLine,
+    NEED_PROOF,
     ORDER_PROMPT,
+    POINTS_ACCUSATION,
+    POINTS_EVIDENCE,
+    POINTS_SAFE_ORDER,
+    recapTitle,
     RECENTER_PROMPT,
+    RESULT_GOOD,
     roundLabel,
     RoundRules,
     ROUNDS,
     TRAITOR,
 } from "./WarTableRules";
+
+/** How long the proof message and "Evidence found" stay up. */
+const NOTE_SECONDS = 1.6;
 
 export class WarTableFlow {
     private phase: Phase = "placing";
@@ -40,6 +51,12 @@ export class WarTableFlow {
     private lastChoice: GeneralId | null = null;
     /** Null until the accusation of the current game. */
     private won: boolean | null = null;
+    /** Clues marked this game, one flag per round. */
+    private marked: boolean[] = [false, false, false];
+    private score: number = 0;
+    /** 0-based page of the recap while in "recap". */
+    private recapPage: number = 0;
+    private toastRemaining: number = 0;
 
     /** Seconds left before timerNext runs; meaningful only while timerNext is set. */
     private timerRemaining: number = 0;
@@ -88,18 +105,63 @@ export class WarTableFlow {
         return false;
     }
 
-    /** Moves on from the result being shown; returns whether it was accepted. */
+    /** Moves on from a result, the score screen or a recap page; returns whether it was accepted. */
     nextResult(): boolean {
-        if (this.phase !== "result") {
+        if (this.phase === "result") {
+            this.afterResult();
+            return true;
+        }
+        if (this.phase === "end") {
+            this.enterRecap(0);
+            return true;
+        }
+        if (this.phase === "recap") {
+            if (this.recapPage + 1 < ROUNDS.length) {
+                this.enterRecap(this.recapPage + 1);
+            } else {
+                this.enterFinal();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Marks the clue on the board as evidence. Accepted once per round, while the
+     * round's board is up; returns whether it was accepted.
+     */
+    markEvidence(): boolean {
+        const onBoard =
+            this.phase === "roundLabel" ||
+            this.phase === "claim1" ||
+            this.phase === "claim2" ||
+            this.phase === "investigation" ||
+            this.phase === "movement" ||
+            this.phase === "result" ||
+            this.phase === "accusation";
+        if (!onBoard || this.roundIndex < 0 || this.marked[this.roundIndex]) {
             return false;
         }
-        this.afterResult();
+        this.marked[this.roundIndex] = true;
+        this.score += POINTS_EVIDENCE;
+        print(`${LOG_PREFIX} evidence marked in round ${this.roundIndex + 1} (score ${this.score})`);
+        this.refreshStatus();
+        this.prompts.showToast(EVIDENCE_FOUND);
+        this.toastRemaining = NOTE_SECONDS;
+        if (this.phase === "accusation") {
+            this.orders.setAccusationEnabled(true);
+        }
         return true;
+    }
+
+    /** Whether the last round's clue has been marked. */
+    hasProof(): boolean {
+        return this.marked[ROUNDS.length - 1];
     }
 
     /** Restarts at the start screen. Accepted only on the end screen; returns whether it was. */
     playAgain(): boolean {
-        if (this.phase !== "end") {
+        if (this.phase !== "final") {
             return false;
         }
         print(`${LOG_PREFIX} play again`);
@@ -107,9 +169,14 @@ export class WarTableFlow {
         return true;
     }
 
-    /** Accepts one accusation after the last round; returns whether it was accepted. */
+    /** Accepts one accusation after the last round, once its clue is marked; returns whether it was accepted. */
     accuse(general: GeneralId): boolean {
         if (this.phase !== "accusation") {
+            return false;
+        }
+        if (!this.hasProof()) {
+            this.narration.showNarration(NEED_PROOF);
+            this.startTimer(NOTE_SECONDS, () => this.narration.showNarration(ACCUSATION_QUESTION));
             return false;
         }
         // Leave "accusation" before any view call so a second pinch is rejected.
@@ -117,16 +184,27 @@ export class WarTableFlow {
         const won = general === TRAITOR;
         this.lastChoice = general;
         this.won = won;
-        print(`${LOG_PREFIX} accused ${general}: ${won ? "win" : "loss"}`);
+        if (won) {
+            this.score += POINTS_ACCUSATION;
+        }
+        print(`${LOG_PREFIX} accused ${general}: ${won ? "win" : "loss"} (score ${this.score})`);
         this.orders.hideAll();
         this.narration.hideAll();
+        this.prompts.hideToast();
         this.board.hideRoundSet();
-        this.endScreen.showEnd(won ? END_WIN_TITLE : END_LOSE_TITLE, END_EXPLANATION);
+        this.endScreen.showEnd(won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), false);
+        this.prompts.showResultNext();
         return true;
     }
 
     /** Starts a waiting round once the user is back, or advances the phase timer (one transition per call). */
     update(dt: number): void {
+        if (this.toastRemaining > 0) {
+            this.toastRemaining -= dt;
+            if (this.toastRemaining <= 0) {
+                this.prompts.hideToast();
+            }
+        }
         if (this.phase === "recenter") {
             if (this.viewer.isAtStartView()) {
                 this.beginRound(this.roundIndex);
@@ -162,8 +240,10 @@ export class WarTableFlow {
 
         const durationSeconds = this.settings.timings.movement;
         this.orders.lockOrder(general);
+        // The pine would hide the soldiers wading through the middle of the river.
+        this.board.setOccludersVisible(rules.plans[general] !== "river");
         this.army.beginMove({
-            dz: good ? rules.moveGoodDz : rules.moveBadDz,
+            plan: rules.plans[general],
             losses: losses,
             ambush: !good,
             durationSeconds: durationSeconds,
@@ -185,6 +265,14 @@ export class WarTableFlow {
         return this.soldiers;
     }
 
+    getEvidenceCount(): number {
+        return this.marked.filter((flag) => flag).length;
+    }
+
+    getScore(): number {
+        return this.score;
+    }
+
     getLastChoice(): GeneralId | null {
         return this.lastChoice;
     }
@@ -201,6 +289,12 @@ export class WarTableFlow {
         this.soldiers = this.settings.startingSoldiers;
         this.lastChoice = null;
         this.won = null;
+        this.marked = [false, false, false];
+        this.score = 0;
+        this.recapPage = 0;
+        this.toastRemaining = 0;
+        this.prompts.hideToast();
+        this.refreshStatus();
         this.endScreen.hideAll();
         this.narration.hideAll();
         this.orders.hideAll();
@@ -212,8 +306,7 @@ export class WarTableFlow {
     /** Untimed: waits for begin. */
     private enterOpening(): void {
         this.enterPhase("opening");
-        this.narration.setSoldierCount(this.soldiers);
-        this.narration.setCounterVisible(false);
+        this.narration.setStatusVisible(false);
         this.narration.hideMessage();
         this.board.hideRoundSet();
         this.prompts.showStart();
@@ -224,7 +317,7 @@ export class WarTableFlow {
         this.enterPhase("roundLabel");
         this.army.resetPositions();
         this.orders.hideAll();
-        this.narration.setCounterVisible(false);
+        this.showStatus();
         this.board.showRoundSet(index);
         this.narration.showRoundLabel(roundLabel(this.getRoundNumber()));
         this.startTimer(this.settings.timings.roundLabel, () => this.enterClaim(0));
@@ -236,7 +329,7 @@ export class WarTableFlow {
         this.enterPhase("recenter");
         this.army.resetPositions();
         this.orders.hideAll();
-        this.narration.setCounterVisible(false);
+        this.showStatus();
         this.board.hideRoundSet();
         this.narration.showNarration(RECENTER_PROMPT);
     }
@@ -254,20 +347,22 @@ export class WarTableFlow {
         const rules = this.currentRound();
         this.enterPhase("investigation");
         this.narration.showNarration(ORDER_PROMPT);
-        this.narration.setSoldierCount(this.soldiers);
-        this.narration.setCounterVisible(true);
+        this.showStatus();
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
     }
 
     private enterResult(good: boolean, losses: number): void {
         const rules = this.currentRound();
         this.soldiers = Math.max(0, this.soldiers - losses);
+        if (good) {
+            this.score += POINTS_SAFE_ORDER;
+        }
         this.enterPhase("result");
+        this.board.setOccludersVisible(true);
         this.army.finishMove();
         this.orders.hideAll();
-        this.narration.setSoldierCount(this.soldiers);
-        this.narration.setCounterVisible(true);
-        this.narration.showNarration(good ? rules.resultGood : rules.resultBad);
+        this.showStatus();
+        this.narration.showNarration(good ? RESULT_GOOD : lostLine(rules.badLead, losses));
         this.prompts.showResultNext();
     }
 
@@ -286,9 +381,33 @@ export class WarTableFlow {
     private enterAccusation(): void {
         this.enterPhase("accusation");
         this.army.resetPositions();
-        this.narration.setCounterVisible(false);
+        this.showStatus();
         this.narration.showNarration(ACCUSATION_QUESTION);
         this.orders.showAccusation();
+        this.orders.setAccusationEnabled(this.hasProof());
+    }
+
+    /** One page per round, each with Next. */
+    private enterRecap(page: number): void {
+        this.enterPhase("recap");
+        this.recapPage = page;
+        this.endScreen.showEnd(recapTitle(page + 1), ROUNDS[page].recap, false);
+        this.prompts.showResultNext();
+    }
+
+    /** The score again, with Play again. */
+    private enterFinal(): void {
+        this.enterPhase("final");
+        this.endScreen.showEnd(this.won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), true);
+    }
+
+    private showStatus(): void {
+        this.refreshStatus();
+        this.narration.setStatusVisible(true);
+    }
+
+    private refreshStatus(): void {
+        this.narration.setStatus(this.soldiers, this.getEvidenceCount(), this.score);
     }
 
     private currentRound(): RoundRules {

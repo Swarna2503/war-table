@@ -8,7 +8,7 @@
  * Must not: touch the scene or any Lens API. The scene builder renders these
  *   solids and WarTableVisibility ray-tests the same ones.
  */
-import type { GeneralId, Vec3Like } from "./WarTableContracts";
+import type { GeneralId, MovePlan, Vec3Like } from "./WarTableContracts";
 
 /** Axis-aligned box. */
 export interface BoxSolid {
@@ -134,6 +134,8 @@ export interface RoundSet {
     /** Large pieces that hide the clue from the starting view. */
     occluders: Piece[];
     clueParts: CluePart[];
+    /** The clue part a pinch marks as evidence. */
+    evidenceId: string;
     /** Feet positions where red soldiers appear after a bad order; empty for none. */
     ambushSpots: Vec3Like[];
     /** Set when a bad order brings the crossing down under the soldiers lost to it. */
@@ -317,13 +319,16 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 
 /** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
-    narration: point(0, 24.5, -17.5),
-    claim: point(0, 24.5, -17.5),
+    narration: point(0, 24, -17.5),
+    claim: point(0, 22.4, -17.5),
     raoOrder: point(-14, 15.7, -17.5),
     meeraOrder: point(14, 15.7, -17.5),
-    counter: point(0, 7.9, -17.5),
+    /** The top line, above the claims and the order prompt. */
+    status: point(0, 29.2, -17.5),
+    /** "Evidence found", low in front of the far edge, clear of every clue. */
+    toast: point(0, 7.9, -17.5),
     /** Below a claim, in the banner row's empty middle. */
-    claimNext: point(0, 15.5, -17.5),
+    claimNext: point(0, 14.4, -17.5),
 };
 
 /**
@@ -336,11 +341,12 @@ export const VIEW_SLOTS = {
     result: point(0, 2.8, 0),
     resultNext: point(0, -2.8, 0),
     recenter: point(0, 0, 0),
-    question: point(0, 5.8, 0),
-    accuseRao: point(-14, -3, 0),
-    accuseMeera: point(14, -3, 0),
-    end: point(0, 4, 0),
-    playAgain: point(0, -6, 0),
+    question: point(0, 4.8, 0),
+    accuseRao: point(-14, -2.8, 0),
+    accuseMeera: point(14, -2.8, 0),
+    end: point(0, 3.2, 0),
+    playAgain: point(0, -6.2, 0),
+    endNext: point(0, -6.7, 0),
 };
 
 /** Half width and half height (cm) of each view group. */
@@ -348,23 +354,25 @@ export const VIEW_EXTENTS = {
     start: point(22, 9.1, 0),
     result: point(25, 5.2, 0),
     recenter: point(25, 2.3, 0),
-    accusation: point(25, 8.1, 0),
-    end: point(22, 9.2, 0),
+    accusation: point(25, 7.1, 0),
+    end: point(22, 9.4, 0),
 };
 
-/** Highest points of the board, generals and counter; view groups stay above them. */
+/** Highest points of the generals; view groups stay above them. */
 export const BOARD_SKYLINE: Vec3Like[] = [
     point(-23.5, 9.4, -10.5),
     point(23.5, 9.4, -10.5),
     point(-20.5, 9.4, -7.5),
     point(20.5, 9.4, -7.5),
-    point(-8.5, 9.8, -17.5),
-    point(0, 9.8, -17.5),
-    point(8.5, 9.8, -17.5),
-    point(-5, 10.25, 12.6),
-    point(0, 10.25, 12.6),
-    point(5, 10.25, 12.6),
-    point(0, 10.15, 15.5),
+];
+
+/** The tall round pieces (tent, pine, rock); only while a round's set is on the board. */
+export const ROUND_SKYLINE: Vec3Like[] = [
+    point(-4.6, 14.4, 15.6),
+    point(0, 14.4, 15.6),
+    point(4.6, 14.4, 15.6),
+    point(0, 14, 16.5),
+    point(0, 14, 12.5),
 ];
 
 /** Placement and following of the view surfaces. */
@@ -410,3 +418,53 @@ export const PLACEMENT = {
     headingToleranceDeg: 1,
     uiYawClampDeg: 35,
 };
+
+// ------------------------------------------------------------- Army routes ----
+
+/** Height of the water's surface; wading soldiers sink to WADE_Y, below the tabletop. */
+export const WADE_Y = -1.0;
+export const RIVER_HALF_WIDTH = 9.5;
+/** Height of the hill top (see WarTableRoundSets). */
+export const HILL_HEIGHT = 1.1;
+
+/**
+ * The walk of the soldier standing at `home`, as points from home to the
+ * destination. Rows are told apart by depth, columns by distance from the middle.
+ * "bridge" routes belong to the collapse and are built by the army controller.
+ */
+export function planPath(plan: MovePlan, home: Vec3Like): Vec3Like[] {
+    const side = home.x < 0 ? -1 : 1;
+    const outer = Math.abs(home.x) > 16 ? 1 : 0;
+    const row = home.z > 6 ? 0 : home.z > 2 ? 1 : 2;
+    switch (plan) {
+        case "tent": {
+            // Up to the front corners of the tent, where the red soldier's friends wait.
+            const z = [10.6, 7.4, 4.2][row];
+            return [home, point(side * (outer ? 12.6 : 9.6), 0, z)];
+        }
+        case "hill": {
+            // Across the foot of the slope and up onto the hill, toward the rock.
+            const z = [10.2, 7.0, 3.8][row];
+            return [home, point(side * 12.2, 0, z), point(side * (outer ? 9.4 : 7.2), HILL_HEIGHT, z)];
+        }
+        case "valley":
+            // Straight along the valley floor toward the far edge.
+            return [home, point(home.x, 0, home.z - 13)];
+        case "river": {
+            // Straight across the water to the far bank, a lane apart from whoever crosses the other way.
+            const z = home.z + side * 0.9;
+            const bank = RIVER_HALF_WIDTH + 0.8;
+            return [
+                home,
+                point(side * bank, 0, z),
+                point(side * RIVER_HALF_WIDTH, WADE_Y, z),
+                point(0, WADE_Y, z),
+                point(-side * RIVER_HALF_WIDTH, WADE_Y, z),
+                point(-side * bank, 0, z),
+                point(-home.x, 0, z),
+            ];
+        }
+        default:
+            return [home];
+    }
+}

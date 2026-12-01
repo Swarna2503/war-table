@@ -17,6 +17,10 @@ export interface BriefRound {
   badLine: string
   /** Scene object names of the clue pieces for this round. */
   clueParts: string[]
+  /** The clue part a pinch marks as evidence. */
+  evidence: string
+  /** Recap page, lines joined with "|". */
+  recap: string
   /** True when a bad order brings out red soldiers. */
   enemies: boolean
 }
@@ -30,7 +34,17 @@ export const RECENTER_LINE = "Move back to the center."
 /** How close to the starting eye counts as back in the center. */
 export const RECENTER_TOLERANCE_CM = 8
 export const QUESTION_LINE = "Who is the traitor?"
-export const EXPLANATION_LINE = "Rao's man helped the enemy."
+export const EVIDENCE_TOAST = "Evidence found"
+export const PROOF_LINE = "The council needs proof."
+export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300}
+/** Hand-copied rank bands: under 400, 400-799, 800 and up. */
+export function rank(score: number): string {
+  return score >= 800 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit"
+}
+export const statusText = (soldiers: number, evidence: number, score: number) =>
+  `Soldiers ${soldiers} \u00b7 Evidence ${evidence} \u00b7 Score ${score}`
+/** Score screen text, lines joined with "|". */
+export const finalText = (score: number) => `Final score ${score}|Rank: ${rank(score)}`
 export const PLAY_AGAIN_LABEL = "Play again"
 export const START_SOLDIERS = 12
 export const LOSS_PER_BAD_ORDER = 3
@@ -49,27 +63,33 @@ export const ROUNDS: BriefRound[] = [
     claims: ["Rao|The enemy left.|March in.", "Meera|It's too quiet.|Wait here."],
     banners: {rao: "Rao|March in", meera: "Meera|Wait here"},
     correct: "meera",
-    goodLine: "Safe! An enemy hid behind the tent.",
-    badLine: "Ambush! An enemy hid behind the tent.",
+    goodLine: "Your army is safe.",
+    badLine: "Ambush! 3 soldiers lost.",
     clueParts: ["r1_campSoldier", "r1_campFire"],
+    evidence: "r1_campSoldier",
+    recap: "An enemy hid behind the tent.|Rao said the enemy had left.|That was a lie.",
     enemies: true
   },
   {
     claims: ["Meera|The bridge is safe.|Use it.", "Rao|Walk through the|river instead."],
     banners: {rao: "Rao|Walk in river", meera: "Meera|Use bridge"},
     correct: "rao",
-    goodLine: "Safe! The bridge was broken.",
-    badLine: "The broken bridge fell!",
+    goodLine: "Your army is safe.",
+    badLine: "The bridge fell! 3 soldiers lost.",
     clueParts: ["r2_brokenEndLeft", "r2_brokenEndRight", "r2_fallenDeck", "r2_brokenSupport"],
+    evidence: "r2_brokenSupport",
+    recap: "A support snapped: the bridge|was broken. Meera was mistaken,|the river was the safe way.",
     enemies: false
   },
   {
     claims: ["Rao|My man holds the hill.|Go up.", "Meera|Go through|the valley."],
     banners: {rao: "Rao|Go uphill", meera: "Meera|Use valley"},
     correct: "meera",
-    goodLine: "Safe! Enemies hid behind the rock.",
-    badLine: "Ambush! Enemies hid behind the rock.",
+    goodLine: "Your army is safe.",
+    badLine: "Ambush! 3 soldiers lost.",
     clueParts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"],
+    evidence: "r3_scout",
+    recap: "Rao's man pointed red soldiers|up the hill. Rao planned the|ambush: he is the traitor.",
     enemies: true
   }
 ]
@@ -84,9 +104,10 @@ export const NEAR_CORNER_CLIP_CM = 7.5
 export const START_EYE = new vec3(0, 20, 80)
 export const REVEAL_RIGHT_EYE = new vec3(30, 20, 80)
 export const REVEAL_LEFT_EYE = new vec3(-30, 20, 80)
-export const START_JITTER_CM = 3
+/** The start zone: any eye within this distance of the starting eye counts as the starting view. */
+export const START_JITTER_CM = 8
 /** "Hidden or unnoticeable": at most this fraction of a clue piece shows from the start. */
-export const UNNOTICEABLE_FRACTION = 0.01
+export const UNNOTICEABLE_FRACTION = 0.001
 /** "Obvious": at least this fraction of every clue piece shows from at least one side. */
 export const OBVIOUS_FRACTION = 0.65
 /** Round 3, "clearly visible together": this much of every figure from each side. */

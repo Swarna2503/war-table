@@ -9,11 +9,11 @@ import {Plate, PinchButton, resolveSize, TEXT_LIGHT} from "./UIKitHelpers"
 import {ElementView} from "./WarTableContracts"
 import {VIEW_FOLLOW} from "./WarTableLayout"
 
-const DIALOG_WIDTH_CM = 44
-const DIALOG_HEIGHT_CM = 10.4
-const COLUMN_WIDTH_CM = 42
-const TITLE_ROW_CM = 5
-const BODY_ROW_CM = 4.4
+const DIALOG_WIDTH_CM = 46
+const DIALOG_HEIGHT_CM = 12.4
+const COLUMN_WIDTH_CM = 44
+const TITLE_ROW_CM = 3.8
+const BODY_ROW_CM = 7.8
 const ROW_GAP_CM = 0.4
 const BUTTON_WIDTH_CM = 22
 const BUTTON_HEIGHT_CM = 6.4
@@ -45,6 +45,7 @@ export class WarTableEndUI extends BaseScriptComponent {
   private shown: boolean = false
   private title: string = ""
   private explanation: string = ""
+  private withPlayAgain: boolean = false
 
   private dialog: Plate | null = null
   private titleText: Text | null = null
@@ -55,11 +56,12 @@ export class WarTableEndUI extends BaseScriptComponent {
     this.createEvent("OnStartEvent").bind(() => this.build())
   }
 
-  /** Shows the dialog with the given copy and a fresh "Play again" button. */
-  public showEnd(title: string, explanation: string): void {
+  /** Shows the dialog with the given copy, and a fresh "Play again" button when asked. */
+  public showEnd(title: string, explanation: string, withPlayAgain: boolean): void {
     this.shown = true
     this.title = title
     this.explanation = explanation
+    this.withPlayAgain = withPlayAgain
     this.render()
   }
 
@@ -98,7 +100,7 @@ export class WarTableEndUI extends BaseScriptComponent {
       COLUMN_WIDTH_CM,
       [
         {height: TITLE_ROW_CM, size: titleSize, color: TEXT_LIGHT},
-        {height: BODY_ROW_CM, size: bodySize, color: TEXT_LIGHT}
+        {height: BODY_ROW_CM, size: bodySize, color: TEXT_LIGHT, wrap: true}
       ],
       ROW_GAP_CM
     )
@@ -135,6 +137,10 @@ export class WarTableEndUI extends BaseScriptComponent {
     this.titleText.text = this.title
     this.explanationText.text = this.explanation
     this.dialog.setVisible(true)
-    this.playAgainButton.show()
+    if (this.withPlayAgain) {
+      this.playAgainButton.show()
+    } else {
+      this.playAgainButton.hide()
+    }
   }
 }

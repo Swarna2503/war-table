@@ -11,6 +11,7 @@ import { ClueVisibility, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts
 import {
     ARMY_SLOTS,
     BOARD_SKYLINE,
+    ROUND_SKYLINE,
     box,
     EYES,
     GENERALS,
@@ -32,6 +33,9 @@ import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
 import { WarTablePromptUI } from "./WarTablePromptUI";
+
+/** A pinch marks evidence only when at least this much of the clue is in sight. */
+const EVIDENCE_MIN_VISIBLE = 0.25;
 
 /** Names of the authored viewpoints in WarTableLayout.EYES. */
 export type EyeName = "start" | "revealRight" | "revealLeft";
@@ -137,6 +141,8 @@ export class WarTableMain extends BaseScriptComponent {
                 phase: "placing",
                 round: 0,
                 soldierCount: this.startingSoldiers,
+                evidence: 0,
+                score: 0,
                 visibleSoldierCount: 0,
                 elements: [],
                 visibleClueParts: [],
@@ -148,6 +154,8 @@ export class WarTableMain extends BaseScriptComponent {
             phase: this.flow.getPhase(),
             round: this.flow.getRoundNumber(),
             soldierCount: this.flow.getSoldierCount(),
+            evidence: this.flow.getEvidenceCount(),
+            score: this.flow.getScore(),
             visibleSoldierCount: this.army.getVisibleCount(),
             elements: this.narrationUI
                 .getElementViews()
@@ -254,15 +262,24 @@ export class WarTableMain extends BaseScriptComponent {
         );
         this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.tableSurfaces());
         this.viewFollow = new WarTableViewFollow(this.mainCamera, () =>
-            BOARD_SKYLINE.map((p) => this.localToWorld(new vec3(p.x, p.y, p.z)))
+            this.skyline().map((p) => this.localToWorld(new vec3(p.x, p.y, p.z)))
         );
         // The flow rejects any pinch that does not match its current phase.
         this.ordersUI.onOrderPinched.add((event) => {
             this.flow.chooseOrder(event.general);
         });
         this.ordersUI.onAccusePinched.add((event) => {
-            this.flow.accuse(event.general);
+            // Refused without proof: the buttons stay ready for the next pinch.
+            if (!this.flow.accuse(event.general)) {
+                this.ordersUI.rearmAccusation();
+            }
         });
+        // A clue counts only when it can really be seen from where the user stands.
+        this.sceneBuilder.onEvidencePinched = (round) => {
+            if (this.flow.getRoundNumber() - 1 === round && this.isClueSeen()) {
+                this.flow.markEvidence();
+            }
+        };
         this.endUI.onPlayAgain.add(() => {
             this.flow.playAgain();
         });
@@ -303,6 +320,24 @@ export class WarTableMain extends BaseScriptComponent {
         }
     }
 
+    /** What panels in front of the view must clear: the tall round pieces only while a round's set is up. */
+    private skyline() {
+        const phase = this.viewPhase;
+        return phase === "result" || phase === "accusation" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
+    }
+
+    /** True when the user can see enough of the round's evidence clue from the current eye. */
+    private isClueSeen(): boolean {
+        const round = this.sceneBuilder.getRoundIndex();
+        if (round < 0) {
+            return false;
+        }
+        const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
+        const id = ROUND_SETS[round].evidenceId;
+        const seen = this.queryClueVisibility(eye).filter((clue) => clue.id === id)[0];
+        return seen !== undefined && seen.fraction >= EVIDENCE_MIN_VISIBLE;
+    }
+
     /** Reads the camera only; nothing here ever moves it. */
     private isAtStartView(): boolean {
         const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
@@ -330,6 +365,8 @@ export class WarTableMain extends BaseScriptComponent {
             case "accusation":
                 return VIEW_EXTENTS.accusation;
             case "end":
+            case "recap":
+            case "final":
                 return VIEW_EXTENTS.end;
             default:
                 return VIEW_EXTENTS.result;
@@ -358,6 +395,12 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.accuseMeeraRoot, offset: VIEW_SLOTS.accuseMeera },
                 ];
             case "end":
+            case "recap":
+                return [
+                    { object: this.endRoot, offset: VIEW_SLOTS.end },
+                    { object: this.promptUI.resultNextRoot, offset: VIEW_SLOTS.endNext },
+                ];
+            case "final":
                 return [
                     { object: this.endRoot, offset: VIEW_SLOTS.end },
                     { object: this.playAgainRoot, offset: VIEW_SLOTS.playAgain },
@@ -372,7 +415,8 @@ export class WarTableMain extends BaseScriptComponent {
             { object: this.narrationRoot, local: UI_SLOTS.narration },
             { object: this.claimRoot, local: UI_SLOTS.claim },
             { object: this.promptUI.claimNextRoot, local: UI_SLOTS.claimNext },
-            { object: this.counterRoot, local: UI_SLOTS.counter },
+            { object: this.counterRoot, local: UI_SLOTS.status },
+            { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },
         ];

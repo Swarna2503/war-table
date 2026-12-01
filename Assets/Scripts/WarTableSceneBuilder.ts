@@ -7,11 +7,14 @@
  * Must not: define geometry or positions of its own, hold game rules or move
  *   soldiers. No black or very dark colours: the display is additive.
  */
+import { TargetingMode } from "InteractionKit.lspkg/Core/Interactor/Interactor";
+import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable";
 import { BoardPort, HazardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
 import {
     AMBUSH_SLOTS,
     ARMY_SLOTS,
     ArmySlot,
+    BoxSolid,
     Collapse,
     ColoredSolid,
     ColorKey,
@@ -83,11 +86,15 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     private content: SceneObject | null = null;
     private roundGroups: SceneObject[] = [];
     private clueObjects: { id: string; object: SceneObject }[] = [];
+    /** The tent, pine or boulder of each round, in round order. */
+    private occluderObjects: SceneObject[][] = [];
     private allyUnits: UnitHandle[] = [];
     private ambushUnits: UnitHandle[] = [];
     /** Hinges of the pieces that can give way, with the round each belongs to. */
     private hinges: { round: number; swing: Swing; object: SceneObject }[] = [];
     private roundIndex: number = -1;
+    /** Called with the round index when the player pinches that round's evidence clue. */
+    onEvidencePinched: ((roundIndex: number) => void) | null = null;
 
     /** Creates the whole board, hidden. Safe to call more than once. */
     build(): void {
@@ -136,6 +143,7 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         }
         group.enabled = true;
         this.roundIndex = roundIndex;
+        this.setOccludersVisible(true);
         this.placeAmbush(ROUND_SETS[roundIndex].ambushSpots);
         this.setCollapse(0);
     }
@@ -170,6 +178,13 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             const unit = this.ambushUnits[i];
             unit.home = this.toVec3(spots[i]);
             unit.object.getTransform().setLocalPosition(this.toVec3(spots[i]));
+        }
+    }
+
+    setOccludersVisible(visible: boolean): void {
+        const pieces = this.occluderObjects[this.roundIndex] || [];
+        for (let i = 0; i < pieces.length; i++) {
+            pieces[i].enabled = visible;
         }
     }
 
@@ -216,15 +231,40 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             this.roundGroups.push(group);
 
             const scenery = set.terrain.concat(set.occluders);
+            this.occluderObjects.push([]);
             for (let j = 0; j < scenery.length; j++) {
-                this.createRoundPiece(i, scenery[j], group, materials);
+                const piece = this.createRoundPiece(i, scenery[j], group, materials);
+                if (j >= set.terrain.length) {
+                    this.occluderObjects[i].push(piece);
+                }
             }
             for (let j = 0; j < set.clueParts.length; j++) {
                 const part = set.clueParts[j];
                 const object = this.createRoundPiece(i, part, group, materials);
                 this.clueObjects.push({ id: part.id, object: object });
+                if (part.id === set.evidenceId) {
+                    this.createEvidenceTarget(i, part.bounds, group);
+                }
             }
         }
+    }
+
+    /** A pinchable box around the evidence clue; it exists only while the round's set is shown. */
+    private createEvidenceTarget(round: number, bounds: BoxSolid, group: SceneObject): void {
+        const target = this.createChild("evidenceR" + (round + 1), group);
+        target.getTransform().setLocalPosition(this.toVec3(bounds.center));
+        const collider = target.createComponent("Physics.ColliderComponent");
+        const shape = Shape.createBoxShape();
+        shape.size = new vec3(bounds.size.x + 1, bounds.size.y + 1, bounds.size.z + 1);
+        collider.shape = shape;
+        collider.fitVisual = false;
+        const interactable = target.createComponent(Interactable.getTypeName()) as Interactable;
+        interactable.targetingMode = TargetingMode.Direct | TargetingMode.Indirect;
+        interactable.onTriggerEnd.add(() => {
+            if (this.onEvidencePinched) {
+                this.onEvidencePinched(round);
+            }
+        });
     }
 
     /** A piece that swings hangs from a hinge at its pivot, so it can be posed later. */

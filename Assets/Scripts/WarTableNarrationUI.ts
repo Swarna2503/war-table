@@ -9,6 +9,7 @@
 import {ElementView, GeneralId, LOG_PREFIX} from "./WarTableContracts"
 import {MEERA_BLUE, Plate, RAO_YELLOW, TEXT_LIGHT, resolveColor, resolveSize} from "./UIKitHelpers"
 import {VIEW_FOLLOW} from "./WarTableLayout"
+import {statusLine} from "./WarTableRules"
 
 type Message = "none" | "narration" | "roundLabel" | "claim"
 
@@ -19,7 +20,7 @@ const MESSAGE_TEXT_WIDTH_CM = 49
 /** Backing for text broken onto two short lines: the claims and the order prompt. */
 const TWO_LINE_WIDTH_CM = 32
 const TWO_LINE_TEXT_WIDTH_CM = 31
-const TWO_LINE_NARRATION_HEIGHT_CM = 7.8
+const TWO_LINE_NARRATION_HEIGHT_CM = 6.6
 const CLAIM_HEIGHT_CM = 10.4
 const CLAIM_NAME_ROW_CM = 3.4
 const CLAIM_SENTENCE_ROW_CM = 6.8
@@ -28,11 +29,11 @@ const SHORT_NARRATION_MAX_CHARS = 40
 const ROUND_LABEL_WIDTH_CM = 17
 const ROUND_LABEL_HEIGHT_CM = 3
 const ROUND_LABEL_TEXT_SIZE = 68
-const COUNTER_WIDTH_CM = 17
-const COUNTER_HEIGHT_CM = 3.8
-const COUNTER_TEXT_WIDTH_CM = 16.8
+const COUNTER_WIDTH_CM = 40
+const COUNTER_HEIGHT_CM = 2.4
+const COUNTER_TEXT_WIDTH_CM = 39.4
 /** Taller than the plate so vertical shrink never reduces the single centred line. */
-const COUNTER_TEXT_HEIGHT_CM = 4.4
+const COUNTER_TEXT_HEIGHT_CM = 3.0
 
 @component
 export class WarTableNarrationUI extends BaseScriptComponent {
@@ -69,6 +70,8 @@ export class WarTableNarrationUI extends BaseScriptComponent {
   private claimSentence: string = ""
   private hasClaim: boolean = false
   private soldierCount: number = 12
+  private evidenceCount: number = 0
+  private score: number = 0
   private counterVisible: boolean = false
 
   private built: boolean = false
@@ -113,13 +116,15 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.render()
   }
 
-  /** Updates the number only; visibility is controlled by setCounterVisible. */
-  public setSoldierCount(count: number): void {
-    this.soldierCount = count
+  /** Updates the top line's numbers only; visibility is controlled by setStatusVisible. */
+  public setStatus(soldiers: number, evidence: number, score: number): void {
+    this.soldierCount = soldiers
+    this.evidenceCount = evidence
+    this.score = score
     this.render()
   }
 
-  public setCounterVisible(visible: boolean): void {
+  public setStatusVisible(visible: boolean): void {
     this.counterVisible = visible
     this.render()
   }
@@ -190,7 +195,7 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.claimNameLabel = claimRows[0]
     this.claimSentenceLabel = claimRows[1]
 
-    this.counterPlate = new Plate(this.counterRoot, "soldierCounter", COUNTER_WIDTH_CM, COUNTER_HEIGHT_CM)
+    this.counterPlate = new Plate(this.counterRoot, "statusLine", COUNTER_WIDTH_CM, COUNTER_HEIGHT_CM)
     this.counterLabel = this.counterPlate.addText(
       COUNTER_TEXT_WIDTH_CM,
       COUNTER_TEXT_HEIGHT_CM,
@@ -244,6 +249,6 @@ export class WarTableNarrationUI extends BaseScriptComponent {
   }
 
   private counterText(): string {
-    return "Soldiers: " + this.soldierCount
+    return statusLine(this.soldierCount, this.evidenceCount, this.score)
   }
 }

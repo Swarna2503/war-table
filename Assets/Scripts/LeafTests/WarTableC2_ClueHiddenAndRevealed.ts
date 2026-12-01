@@ -56,7 +56,8 @@ export class WarTableC2_ClueHiddenAndRevealed extends Scenario {
           return result
         }
 
-        // Hidden from the starting eye and from 27 small head positions around it.
+        // Hidden from the starting eye and from the 26 corners, edges and face centres of the
+        // whole 8 cm start zone (head height included), at their full +-8 cm.
         const worstHidden: {[id: string]: number} = {}
         for (const dx of [-1, 0, 1]) {
           for (const dy of [-1, 0, 1]) {

@@ -17,7 +17,7 @@ export const UI_NAMES = [
   "resultNextButton",
   "roundLabel",
   "claimPanel",
-  "soldierCounter",
+  "statusLine",
   "raoBanner",
   "meeraBanner",
   "accuseRaoButton",

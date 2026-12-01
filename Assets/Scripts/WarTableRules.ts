@@ -8,7 +8,7 @@
  * ROUNDS[i] pairs with WarTableRoundSets.ROUND_SETS[i]; the flow picks both up
  * by index.
  */
-import { GeneralId } from "./WarTableContracts";
+import { GeneralId, MovePlan } from "./WarTableContracts";
 
 export interface Claim {
     general: GeneralId;
@@ -24,11 +24,12 @@ export interface RoundRules {
     falseClaim: GeneralId;
     /** General whose order loses no soldiers. */
     correct: GeneralId;
-    resultGood: string;
-    resultBad: string;
-    /** Army z offset in cm for a good / bad order. */
-    moveGoodDz: number;
-    moveBadDz: number;
+    /** Where the army walks for each general's order. */
+    plans: { rao: MovePlan; meera: MovePlan };
+    /** Opening words of the result after a bad order; the loss count follows. */
+    badLead: string;
+    /** What this round's clue shows, for the recap page. */
+    recap: string;
 }
 
 /** Rounds in a full game; used by the round label. */
@@ -45,12 +46,36 @@ export const ORDER_PROMPT = "Check both sides.\nThen pick an order.";
 /** Shown before round 2 or 3 while the user is away from the starting viewing position. */
 export const RECENTER_PROMPT = "Move back to the center.";
 
+export const RESULT_GOOD = "Your army is safe.";
+/** "Ambush! 3 soldiers lost." */
+export function lostLine(lead: string, lost: number): string {
+    return lead + " " + lost + (lost === 1 ? " soldier" : " soldiers") + " lost.";
+}
+
+export const POINTS_SAFE_ORDER = 100;
+export const POINTS_EVIDENCE = 50;
+export const POINTS_ACCUSATION = 300;
+export const EVIDENCE_FOUND = "Evidence found";
+export const NEED_PROOF = "The council needs proof.";
+
+export function rankFor(score: number): string {
+    return score >= 800 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit";
+}
+export function statusLine(soldiers: number, evidence: number, score: number): string {
+    return "Soldiers " + soldiers + " \u00b7 Evidence " + evidence + " \u00b7 Score " + score;
+}
+export function finalLines(score: number): string {
+    return "Final score " + score + "\nRank: " + rankFor(score);
+}
+export function recapTitle(roundNumber: number): string {
+    return "Recap " + roundNumber + " of " + TOTAL_ROUNDS;
+}
+
 export const ACCUSATION_QUESTION = "Who is the traitor?";
 /** The general whose accusation wins. */
 export const TRAITOR: GeneralId = "rao";
 export const END_WIN_TITLE = "You win!";
 export const END_LOSE_TITLE = "You lose.";
-export const END_EXPLANATION = "Rao's man helped the enemy.";
 
 export function roundLabel(roundNumber: number): string {
     return "Round " + roundNumber + " of " + TOTAL_ROUNDS;
@@ -65,10 +90,9 @@ export const ROUNDS: RoundRules[] = [
         orders: { rao: "March in", meera: "Wait here" },
         falseClaim: "rao",
         correct: "meera",
-        resultGood: "Safe! An enemy hid behind the tent.",
-        resultBad: "Ambush! An enemy hid behind the tent.",
-        moveGoodDz: 1,
-        moveBadDz: -3,
+        plans: { rao: "tent", meera: "stay" },
+        badLead: "Ambush!",
+        recap: "An enemy hid behind the tent.\nRao said the enemy had left.\nThat was a lie.",
     },
     {
         claims: [
@@ -78,10 +102,9 @@ export const ROUNDS: RoundRules[] = [
         orders: { rao: "Walk in river", meera: "Use bridge" },
         falseClaim: "meera",
         correct: "rao",
-        resultGood: "Safe! The bridge was broken.",
-        resultBad: "The broken bridge fell!",
-        moveGoodDz: -5,
-        moveBadDz: -3,
+        plans: { rao: "river", meera: "bridge" },
+        badLead: "The bridge fell!",
+        recap: "A support snapped: the bridge\nwas broken. Meera was mistaken,\nthe river was the safe way.",
     },
     {
         claims: [
@@ -91,9 +114,8 @@ export const ROUNDS: RoundRules[] = [
         orders: { rao: "Go uphill", meera: "Use valley" },
         falseClaim: "rao",
         correct: "meera",
-        resultGood: "Safe! Enemies hid behind the rock.",
-        resultBad: "Ambush! Enemies hid behind the rock.",
-        moveGoodDz: -5,
-        moveBadDz: -3,
+        plans: { rao: "hill", meera: "valley" },
+        badLead: "Ambush!",
+        recap: "Rao's man pointed red soldiers\nup the hill. Rao planned the\nambush: he is the traitor.",
     },
 ];

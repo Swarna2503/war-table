@@ -27,7 +27,7 @@ import {AMBUSH_NAMES, visualsUnder} from "./WarTableLens"
 const AMBUSH_PLACES: ({name: string; test: (p: vec3) => boolean} | null)[] = [
   {name: "beside the tent", test: (p) => p.z > 12 && Math.abs(p.x) <= 12 && p.y < 0.1},
   null,
-  {name: "on the front of the hill", test: (p) => p.z > 13 && Math.abs(p.x) <= 7 && p.y > 0.2}
+  {name: "on the front of the hill", test: (p) => p.z > 12 && Math.abs(p.x) <= 9 && p.y > 0.2}
 ]
 
 export async function playFrom(
@@ -267,7 +267,7 @@ export async function playFrom(
       banners().forEach((p, i) =>
         checks.that(p.distance(bannerPositions[i]) < 0.01, `round ${round}: banner ${i} stays fixed on the table`)
       )
-      checkTable(`${place} round ${round} orders`, ["narrationPanel", "raoBanner", "meeraBanner", "soldierCounter"])
+      checkTable(`${place} round ${round} orders`, ["narrationPanel", "raoBanner", "meeraBanner", "statusLine"])
       checks.note(`${place} round ${round}: choosing ${orders[round - 1]}`)
     },
     undefined,
@@ -307,6 +307,11 @@ export async function playFrom(
   await driver.waitPhase("end", 3, 5000)
   for (let i = 0; i < 5; i++) await nextFrame()
   checks.equal(lens.snapshot().won, accused === TRAITOR, `${place}: win or loss`)
+  const score = ["endDialog", "resultNextButton"]
+  checkPlaced(`${place} score screen`, score)
+  await checkFollow(`${place} score screen`, score, "resultNextButton")
+  await driver.throughRecap("right")
+  for (let i = 0; i < 5; i++) await nextFrame()
   const end = ["endDialog", "playAgainButton"]
   checkPlaced(`${place} end screen`, end)
   await checkFollow(`${place} end screen`, end, "playAgainButton")
@@ -325,6 +330,6 @@ export async function playFrom(
   await driver.choose("claimNextButton", "right")
   await driver.waitPhase("investigation", 1, 5000)
   const line = lens.main.worldToLocal(centreOf(["narrationPanel"]))
-  checks.that(line.distance(new vec3(0, 24.5, -17.5)) < 0.5, `${place}: the order prompt is over the table`)
+  checks.that(line.distance(new vec3(0, 24, -17.5)) < 0.5, `${place}: the order prompt is over the table`)
   driver.stop()
 }

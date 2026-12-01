@@ -189,6 +189,7 @@ export class PinchButton {
   private hovered: boolean = false
   private locked: boolean = false
   private fired: boolean = false
+  private dimmed: boolean = false
 
   public constructor(
     root: SceneObject,
@@ -261,6 +262,8 @@ export class PinchButton {
     this.hovered = false
     this.locked = false
     this.fired = false
+    this.dimmed = false
+    this.label.textFill.color = this.color
     this.host.enabled = true
     this.paint()
   }
@@ -268,6 +271,19 @@ export class PinchButton {
   public hide(): void {
     this.hovered = false
     this.host.enabled = false
+  }
+
+  /** Lets a button that reported a pinch report another one. */
+  public rearm(): void {
+    this.fired = false
+  }
+
+  /** A dimmed button looks unavailable but still reports pinches. */
+  public setDimmed(dimmed: boolean): void {
+    this.dimmed = dimmed
+    const c = this.color
+    this.label.textFill.color = dimmed ? new vec4(c.r, c.g, c.b, 0.35) : c
+    this.paint()
   }
 
   /** Keeps the button visible and strongly highlighted; further pinches do nothing. */
@@ -293,6 +309,6 @@ export class PinchButton {
     const fillAlpha = this.locked ? 0.32 : this.hovered ? 0.22 : 0
     this.ring.backgroundColor = new vec4(c.r, c.g, c.b, fillAlpha)
     this.ring.borderSize = this.locked ? 0.7 : this.hovered ? 0.5 : 0.15
-    this.ring.borderColor = active ? new vec4(1, 1, 1, 1) : new vec4(c.r, c.g, c.b, 0.65)
+    this.ring.borderColor = active ? new vec4(1, 1, 1, 1) : new vec4(c.r, c.g, c.b, this.dimmed ? 0.25 : 0.65)
   }
 }

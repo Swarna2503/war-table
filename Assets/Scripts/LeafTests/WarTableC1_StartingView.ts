@@ -131,9 +131,9 @@ export class WarTableC1_StartingView extends Scenario {
       }
       driver.onSettledPhase = (snapshot) => {
         checkScreen()
-        // Marched soldiers overlap a general's stand in the box test used here, so
+        // Walking or marched soldiers overlap a general's stand in the box test used here, so
         // after an order only the panels are checked against the generals.
-        checkGenerals(snapshot.phase !== "result" && snapshot.phase !== "accusation")
+        checkGenerals(snapshot.phase !== "result" && snapshot.phase !== "accusation" && snapshot.phase !== "movement")
         if (snapshot.phase === "roundLabel") {
           const size = (name: string) => textsUnder(lens.object(name)!)[0].size
           const height = (name: string) => {

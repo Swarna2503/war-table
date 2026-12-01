@@ -12,8 +12,12 @@ import {
   General,
   LOOK_AT,
   BEGIN_LABEL,
+  finalText,
   LOSS_PER_BAD_ORDER,
   NEXT_LABEL,
+  POINTS,
+  REVEAL_RIGHT_EYE,
+  statusText,
   PROMPT_LINE,
   QUESTION_LINE,
   RECENTER_LINE,
@@ -48,21 +52,24 @@ function expectedElements(snapshot: Snapshot): string[] {
     case "opening":
       return ["beginButton", "startPanel"]
     case "recenter":
-      return ["narrationPanel"]
+      return ["narrationPanel", "statusLine"]
     case "roundLabel":
-      return ["roundLabel"]
+      return ["roundLabel", "statusLine"]
     case "claim1":
     case "claim2":
-      return ["claimNextButton", "claimPanel"]
+      return ["claimNextButton", "claimPanel", "statusLine"]
     case "investigation":
-      return ["meeraBanner", "narrationPanel", "raoBanner", "soldierCounter"]
+      return ["meeraBanner", "narrationPanel", "raoBanner", "statusLine"]
     case "movement":
-      return [bannerName(snapshot.lastChoice as General), "soldierCounter"].sort()
+      return [bannerName(snapshot.lastChoice as General), "statusLine"].sort()
     case "result":
-      return ["narrationPanel", "resultNextButton", "soldierCounter"]
+      return ["narrationPanel", "resultNextButton", "statusLine"]
     case "accusation":
-      return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel"]
+      return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel", "statusLine"]
     case "end":
+    case "recap":
+      return ["endDialog", "resultNextButton"]
+    case "final":
       return ["endDialog", "playAgainButton"]
     default:
       return []
@@ -82,6 +89,11 @@ export class WarTableDriver {
   onSettledPhase: ((snapshot: Snapshot) => void) | null = null
   pinchAttempts = 0
   pinchSuccesses = 0
+  /** When true, playRounds marks each round's evidence from 30 cm to the right during the investigation. */
+  autoEvidence = true
+  /** Score the brief says the game should show, tracked as the driver plays. */
+  expectedScore = 0
+  expectedEvidence = 0
 
   private ik!: IKBodyInteractor
   private framesInPhase = 0
@@ -143,7 +155,7 @@ export class WarTableDriver {
 
   /** Only the current round's clue is on the board; none at the opening, while recentering or at the end. */
   private checkBoard(snapshot: Snapshot, where: string): void {
-    const noClue = snapshot.phase === "opening" || snapshot.phase === "recenter" || snapshot.phase === "end"
+    const noClue = ["opening", "recenter", "end", "recap", "final"].indexOf(snapshot.phase) >= 0
     if (snapshot.phase === "recenter") {
       this.checks.equal(this.lens.shownRoundPieces(), [], `no round pieces on the board during ${where}`)
     }
@@ -179,11 +191,11 @@ export class WarTableDriver {
         expectText("narrationPanel", PROMPT_LINE)
         expectText("raoBanner", round.banners.rao)
         expectText("meeraBanner", round.banners.meera)
-        expectText("soldierCounter", `Soldiers: ${snapshot.soldierCount}`)
+        expectText("statusLine", statusText(snapshot.soldierCount, snapshot.evidence, snapshot.score))
         break
       case "result":
         expectText("resultNextButton", NEXT_LABEL)
-        expectText("soldierCounter", `Soldiers: ${snapshot.soldierCount}`)
+        expectText("statusLine", statusText(snapshot.soldierCount, snapshot.evidence, snapshot.score))
         break
       case "accusation":
         expectText("narrationPanel", QUESTION_LINE)
@@ -239,6 +251,46 @@ export class WarTableDriver {
     return ok
   }
 
+  /**
+   * Moves 30 cm to the right of the current view, pinches the round's evidence clue and
+   * goes back. Returns whether the game counted it (the evidence total went up).
+   */
+  async markEvidence(round: number, hand: Hand = "right", expectCounted: boolean = true): Promise<boolean> {
+    const home = this.startView
+    const before = this.lens.snapshot().evidence
+    const local = this.lens.main.worldToLocal(home.position)
+    await this.moveView(this.pose(new vec3(local.x + 30, local.y, local.z)))
+    await this.pinch(`evidenceR${round}`, hand)
+    await this.moveView(home)
+    const counted = this.lens.snapshot().evidence > before
+    if (expectCounted) {
+      this.checks.that(counted, `round ${round}: pinching the clue from 30 cm to the side marks evidence`)
+    }
+    if (counted) {
+      this.expectedScore += POINTS.evidence
+      this.expectedEvidence++
+    }
+    return counted
+  }
+
+  /**
+   * From the score screen to the Play again screen: checks and pinches Next through the
+   * three recap pages (one per round, explaining each clue).
+   */
+  async throughRecap(hand: Hand): Promise<void> {
+    await this.waitPhase("end", 3, 5000)
+    for (let page = 0; page < ROUNDS.length; page++) {
+      await this.choose("resultNextButton", hand)
+      await this.waitPhase("recap", 3, 5000)
+      const text = this.lens.liveText("endDialog")
+      this.checks.equal(text, `Recap ${page + 1} of 3|${ROUNDS[page].recap}`, `recap page ${page + 1}`)
+      this.checks.equal(this.lens.liveText("resultNextButton"), NEXT_LABEL, `recap page ${page + 1} has Next`)
+      if (page < ROUNDS.length - 1) continue
+    }
+    await this.choose("resultNextButton", hand)
+    await this.waitPhase("final", 3, 5000)
+  }
+
   /** A pinch that the game must act on; counted for the reliability numbers. */
   async choose(name: string, hand: Hand): Promise<void> {
     this.pinchAttempts++
@@ -285,7 +337,7 @@ export class WarTableDriver {
     for (const visual of visualsUnder(this.lens.boardContent())) {
       things.push({name: visual.getSceneObject().name, area: this.screenRect(aabbCorners(visual))})
     }
-    for (const e of this.shownViews(["soldierCounter"])) {
+    for (const e of this.shownViews(["statusLine"])) {
       things.push({name: e.id, area: this.screenRect(e.worldCorners)})
     }
     const hits: string[] = []
@@ -364,6 +416,8 @@ export class WarTableDriver {
     onNextRound?: (round: number) => Promise<void>
   ): Promise<number> {
     let soldiers = START_SOLDIERS
+    this.expectedScore = 0
+    this.expectedEvidence = 0
     if (this.lens.snapshot().phase === "opening") await this.choose("beginButton", hands[0])
     for (let round = 1; round <= 3; round++) {
       for (const claim of [1, 2]) {
@@ -375,16 +429,23 @@ export class WarTableDriver {
       this.checks.equal(this.lens.snapshot().soldierCount, soldiers, `soldiers entering round ${round}`)
       this.checks.equal(this.lens.visibleFigures().length, soldiers, `soldier figures entering round ${round}`)
       if (onInvestigation) await onInvestigation(round, soldiers)
+      if (this.autoEvidence) await this.markEvidence(round)
       const choice = orders[round - 1]
       await this.choose(bannerName(choice), hands[round - 1])
       this.checks.equal(this.lens.snapshot().lastChoice, choice, `round ${round} recorded choice`)
       const good = choice === ROUNDS[round - 1].correct
       if (!good) soldiers -= LOSS_PER_BAD_ORDER
+      else this.expectedScore += POINTS.safeOrder
       const expected = soldiers
+      const expectedScore = this.expectedScore
       // Watch for the result while the caller's extra checks run.
       const result = this.waitPhase("result", round, 8000).then(() => {
         this.checks.equal(this.lens.snapshot().soldierCount, expected, `soldiers after round ${round}`)
-        this.checks.equal(this.lens.liveText("soldierCounter"), `Soldiers: ${expected}`, `counter after round ${round}`)
+        this.checks.equal(
+          this.lens.liveText("statusLine"),
+          statusText(expected, this.expectedEvidence, expectedScore),
+          `status line after round ${round}`
+        )
         this.checks.equal(
           this.lens.liveText("narrationPanel"),
           good ? ROUNDS[round - 1].goodLine : ROUNDS[round - 1].badLine,

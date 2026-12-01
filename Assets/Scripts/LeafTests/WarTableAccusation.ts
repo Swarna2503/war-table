@@ -3,7 +3,7 @@
  * correct end screen with the explanation, nothing cut off at the edges.
  */
 import {nextFrame, sleep} from "Leaf.lspkg/Utils/common/Utils"
-import {EXPLANATION_LINE, General, PLAY_AGAIN_LABEL, TRAITOR} from "./WarTableBrief"
+import {finalText, General, PLAY_AGAIN_LABEL, POINTS, TRAITOR} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {aabbCorners, accuseName, Hand, WarTableDriver} from "./WarTableDriver"
 import {visualsUnder} from "./WarTableLens"
@@ -46,10 +46,18 @@ export async function accuse(script: BaseScriptComponent, checks: Checks, who: G
     lower.indexOf(win ? "win" : "lose") >= 0 && lower.indexOf(win ? "lose" : "win") < 0,
     `end screen reads as a ${win ? "win" : "loss"}: ${text}`
   )
-  checks.that(text.indexOf(EXPLANATION_LINE) >= 0, `end screen shows "${EXPLANATION_LINE}"`)
+  const score = 3 * POINTS.safeOrder + 3 * POINTS.evidence + (win ? POINTS.accusation : 0)
+  checks.equal(text.split("|").length >= 3, true, "end screen has a title and the score lines")
+  checks.equal(lens.snapshot().score, score, "final score")
+  checks.equal(lens.liveText("endDialog").split("|").slice(1).join("|"), finalText(score), "score and rank text")
+  inView("endDialog")
+  inView("resultNextButton")
+  await sleep(4000)
+  checks.equal(lens.snapshot().phase, "end", "the score screen stays until Next")
+  await driver.throughRecap(hand)
   checks.equal(lens.liveText("playAgainButton"), PLAY_AGAIN_LABEL, "Play again label")
   for (const name of ["endDialog", "playAgainButton"]) inView(name)
-  await sleep(4000)
-  checks.equal(lens.snapshot().phase, "end", "the end screen stays until Play again")
+  await sleep(2000)
+  checks.equal(lens.snapshot().phase, "final", "the last screen stays until Play again")
   driver.stop()
 }

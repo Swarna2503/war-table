@@ -11,6 +11,7 @@ import {WarTableC6_ChooseFromRight} from "./WarTableC6_ChooseFromRight"
 import {WarTableC6_ChooseFromStart} from "./WarTableC6_ChooseFromStart"
 import {WarTableC7_BridgeCollapse} from "./WarTableC7_BridgeCollapse"
 import {WarTableC8_StartAndNext} from "./WarTableC8_StartAndNext"
+import {WarTableC9_EvidenceAndRoutes} from "./WarTableC9_EvidenceAndRoutes"
 
 // WarTableProbeTMP is deliberately not registered: it was running when Lens Studio crashed.
 @component
@@ -27,6 +28,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "WarTableC6_ChooseFromLeft", typename: WarTableC6_ChooseFromLeft.getTypeName()},
     {id: "WarTableC6_ChooseFromRight", typename: WarTableC6_ChooseFromRight.getTypeName()},
     {id: "WarTableC7_BridgeCollapse", typename: WarTableC7_BridgeCollapse.getTypeName()},
-    {id: "WarTableC8_StartAndNext", typename: WarTableC8_StartAndNext.getTypeName()}
+    {id: "WarTableC8_StartAndNext", typename: WarTableC8_StartAndNext.getTypeName()},
+    {id: "WarTableC9_EvidenceAndRoutes", typename: WarTableC9_EvidenceAndRoutes.getTypeName()}
   ]
 }

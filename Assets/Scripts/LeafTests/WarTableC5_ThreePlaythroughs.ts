@@ -5,7 +5,7 @@
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {nextFrame, sleep} from "Leaf.lspkg/Utils/common/Utils"
-import {General, START_SOLDIERS} from "./WarTableBrief"
+import {finalText, General, POINTS, START_SOLDIERS, TRAITOR} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {accuseName, WarTableDriver} from "./WarTableDriver"
 import {ALLY_NAMES} from "./WarTableLens"
@@ -40,6 +40,7 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
         checks.equal(start.soldierCount, START_SOLDIERS, `${label} starts with 12 soldiers`)
         checks.equal(start.lastChoice, null, `${label} starts with no choice`)
         checks.equal(start.won, null, `${label} starts with no result`)
+        checks.equal([start.score, start.evidence], [0, 0], `${label} starts with score 0 and no evidence`)
         checks.equal(lens.ambushCount(), 0, `${label} starts with no enemies`)
         const standing = ALLY_NAMES.map((n) => lens.soldier(n)).filter(
           (s) => s.enabled && s.upY > 0.95 && s.alpha > 0.95
@@ -54,6 +55,11 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
         await driver.choose(accuseName(game.accused), "right")
         await driver.waitPhase("end", 3, 5000)
         checks.equal(lens.snapshot().won, game.accused === "rao", `${label} win or loss`)
+        const safe = game.orders.filter((o, r) => o === (["meera", "rao", "meera"] as General[])[r]).length
+        const score = safe * POINTS.safeOrder + 3 * POINTS.evidence + (game.accused === TRAITOR ? POINTS.accusation : 0)
+        checks.equal(lens.snapshot().score, score, `${label} final score`)
+        checks.equal(lens.liveText("endDialog").split("|").slice(1).join("|"), finalText(score), `${label} score and rank text`)
+        await driver.throughRecap("right")
         checks.note(`${label} finished: orders=${game.orders.join("/")} accused=${game.accused} soldiers=${game.soldiers}`)
         if (i < GAMES.length - 1) await driver.choose("playAgainButton", "right")
       }

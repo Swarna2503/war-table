@@ -22,7 +22,15 @@ export type Phase =
     | "movement"
     | "result"
     | "accusation"
-    | "end";
+    /** Final score and rank; Next leads to the recap. */
+    | "end"
+    /** One page per round, each with Next. */
+    | "recap"
+    /** Final score again, with Play again. */
+    | "final";
+
+/** How the army walks after an order; each is a route over this round's terrain. */
+export type MovePlan = "stay" | "tent" | "river" | "bridge" | "valley" | "hill";
 
 /** Read-only description of one UI element, reported by the UI modules. */
 export interface ElementView {
@@ -43,6 +51,9 @@ export interface Snapshot {
     /** 1-based; 0 before the first round. */
     round: number;
     soldierCount: number;
+    /** Clues marked so far (0..3). */
+    evidence: number;
+    score: number;
     visibleSoldierCount: number;
     elements: ElementView[];
     visibleClueParts: string[];
@@ -75,8 +86,9 @@ export interface NarrationView {
     showRoundLabel(text: string): void;
     showClaim(general: GeneralId, sentence: string): void;
     hideMessage(): void;
-    setSoldierCount(count: number): void;
-    setCounterVisible(visible: boolean): void;
+    /** The top line: "Soldiers 12 · Evidence 0 · Score 0". */
+    setStatus(soldiers: number, evidence: number, score: number): void;
+    setStatusVisible(visible: boolean): void;
     hideAll(): void;
 }
 
@@ -85,6 +97,9 @@ export interface PromptView {
     showStart(): void;
     showClaimNext(): void;
     showResultNext(): void;
+    /** A short note over the board; stays until hideToast. Survives hideAll. */
+    showToast(text: string): void;
+    hideToast(): void;
     hideAll(): void;
 }
 
@@ -93,12 +108,15 @@ export interface OrdersView {
     showOrders(raoOrder: string, meeraOrder: string): void;
     lockOrder(general: GeneralId): void;
     showAccusation(): void;
+    /** Dims the accusation buttons until the proof is in; they still report pinches. */
+    setAccusationEnabled(enabled: boolean): void;
     hideAll(): void;
 }
 
 /** Subset of WarTableEndUI used by the flow. */
 export interface EndView {
-    showEnd(title: string, explanation: string): void;
+    /** `withPlayAgain` adds the Play again button; Next comes from the prompt UI. */
+    showEnd(title: string, body: string, withPlayAgain: boolean): void;
     hideAll(): void;
 }
 
@@ -112,6 +130,8 @@ export interface ViewerPort {
 export interface BoardPort {
     showRoundSet(roundIndex: number): void;
     hideRoundSet(): void;
+    /** Shows or hides this round's big hiding pieces (tent, pine, boulder); the clue stays as it is. */
+    setOccludersVisible(visible: boolean): void;
 }
 
 /** The current round's trap, as the army controller sees it. */
@@ -125,8 +145,8 @@ export interface HazardPort {
 }
 
 export interface MoveCommand {
-    /** Z offset applied to every living soldier (negative = toward the far edge). */
-    dz: number;
+    /** The route every living soldier walks. */
+    plan: MovePlan;
     /** Number of soldiers that fall, fade and are removed. */
     losses: number;
     /** True when the round's trap springs (a bad order). */

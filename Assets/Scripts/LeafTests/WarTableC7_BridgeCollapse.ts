@@ -100,6 +100,7 @@ export class WarTableC7_BridgeCollapse extends Scenario {
         checks.equal(lens.snapshot().soldierCount, bad ? 9 : 12, `${label}: soldiers at the accusation`)
         await driver.choose(accuseName("rao"), "right")
         await driver.waitPhase("end", 3, 5000)
+        await driver.throughRecap("right")
       }
 
       await playGame("meera", true)

@@ -7,16 +7,20 @@
  * Must not: hold game rules, emit events or schedule delayed callbacks.
  */
 import { ArmyPort, HazardPort, MoveCommand, UnitHandle, Vec3Like } from "./WarTableContracts";
-import { BoxSolid, box, Collapse, point, SOLDIER_SIZE, swingPoint } from "./WarTableLayout";
+import { BoxSolid, box, Collapse, planPath, point, RIVER_HALF_WIDTH, SOLDIER_SIZE, swingPoint } from "./WarTableLayout";
 
-/** Fractions of the move duration. */
-const MARCH_END = 0.6;
-const FALL_START = 0.3;
-const FALL_END = 0.65;
+/** Fractions of the move duration. With losses the walk ends earlier, so the fall is seen. */
+const MARCH_END_SAFE = 0.92;
+const MARCH_END_LOSS = 0.55;
+const FALL_END = 0.78;
+/** The red soldiers step out while the army is still walking. */
+const AMBUSH_AT = 0.35;
 
 const HOP_HEIGHT_CM = 0.25;
-/** Even, so the hop is at ground level when victims start to fall. */
-const HOP_COUNT = 4;
+/** Roughly one hop per this much walking. */
+const HOP_STRIDE_CM = 2.4;
+/** Bobbing of soldiers wading through the river. */
+const WADE_BOB_CM = 0.12;
 
 /** Fractions of the move duration when the lost soldiers cross a collapsing bridge. */
 const BOARDED = 0.5;
@@ -31,7 +35,12 @@ interface Ally {
 }
 
 interface Move {
-    dz: number;
+    marchEnd: number;
+    /** Each mover's walk, in `movers` order; the last point is the destination. */
+    paths: Vec3Like[][];
+    wading: boolean;
+    ambushShown: boolean;
+    ambushCount: number;
     duration: number;
     elapsed: number;
     /** Allies living when the move began, victims included. */
@@ -69,10 +78,16 @@ export class WarTableArmyController implements ArmyPort {
         for (let i = 0; i < movers.length; i++) {
             this.standAtHome(movers[i].unit, 0);
         }
-        this.setAmbushCount(command.ambush ? this.hazard.getAmbushCount() : 0);
-        const collapse = command.ambush ? this.hazard.getCollapse() : null;
+        this.setAmbushCount(0);
+        const collapse = command.plan === "bridge" && command.ambush ? this.hazard.getCollapse() : null;
+        // Only the red soldiers' trap and the lost soldiers shorten the march.
+        const losing = victims.length > 0 && !collapse;
         this.move = {
-            dz: command.dz,
+            marchEnd: losing ? MARCH_END_LOSS : MARCH_END_SAFE,
+            paths: movers.map((ally) => planPath(collapse ? "stay" : command.plan, ally.unit.home)),
+            wading: command.plan === "river",
+            ambushShown: false,
+            ambushCount: command.ambush && command.plan !== "bridge" ? this.hazard.getAmbushCount() : 0,
             duration: command.durationSeconds,
             elapsed: 0,
             movers: movers,
@@ -137,7 +152,7 @@ export class WarTableArmyController implements ArmyPort {
     getLiveSolids(): BoxSolid[] {
         const move = this.move;
         const falling =
-            move && this.progressOf(move) > FALL_START ? move.victims.map((victim) => victim.unit) : [];
+            move && !move.collapse && this.progressOf(move) > move.marchEnd ? move.victims.map((victim) => victim.unit) : [];
         const units = this.allies.map((ally) => ally.unit).concat(this.ambush);
         const solids: BoxSolid[] = [];
         for (let i = 0; i < units.length; i++) {
@@ -165,33 +180,47 @@ export class WarTableArmyController implements ArmyPort {
     }
 
     private applyMove(move: Move, progress: number): void {
-        const march = clamp01(progress / MARCH_END);
-        const offsetZ = move.dz * smoothStep(march);
-        const hop =
-            move.dz !== 0 && march < 1 ? HOP_HEIGHT_CM * Math.abs(Math.sin(march * Math.PI * HOP_COUNT)) : 0;
-        const fall = clamp01((progress - FALL_START) / (FALL_END - FALL_START));
+        const march = clamp01(progress / move.marchEnd);
+        const fall = clamp01((progress - move.marchEnd) / (FALL_END - move.marchEnd));
         // Accelerates like a toppling body; positive about +X sends the head toward +Z.
         const angle = fall * fall * (Math.PI / 2);
         const fade = clamp01((progress - FALL_END) / (1 - FALL_END));
 
+        if (!move.ambushShown && move.ambushCount > 0 && progress >= AMBUSH_AT) {
+            move.ambushShown = true;
+            this.setAmbushCount(move.ambushCount);
+        }
+
         for (let i = 0; i < move.movers.length; i++) {
             const ally = move.movers[i];
             const unit = ally.unit;
-            const home = unit.home;
             const transform = unit.object.getTransform();
             const victim = move.victims.indexOf(ally);
             const isVictim = victim >= 0;
             if (isVictim && move.collapse) {
                 this.applyCrossing(unit, move.collapse, move.routes[victim], progress);
-            } else if (isVictim && progress > FALL_START) {
-                const lift = (SOLDIER_SIZE.z / 2) * Math.sin(angle);
-                transform.setLocalPosition(new vec3(home.x, home.y + lift, home.z + offsetZ));
+                continue;
+            }
+            const path = move.paths[i];
+            const here = alongRoute(path, march);
+            const stride = Math.max(1, Math.round(pathLength(path) / HOP_STRIDE_CM));
+            const walking = path.length > 1 && march > 0 && march < 1;
+            const inWater = move.wading && Math.abs(here.x) < RIVER_HALF_WIDTH;
+            let lift = 0;
+            if (walking) {
+                lift = inWater
+                    ? WADE_BOB_CM * Math.sin(march * Math.PI * stride)
+                    : HOP_HEIGHT_CM * Math.abs(Math.sin(march * Math.PI * stride));
+            }
+            if (isVictim && fall > 0) {
+                const tip = (SOLDIER_SIZE.z / 2) * Math.sin(angle);
+                transform.setLocalPosition(new vec3(here.x, here.y + tip, here.z));
                 transform.setLocalRotation(quat.angleAxis(angle, vec3.right()));
-                if (progress > FALL_END) {
+                if (fade > 0) {
                     unit.setAlpha(1 - fade);
                 }
             } else {
-                transform.setLocalPosition(new vec3(home.x, home.y + hop, home.z + offsetZ));
+                transform.setLocalPosition(new vec3(here.x, here.y + lift, here.z));
             }
         }
         if (move.collapse) {
@@ -225,7 +254,7 @@ export class WarTableArmyController implements ArmyPort {
         const transform = unit.object.getTransform();
         if (progress < BOARDED) {
             const along = alongRoute(route.points, progress / BOARDED);
-            const hop = HOP_HEIGHT_CM * Math.abs(Math.sin((progress / BOARDED) * Math.PI * HOP_COUNT * 2));
+            const hop = HOP_HEIGHT_CM * Math.abs(Math.sin((progress / BOARDED) * Math.PI * 6));
             transform.setLocalPosition(new vec3(along.x, along.y + hop, along.z));
             transform.setLocalRotation(quat.quatIdentity());
             return;
@@ -292,10 +321,17 @@ function alongRoute(points: Vec3Like[], t: number): Vec3Like {
     return points[points.length - 1];
 }
 
+function pathLength(points: Vec3Like[]): number {
+    let total = 0;
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1];
+        const b = points[i];
+        total += Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + (b.z - a.z) ** 2);
+    }
+    return total;
+}
+
 function clamp01(value: number): number {
     return Math.max(0, Math.min(1, value));
 }
 
-function smoothStep(t: number): number {
-    return t * t * (3 - 2 * t);
-}

@@ -5,13 +5,17 @@
  * Inputs: none (layout is an invariant, not an Inspector knob).
  * Must not: touch the scene or any Lens API, or hold rules or copy.
  *
- * Invariants to re-check with WarTableVisibility after any change:
- * - every clue part is hidden from the starting eye +-3 cm and obvious from at
- *   least one reveal eye 30 cm to the side (rounds 1 and 2: both sides;
- *   round 3: the right side);
- * - every vertex projected from the starting eye onto the banner plane stays
- *   under the counter plate (y' < 5.9). At occluder depth that means about
- *   y <= 10.0 at z = 11 and y <= 10.4 at z = 14;
+ * Invariants to re-check with WarTableVisibility after any change (the harness
+ * used to tune them tested the 8 cm start zone's cube corners, edges and faces):
+ * - every clue part is fully hidden from every eye within 8 cm of the starting eye
+ *   (head height included) and obvious from at least one reveal eye 30 cm to the
+ *   side (rounds 1 and 2: both sides; round 3: both sides, every figure >= 0.9).
+ *   The boulder is the tightest fit: wider and the far figure is lost from 30 cm,
+ *   narrower and the start-zone corners see it;
+ * - every vertex projected from the starting eye onto the banner plane (z = -17.5)
+ *   stays under the banners (bottom edge 11.4; the boulder's shoulders reach 11.6
+ *   at |x'| >= 5.5, a 0.2 cm graze of their lower corners) and under the "Next"
+ *   button (y' < 13 in the middle);
  * - nothing sits at z > 9 with |x| > 13 (near corners are out of view).
  */
 import { box, ColoredSolid, ColorKey, Piece, point, prism, PrismSolid, RoundSet, Swing, taper } from "./WarTableLayout";
@@ -64,15 +68,15 @@ function spear(x: number, base: number, top: number, z: number): ColoredSolid[] 
 
 // ------------------------------------------------ Round 1: tent and camp ----
 
-/** Pitched tent: ridge runs front to back, so the peaked gable faces the user. */
+/** Large pitched tent: ridge runs front to back, so the peaked gable faces the user. */
 const TENT: ColoredSolid[] = [
-    slab("tent", 12, 15.5, [[-4.5, 0], [4.5, 0], [4.15, 7.9], [0, 10.15], [-4.15, 7.9]]),
+    slab("tent", 12.5, 16.5, [[-5.6, 0], [5.6, 0], [5.2, 10.2], [0, 14], [-5.2, 10.2]]),
     // Roof edging on the front gable.
-    slab("tentTrim", 15.5, 15.64, [[-4.3, 7.1], [-4.15, 7.9], [0, 10.15], [0, 9.3]]),
-    slab("tentTrim", 15.5, 15.64, [[0, 9.3], [0, 10.15], [4.15, 7.9], [4.3, 7.1]]),
+    slab("tentTrim", 16.5, 16.64, [[-5.4, 9.3], [-5.2, 10.2], [0, 14], [0, 13.1]]),
+    slab("tentTrim", 16.5, 16.64, [[0, 13.1], [0, 14], [5.2, 10.2], [5.4, 9.3]]),
     // Door opening with one flap folded back.
-    slab("tentShade", 15.5, 15.58, [[-1.9, 0], [1.9, 0], [0, 6.8]]),
-    slab("tentTrim", 15.58, 15.7, [[0.6, 0], [2.9, 0], [0, 6.8]]),
+    slab("tentShade", 16.5, 16.58, [[-2.3, 0], [2.3, 0], [0, 8.4]]),
+    slab("tentTrim", 16.58, 16.7, [[0.7, 0], [3.5, 0], [0, 8.4]]),
 ];
 
 const ROUND_1: RoundSet = {
@@ -99,6 +103,7 @@ const ROUND_1: RoundSet = {
             ],
         },
     ],
+    evidenceId: "r1_campSoldier",
     ambushSpots: [point(-7.6, 0, 14.8), point(7.6, 0, 14.8), point(10.8, 0, 14.8)],
 };
 
@@ -157,20 +162,20 @@ const BRIDGE_PIECES: Piece[] = [
     support("r2_supportRight", 5.7, 6.9, 75),
 ];
 
-/** One tier of the pine: an eight-sided cone slice standing at x = 0, z = 12. */
+/** One tier of the pine: an eight-sided cone slice standing at x = 0, z = 12.5. */
 function pineTier(color: ColorKey, y0: number, y1: number, r0: number, r1: number): ColoredSolid {
     return {
-        solid: prism("y", y0, y1, octagon(0, 12, r0, r0 * 0.55), octagon(0, 12, r1, r1 * 0.55)),
+        solid: prism("y", y0, y1, octagon(0, 12.5, r0, r0 * 0.6), octagon(0, 12.5, r1, r1 * 0.6)),
         color: color,
     };
 }
 
-/** A broad pine on the near bank that stands between the user and the broken span. */
+/** A tall, broad pine on the near bank that stands between the user and the broken span. */
 const PINE: ColoredSolid[] = [
-    pineTier("grass", 0, 4.0, 4.0, 3.3),
-    pineTier("grassTop", 4.0, 6.8, 3.8, 3.1),
-    pineTier("grass", 6.8, 8.6, 3.55, 2.75),
-    pineTier("grassTop", 8.6, 10.1, 2.9, 0.15),
+    pineTier("grass", 0, 5.0, 5.2, 5.0),
+    pineTier("grassTop", 5.0, 8.6, 5.1, 4.9),
+    pineTier("grass", 8.6, 11.6, 4.9, 4.4),
+    pineTier("grassTop", 11.6, 14.0, 4.2, 0.2),
 ];
 
 const ROUND_2: RoundSet = {
@@ -215,6 +220,7 @@ const ROUND_2: RoundSet = {
             ],
         },
     ],
+    evidenceId: "r2_brokenSupport",
     ambushSpots: [],
     // Clear of the pine as far as the spans allow, so the fall is seen from the start.
     collapse: { riderX: [8.4, 6.2], deckY: 3.6, z: -11, endX: 13.8, left: LEFT_SPAN, right: RIGHT_SPAN },
@@ -238,20 +244,20 @@ const HILL: ColoredSolid[] = [
     block("trim", 8.5, 9.9, HILL_TOP, HILL_TOP + 0.08, -13, 12.5),
 ];
 
-/**
- * Narrow enough that a 30 cm move to either side looks past it, tall enough to
- * hide everyone behind it from the starting view.
- */
-const ROCK_OUTLINE: number[][] = [
-    [-5.2, HILL_TOP], [5.2, HILL_TOP], [4.75, 9.8], [3.4, 10.24], [-3.4, 10.24], [-4.75, 9.8],
-];
+/** Wide and tall enough to hide everyone behind it from the whole start zone; the sides see past it. */
+const ROCK_BASE: number[][] = [[-6.3, 0], [6.3, 0], [6.1, 10], [-6.1, 10]];
+const ROCK_CROWN: number[][] = [[-6.1, 10], [6.1, 10], [6.4, 12], [4.6, 14.4], [-4.6, 14.4], [-6.4, 12]];
 
-/** Boulder: full outline in the middle, bevelled facets to the front and back. */
-const ROCK: ColoredSolid[] = [
-    { solid: prism("z", 11.4, 12.6, taper(ROCK_OUTLINE, 0.7, 0, HILL_TOP), ROCK_OUTLINE), color: "rock" },
-    slab("rock", 12.6, 13.2, ROCK_OUTLINE),
-    { solid: prism("z", 13.2, 14.0, ROCK_OUTLINE, taper(ROCK_OUTLINE, 0.7, -0.8, 4.4)), color: "rock" },
-];
+/** Both halves are convex; each is full size in the middle and bevelled to the front and back. */
+const ROCK: ColoredSolid[] = [ROCK_BASE, ROCK_CROWN].reduce(
+    (solids: ColoredSolid[], outline) =>
+        solids.concat([
+            { solid: prism("z", 14.2, 15.2, taper(outline, 0.8, 0, 0), outline), color: "rock" as ColorKey },
+            slab("rock", 15.2, 16.0, outline),
+            { solid: prism("z", 16.0, 16.9, outline, taper(outline, 0.8, 0, 0)), color: "rock" as ColorKey },
+        ]),
+    []
+);
 
 /** Depth of the row of figures hiding at the back of the hill. */
 const HIDING_Z = -14;
@@ -267,8 +273,17 @@ function hider(id: string, cx: number) {
     };
 }
 
+/** The valley road along each side of the hill, which the army follows. */
+const VALLEY_ROAD: ColoredSolid[] = [
+    block("stone", -19.6, -12.6, 0, 0.06, -14, 10.5),
+    block("stone", 12.6, 19.6, 0, 0.06, -14, 10.5),
+];
+
 const ROUND_3: RoundSet = {
-    terrain: [{ id: "r3_hill", solids: HILL }],
+    terrain: [
+        { id: "r3_hill", solids: HILL },
+        { id: "r3_valleyRoad", solids: VALLEY_ROAD },
+    ],
     occluders: [{ id: "r3_rock", solids: ROCK }],
     clueParts: [
         {
@@ -284,7 +299,9 @@ const ROUND_3: RoundSet = {
         hider("r3_enemy2", 1.15),
         hider("r3_enemy3", 3.5),
     ],
-    ambushSpots: [point(-5.8, 0.35, 14.8), point(0, 0.35, 14.8), point(5.8, 0.35, 14.8)],
+    evidenceId: "r3_scout",
+    // Beside and in front of the rock, on the front of the hill.
+    ambushSpots: [point(-8.4, HILL_TOP, 13), point(8.4, HILL_TOP, 13), point(0, HILL_TOP, 12.8)],
 };
 
 /** Index = round index. */

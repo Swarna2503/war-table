@@ -25,12 +25,16 @@ const NEXT_WIDTH_CM = 10
 const BUTTON_HEIGHT_CM = 5
 const RESULT_NEXT_HEIGHT_CM = 4.8
 const BUTTON_TEXT_SIZE = 110
+const TOAST_WIDTH_CM = 19
+const TOAST_HEIGHT_CM = 3.8
+const TOAST_TEXT_SIZE = 96
 
 export class WarTablePromptUI implements PromptView {
   readonly startRoot: SceneObject
   readonly beginRoot: SceneObject
   readonly claimNextRoot: SceneObject
   readonly resultNextRoot: SceneObject
+  readonly toastRoot: SceneObject
 
   private readonly beginEvent = new Event<void>()
   public readonly onBegin: PublicApi<void> = this.beginEvent.publicApi()
@@ -43,6 +47,8 @@ export class WarTablePromptUI implements PromptView {
   private readonly beginButton: PinchButton
   private readonly claimNextButton: PinchButton
   private readonly resultNextButton: PinchButton
+  private readonly toastPlate: Plate
+  private readonly toastText: Text
 
   /** Call no earlier than OnStartEvent. Everything starts hidden. */
   constructor(parent: SceneObject) {
@@ -50,6 +56,11 @@ export class WarTablePromptUI implements PromptView {
     this.beginRoot = createChildSceneObjectWithParentLayer("beginSurface", parent)
     this.claimNextRoot = createChildSceneObjectWithParentLayer("claimNextSurface", parent)
     this.resultNextRoot = createChildSceneObjectWithParentLayer("resultNextSurface", parent)
+    this.toastRoot = createChildSceneObjectWithParentLayer("toastSurface", parent)
+
+    this.toastPlate = new Plate(this.toastRoot, "evidenceToast", TOAST_WIDTH_CM, TOAST_HEIGHT_CM)
+    this.toastText = this.toastPlate.addText(TOAST_WIDTH_CM - 0.8, TOAST_HEIGHT_CM + 0.6, TOAST_TEXT_SIZE, TEXT_LIGHT)
+    this.toastPlate.setVisible(false)
 
     this.startPanel = new Plate(this.startRoot, "startPanel", START_WIDTH_CM, START_HEIGHT_CM)
     const rows = START_LINES.map(() => ({height: LINE_ROW_CM, size: LINE_SIZE, color: TEXT_LIGHT}))
@@ -101,6 +112,15 @@ export class WarTablePromptUI implements PromptView {
     this.resultNextButton.show()
   }
 
+  public showToast(text: string): void {
+    this.toastText.text = text
+    this.toastPlate.setVisible(true)
+  }
+
+  public hideToast(): void {
+    this.toastPlate.setVisible(false)
+  }
+
   public hideAll(): void {
     this.startPanel.setVisible(false)
     this.beginButton.hide()
@@ -113,7 +133,8 @@ export class WarTablePromptUI implements PromptView {
       this.startPanel.view(START_LINES.concat([START_NOTE]).join("\n")),
       this.beginButton.view(),
       this.claimNextButton.view(),
-      this.resultNextButton.view()
+      this.resultNextButton.view(),
+      this.toastPlate.view(this.toastText.text)
     ]
   }
 }
