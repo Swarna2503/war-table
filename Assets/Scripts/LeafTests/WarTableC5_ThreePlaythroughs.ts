@@ -68,7 +68,7 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
       await driver.waitPhase("opening", 0, 5000)
       await sleep(6000)
       checks.equal(lens.snapshot().phase, "opening", "after the third Play again the start screen waits")
-      await driver.choose("beginButton", "right")
+      await driver.passStart("right")
       await driver.waitPhase("claim1", 1, 5000)
       driver.stop()
     })

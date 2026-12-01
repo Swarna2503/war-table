@@ -36,7 +36,8 @@ export interface RoundRules {
 export const TOTAL_ROUNDS = 3;
 
 /** The start screen, which waits for Begin. */
-export const START_LINES = ["One general is a traitor.", "Move left or right to find clues.", "Then choose who to trust."];
+export const STORY_LINES = ["The enemy marches on your city.", "Your generals, Rao and Meera, disagree on every move.", "One of them is secretly working for the enemy."];
+export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Then choose who to trust."];
 /** Smaller line under the start lines. */
 export const START_NOTE = "Red soldiers are enemies.";
 export const BEGIN_LABEL = "Begin";
@@ -59,7 +60,7 @@ export const EVIDENCE_FOUND = "Evidence found";
 export const NEED_PROOF = "The council needs proof.";
 
 export function rankFor(score: number): string {
-    return score >= 800 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit";
+    return score >= 650 ? "Master Strategist" : score >= 350 ? "Captain" : "Recruit";
 }
 export function statusLine(soldiers: number, evidence: number, score: number): string {
     return "Soldiers " + soldiers + " \u00b7 Evidence " + evidence + " \u00b7 Score " + score;

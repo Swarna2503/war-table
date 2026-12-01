@@ -12,8 +12,8 @@ import {VIEW_FOLLOW} from "./WarTableLayout"
 
 const BUTTON_WIDTH_CM = 17
 const BUTTON_HEIGHT_CM = 8.6
-const RAO_NAME = "Rao"
-const MEERA_NAME = "Meera"
+const RAO_NAME = "Rao\nBold veteran"
+const MEERA_NAME = "Meera\nCareful strategist"
 
 type OrdersMode = "hidden" | "orders" | "accusation"
 

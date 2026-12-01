@@ -29,8 +29,8 @@ export async function accuse(script: BaseScriptComponent, checks: Checks, who: G
   await driver.playRounds(["meera", "rao", "meera"], ["right", "right", "right"])
   for (let i = 0; i < 5; i++) await nextFrame()
   for (const name of ["narrationPanel", "accuseRaoButton", "accuseMeeraButton"]) inView(name)
-  checks.equal(lens.liveText("accuseRaoButton"), "Rao", "left accusation label")
-  checks.equal(lens.liveText("accuseMeeraButton"), "Meera", "right accusation label")
+  checks.equal(lens.liveText("accuseRaoButton"), "Rao|Bold veteran", "left accusation label")
+  checks.equal(lens.liveText("accuseMeeraButton"), "Meera|Careful strategist", "right accusation label")
   // Untimed: the question is still there after a pause.
   await sleep(5000)
   checks.equal(lens.snapshot().phase, "accusation", "the accusation waits for a pinch")

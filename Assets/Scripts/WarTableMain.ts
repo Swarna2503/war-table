@@ -380,6 +380,7 @@ export class WarTableMain extends BaseScriptComponent {
                 return [
                     { object: this.promptUI.startRoot, offset: VIEW_SLOTS.start },
                     { object: this.promptUI.beginRoot, offset: VIEW_SLOTS.begin },
+                    { object: this.promptUI.storyNextRoot, offset: VIEW_SLOTS.begin },
                 ];
             case "recenter":
                 return [{ object: this.narrationRoot, offset: VIEW_SLOTS.recenter }];

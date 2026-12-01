@@ -23,6 +23,7 @@ import {
   RECENTER_LINE,
   ROUNDS,
   START_LINES,
+  STORY_LINES,
   START_NOTE,
   START_SOLDIERS
 } from "./WarTableBrief"
@@ -50,7 +51,7 @@ export const accuseName = (g: General) => (g === "rao" ? "accuseRaoButton" : "ac
 function expectedElements(snapshot: Snapshot): string[] {
   switch (snapshot.phase) {
     case "opening":
-      return ["beginButton", "startPanel"]
+      return this.lens.isShown("storyNextButton") ? ["startPanel", "storyNextButton"] : ["beginButton", "startPanel"]
     case "recenter":
       return ["narrationPanel", "statusLine"]
     case "roundLabel":
@@ -120,6 +121,12 @@ export class WarTableDriver {
     this.script.createEvent("UpdateEvent").bind(() => this.watch())
   }
 
+  /** Story page, then the instructions page. */
+  async passStart(hand: Hand): Promise<void> {
+    await this.choose("storyNextButton", hand)
+    await this.choose("beginButton", hand)
+  }
+
   stop(): void {
     this.watching = false
     this.checks.note(`distance pinches registered on first attempt: ${this.pinchSuccesses}/${this.pinchAttempts}`)
@@ -170,8 +177,13 @@ export class WarTableDriver {
       this.checks.equal(text(name), value, `text of ${name} during ${where}`)
     switch (snapshot.phase) {
       case "opening":
-        expectText("startPanel", START_LINES.concat([START_NOTE]).join("|"))
-        expectText("beginButton", BEGIN_LABEL)
+        if (this.lens.isShown("storyNextButton")) {
+          expectText("startPanel", STORY_LINES.join("|") + "|")
+          expectText("storyNextButton", NEXT_LABEL)
+        } else {
+          expectText("startPanel", START_LINES.concat([START_NOTE]).join("|"))
+          expectText("beginButton", BEGIN_LABEL)
+        }
         break
       case "recenter":
         expectText("narrationPanel", RECENTER_LINE)
@@ -418,7 +430,7 @@ export class WarTableDriver {
     let soldiers = START_SOLDIERS
     this.expectedScore = 0
     this.expectedEvidence = 0
-    if (this.lens.snapshot().phase === "opening") await this.choose("beginButton", hands[0])
+    if (this.lens.snapshot().phase === "opening") await this.passStart(hands[0])
     for (let round = 1; round <= 3; round++) {
       for (const claim of [1, 2]) {
         await this.waitPhase(claim === 1 ? "claim1" : "claim2", round, 8000)

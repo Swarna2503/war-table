@@ -13,6 +13,7 @@ export const UI_NAMES = [
   "narrationPanel",
   "startPanel",
   "beginButton",
+  "storyNextButton",
   "claimNextButton",
   "resultNextButton",
   "roundLabel",

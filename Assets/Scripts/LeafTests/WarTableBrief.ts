@@ -25,7 +25,8 @@ export interface BriefRound {
   enemies: boolean
 }
 
-export const START_LINES = ["One general is a traitor.", "Move left or right to find clues.", "Then choose who to trust."]
+export const STORY_LINES = ["The enemy marches on your city.", "Your generals, Rao and Meera, disagree on every move.", "One of them is secretly working for the enemy."]
+export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Then choose who to trust."]
 export const START_NOTE = "Red soldiers are enemies."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
@@ -37,9 +38,9 @@ export const QUESTION_LINE = "Who is the traitor?"
 export const EVIDENCE_TOAST = "Evidence found"
 export const PROOF_LINE = "The council needs proof."
 export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300}
-/** Hand-copied rank bands: under 400, 400-799, 800 and up. */
+/** Hand-copied rank bands: under 350, 350-649, 650 and up. */
 export function rank(score: number): string {
-  return score >= 800 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit"
+  return score >= 650 ? "Master Strategist" : score >= 350 ? "Captain" : "Recruit"
 }
 export const statusText = (soldiers: number, evidence: number, score: number) =>
   `Soldiers ${soldiers} \u00b7 Evidence ${evidence} \u00b7 Score ${score}`

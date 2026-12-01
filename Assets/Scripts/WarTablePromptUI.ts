@@ -10,7 +10,7 @@ import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility
 import {PinchButton, Plate, TEXT_LIGHT} from "./UIKitHelpers"
 import {ElementView, PromptView} from "./WarTableContracts"
 import {VIEW_FOLLOW} from "./WarTableLayout"
-import {BEGIN_LABEL, NEXT_LABEL, START_LINES, START_NOTE} from "./WarTableRules"
+import {BEGIN_LABEL, NEXT_LABEL, START_LINES, START_NOTE, STORY_LINES} from "./WarTableRules"
 
 const START_WIDTH_CM = 44
 const START_HEIGHT_CM = 12.6
@@ -32,6 +32,7 @@ const TOAST_TEXT_SIZE = 96
 export class WarTablePromptUI implements PromptView {
   readonly startRoot: SceneObject
   readonly beginRoot: SceneObject
+  readonly storyNextRoot: SceneObject
   readonly claimNextRoot: SceneObject
   readonly resultNextRoot: SceneObject
   readonly toastRoot: SceneObject
@@ -45,6 +46,9 @@ export class WarTablePromptUI implements PromptView {
 
   private readonly startPanel: Plate
   private readonly beginButton: PinchButton
+  private readonly storyNextButton: PinchButton
+  private startTexts: Text[] = []
+  private storyPage = true
   private readonly claimNextButton: PinchButton
   private readonly resultNextButton: PinchButton
   private readonly toastPlate: Plate
@@ -54,6 +58,7 @@ export class WarTablePromptUI implements PromptView {
   constructor(parent: SceneObject) {
     this.startRoot = createChildSceneObjectWithParentLayer("startSurface", parent)
     this.beginRoot = createChildSceneObjectWithParentLayer("beginSurface", parent)
+    this.storyNextRoot = createChildSceneObjectWithParentLayer("storyNextSurface", parent)
     this.claimNextRoot = createChildSceneObjectWithParentLayer("claimNextSurface", parent)
     this.resultNextRoot = createChildSceneObjectWithParentLayer("resultNextSurface", parent)
     this.toastRoot = createChildSceneObjectWithParentLayer("toastSurface", parent)
@@ -66,7 +71,8 @@ export class WarTablePromptUI implements PromptView {
     const rows = START_LINES.map(() => ({height: LINE_ROW_CM, size: LINE_SIZE, color: TEXT_LIGHT}))
     rows.push({height: NOTE_ROW_CM, size: NOTE_SIZE, color: TEXT_LIGHT})
     const texts = this.startPanel.addTextColumn(START_TEXT_WIDTH_CM, rows, ROW_GAP_CM)
-    START_LINES.concat([START_NOTE]).forEach((line, i) => (texts[i].text = line))
+    this.startTexts = texts
+    this.setStartPage(true)
 
     const button = (root: SceneObject, id: string, width: number, height: number, label: string, onPinch: () => void) => {
       const made = new PinchButton(root, id, width, height, BUTTON_TEXT_SIZE, TEXT_LIGHT, onPinch)
@@ -76,6 +82,11 @@ export class WarTablePromptUI implements PromptView {
     this.beginButton = button(this.beginRoot, "beginButton", BEGIN_WIDTH_CM, BUTTON_HEIGHT_CM, BEGIN_LABEL, () =>
       this.beginEvent.invoke()
     )
+    this.storyNextButton = button(this.storyNextRoot, "storyNextButton", NEXT_WIDTH_CM, BUTTON_HEIGHT_CM, NEXT_LABEL, () => {
+      this.setStartPage(false)
+      this.storyNextButton.hide()
+      this.beginButton.show()
+    })
     this.claimNextButton = button(
       this.claimNextRoot,
       "claimNextButton",
@@ -95,13 +106,23 @@ export class WarTablePromptUI implements PromptView {
     // The start screen and the result button appear in front of the view, over the board.
     this.startPanel.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.beginButton.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.storyNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.resultNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.hideAll()
   }
 
+  /** Story page (Next) first, then the instructions page (Begin). */
+  private setStartPage(story: boolean): void {
+    this.storyPage = story
+    const lines = story ? STORY_LINES.concat([""]) : START_LINES.concat([START_NOTE])
+    lines.forEach((line, i) => (this.startTexts[i].text = line))
+  }
+
   public showStart(): void {
+    this.setStartPage(true)
     this.startPanel.setVisible(true)
-    this.beginButton.show()
+    this.beginButton.hide()
+    this.storyNextButton.show()
   }
 
   public showClaimNext(): void {
@@ -124,14 +145,16 @@ export class WarTablePromptUI implements PromptView {
   public hideAll(): void {
     this.startPanel.setVisible(false)
     this.beginButton.hide()
+    this.storyNextButton.hide()
     this.claimNextButton.hide()
     this.resultNextButton.hide()
   }
 
   public getElementViews(): ElementView[] {
     return [
-      this.startPanel.view(START_LINES.concat([START_NOTE]).join("\n")),
+      this.startPanel.view(this.startTexts.map((t) => t.text).join("\n")),
       this.beginButton.view(),
+      this.storyNextButton.view(),
       this.claimNextButton.view(),
       this.resultNextButton.view(),
       this.toastPlate.view(this.toastText.text)

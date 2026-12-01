@@ -42,6 +42,8 @@ export class WarTableC8_StartAndNext extends Scenario {
       }
 
       await waits("opening", 0)
+      await driver.choose("storyNextButton", "right")
+      await waits("opening", 0)
       const sizes = textsUnder(lens.object("startPanel")!).map((t) => t.size)
       checks.that(
         sizes.length === 4 && sizes[3] < Math.min(sizes[0], sizes[1], sizes[2]),

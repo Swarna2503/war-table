@@ -248,7 +248,7 @@ export async function playFrom(
     checks.equal(covered(startScreen), [], `${place}: start screen covers nothing after walking here`)
   }
   await checkFollow(`${place} start screen`, startScreen, "beginButton")
-  await driver.choose("beginButton", "right")
+  await driver.passStart("right")
 
   await driver.playRounds(
     orders,
@@ -322,7 +322,7 @@ export async function playFrom(
   await driver.moveView(home)
   await sleep(1500)
   checkPlaced(`${place} start screen after Play again`, startScreen)
-  await driver.choose("beginButton", "right")
+  await driver.passStart("right")
   await driver.waitPhase("claim1", 1, 5000)
   // The borrowed narration line is back over the table for the next orders.
   await driver.choose("claimNextButton", "right")
