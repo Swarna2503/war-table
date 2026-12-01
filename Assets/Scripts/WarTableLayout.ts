@@ -51,6 +51,7 @@ export type FixedColorKey =
     | "flame"
     | "flameCore"
     | "skin"
+    | "tick"
     | "trim";
 /** "terrain", "ally", "enemy", "rao", "meera" are Inspector colours; "team" = owner's colour. */
 export type ColorKey = FixedColorKey | "terrain" | "ally" | "enemy" | "rao" | "meera" | "team";
@@ -72,6 +73,7 @@ export const FIXED_COLORS: Record<FixedColorKey, number[]> = {
     flame: [1.0, 0.55, 0.12],
     flameCore: [1.0, 0.88, 0.3],
     skin: [0.95, 0.76, 0.58],
+    tick: [0.5, 1.0, 0.55],
     trim: [0.96, 0.94, 0.86],
 };
 
@@ -125,6 +127,8 @@ export function swingPoint(swing: Swing, progress: number, p: Vec3Like): Vec3Lik
 /** A clue piece; every solid stays inside `bounds`. */
 export interface CluePart extends Piece {
     bounds: BoxSolid;
+    /** The box a pinch is accepted in, when it must differ from `bounds` plus the usual margin. */
+    pinch?: BoxSolid;
 }
 
 /** Everything that appears only during one round. */
@@ -136,6 +140,12 @@ export interface RoundSet {
     clueParts: CluePart[];
     /** The clue part a pinch marks as evidence. */
     evidenceId: string;
+    /** Centre of the small tick shown above the evidence clue once it is marked. */
+    tick: Vec3Like;
+    /** The same for the bonus clue. */
+    bonusTick?: Vec3Like;
+    /** An optional extra clue (the saboteur): hidden like the others, worth points, not evidence. */
+    bonus?: CluePart;
     /** Feet positions where red soldiers appear after a bad order; empty for none. */
     ambushSpots: Vec3Like[];
     /** Set when a bad order brings the crossing down under the soldiers lost to it. */
@@ -152,6 +162,28 @@ export interface GeneralSlot {
     id: GeneralId;
     position: Vec3Like;
 }
+
+/** A thick straight stroke from (x0, y0) to (x1, y1), as a prism along z. */
+function stroke(x0: number, y0: number, x1: number, y1: number, width: number, z0: number, z1: number): ColoredSolid {
+    const length = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+    const nx = (-(y1 - y0) / length) * (width / 2);
+    const ny = ((x1 - x0) / length) * (width / 2);
+    return {
+        solid: prism("z", z0, z1, [
+            [x0 - nx, y0 - ny],
+            [x1 - nx, y1 - ny],
+            [x1 + nx, y1 + ny],
+            [x0 + nx, y0 + ny],
+        ]),
+        color: "tick",
+    };
+}
+
+/** A small check mark about 3 cm wide, centred on the origin, readable from the front (+z). */
+export const TICK: ColoredSolid[] = [
+    stroke(-1.4, 0.1, -0.4, -0.9, 0.7, -0.15, 0.15),
+    stroke(-0.4, -0.9, 1.5, 1.3, 0.7, -0.15, 0.15),
+];
 
 export function point(x: number, y: number, z: number): Vec3Like {
     return { x: x, y: y, z: z };
@@ -327,6 +359,9 @@ export const UI_SLOTS = {
     status: point(0, 29.2, -17.5),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
     toast: point(0, 7.9, -17.5),
+    /** Small labels in front of each general's stand. */
+    raoLabel: point(-21.2, 1.3, -6.4),
+    meeraLabel: point(21.2, 1.3, -6.4),
     /** Below a claim, in the banner row's empty middle. */
     claimNext: point(0, 14.4, -17.5),
 };

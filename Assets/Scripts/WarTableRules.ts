@@ -37,9 +37,11 @@ export const TOTAL_ROUNDS = 3;
 
 /** The start screen, which waits for Begin. */
 export const STORY_LINES = ["The enemy marches on your city.", "Your generals, Rao and Meera, disagree on every move.", "One of them is secretly working for the enemy."];
-export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Then choose who to trust."];
+export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Find 2 clues to accuse the traitor."];
 /** Smaller line under the start lines. */
 export const START_NOTE = "Red soldiers are enemies.";
+/** Small labels under the general figures, for the whole game. */
+export const GENERAL_LABELS: { [id in GeneralId]: string } = { rao: "Bold veteran", meera: "Careful strategist" };
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
 /** Shown in every round while both order banners are up. */
@@ -56,11 +58,17 @@ export function lostLine(lead: string, lost: number): string {
 export const POINTS_SAFE_ORDER = 100;
 export const POINTS_EVIDENCE = 50;
 export const POINTS_ACCUSATION = 300;
+export const POINTS_SABOTEUR = 100;
 export const EVIDENCE_FOUND = "Evidence found";
-export const NEED_PROOF = "The council needs proof.";
+export const SABOTEUR_FOUND = "Saboteur found!";
+/** Shown once, in round 1, when the banners appear. */
+export const EVIDENCE_HINT = "See something suspicious?\nPinch it.";
+/** Pieces of evidence the council needs before an accusation; the saboteur does not count. */
+export const EVIDENCE_NEEDED = 2;
+export const NEED_PROOF = "The council needs 2\npieces of evidence.";
 
 export function rankFor(score: number): string {
-    return score >= 650 ? "Master Strategist" : score >= 350 ? "Captain" : "Recruit";
+    return score >= 750 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit";
 }
 export function statusLine(soldiers: number, evidence: number, score: number): string {
     return "Soldiers " + soldiers + " \u00b7 Evidence " + evidence + " \u00b7 Score " + score;
@@ -77,6 +85,15 @@ export const ACCUSATION_QUESTION = "Who is the traitor?";
 export const TRAITOR: GeneralId = "rao";
 export const END_WIN_TITLE = "You win!";
 export const END_LOSE_TITLE = "You lose.";
+/** The verdict page before the score: first sentence as title, the rest as two short lines. */
+export const VERDICT_WIN = { title: "Rao is caught.", body: "He was paid by the enemy.\nYour city is safe." };
+export const VERDICT_LOSE = { title: "Meera is jailed.", body: "Rao opens the gates.\nYour city falls." };
+
+/** What a general says, from round 2, about being followed or ignored last round. Never about who was right. */
+export const REACTIONS: { [id in GeneralId]: { trusted: string; ignored: string } } = {
+    rao: { trusted: "You chose me, my king!\nI am ready for more!", ignored: "You passed me by, sire?\nI am still yours!" },
+    meera: { trusted: "Thank you, my king.\nI will stay careful.", ignored: "As you wish, my king.\nI will keep watching." },
+};
 
 export function roundLabel(roundNumber: number): string {
     return "Round " + roundNumber + " of " + TOTAL_ROUNDS;
@@ -105,7 +122,7 @@ export const ROUNDS: RoundRules[] = [
         correct: "rao",
         plans: { rao: "river", meera: "bridge" },
         badLead: "The bridge fell!",
-        recap: "A support snapped: the bridge\nwas broken. Meera was mistaken,\nthe river was the safe way.",
+        recap: "A support snapped. Meera was\nmistaken: the river was safe.\nA saboteur hid under the bridge.",
     },
     {
         claims: [

@@ -304,7 +304,7 @@ export async function playFrom(
   await checkFollow(`${place} accusation`, question, "accuseMeeraButton")
 
   await driver.choose(accuseName(accused), "right")
-  await driver.waitPhase("end", 3, 5000)
+  await driver.passVerdict(accused, "right")
   for (let i = 0; i < 5; i++) await nextFrame()
   checks.equal(lens.snapshot().won, accused === TRAITOR, `${place}: win or loss`)
   const score = ["endDialog", "resultNextButton"]

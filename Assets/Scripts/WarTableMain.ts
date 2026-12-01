@@ -23,7 +23,7 @@ import {
     VIEW_SLOTS,
 } from "./WarTableLayout";
 import { ROUND_SETS } from "./WarTableRoundSets";
-import { computeClueVisibility } from "./WarTableVisibility";
+import { computeBonusVisibility, computeClueVisibility } from "./WarTableVisibility";
 import { WarTableSceneBuilder } from "./WarTableSceneBuilder";
 import { WarTableArmyController } from "./WarTableArmyController";
 import { WarTableFlow } from "./WarTableFlow";
@@ -142,6 +142,7 @@ export class WarTableMain extends BaseScriptComponent {
                 round: 0,
                 soldierCount: this.startingSoldiers,
                 evidence: 0,
+                saboteurFound: false,
                 score: 0,
                 visibleSoldierCount: 0,
                 elements: [],
@@ -155,6 +156,7 @@ export class WarTableMain extends BaseScriptComponent {
             round: this.flow.getRoundNumber(),
             soldierCount: this.flow.getSoldierCount(),
             evidence: this.flow.getEvidenceCount(),
+            saboteurFound: this.flow.getSaboteurFound(),
             score: this.flow.getScore(),
             visibleSoldierCount: this.army.getVisibleCount(),
             elements: this.narrationUI
@@ -193,6 +195,18 @@ export class WarTableMain extends BaseScriptComponent {
             )
         );
         return computeClueVisibility(eyeLocal, ROUND_SETS[roundIndex], generals.concat(this.army.getLiveSolids()));
+    }
+
+    /** Unblocked fraction (0..1) of the round's saboteur from an eye position; 0 when there is none. */
+    queryBonusVisibility(eyeLocal: vec3): number {
+        const roundIndex = this.sceneBuilder.getRoundIndex();
+        if (!this.started || !this.placement.isPlaced() || roundIndex < 0 || roundIndex >= ROUND_SETS.length) {
+            return 0;
+        }
+        const generals: Solid[] = GENERALS.map((general) =>
+            box(general.position.x, GENERAL_SIZE.y / 2, general.position.z, GENERAL_SIZE.x, GENERAL_SIZE.y, GENERAL_SIZE.z)
+        );
+        return computeBonusVisibility(eyeLocal, ROUND_SETS[roundIndex], generals.concat(this.army.getLiveSolids()));
     }
 
     /** An authored viewpoint in WarTableRoot-local cm. */
@@ -280,6 +294,11 @@ export class WarTableMain extends BaseScriptComponent {
                 this.flow.markEvidence();
             }
         };
+        this.sceneBuilder.onSaboteurPinched = (round) => {
+            if (this.flow.getRoundNumber() - 1 === round && this.isSaboteurSeen()) {
+                this.flow.markSaboteur();
+            }
+        };
         this.endUI.onPlayAgain.add(() => {
             this.flow.playAgain();
         });
@@ -309,6 +328,7 @@ export class WarTableMain extends BaseScriptComponent {
         }
         if (this.placement.update(dt)) {
             this.sceneBuilder.setContentVisible(true);
+            this.promptUI.setLabelsVisible(true);
             this.flow.start();
         }
     }
@@ -338,6 +358,12 @@ export class WarTableMain extends BaseScriptComponent {
         return seen !== undefined && seen.fraction >= EVIDENCE_MIN_VISIBLE;
     }
 
+    /** True when the user can see enough of the round's saboteur from the current eye. */
+    private isSaboteurSeen(): boolean {
+        const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
+        return this.queryBonusVisibility(eye) >= EVIDENCE_MIN_VISIBLE;
+    }
+
     /** Reads the camera only; nothing here ever moves it. */
     private isAtStartView(): boolean {
         const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
@@ -364,6 +390,7 @@ export class WarTableMain extends BaseScriptComponent {
                 return VIEW_EXTENTS.recenter;
             case "accusation":
                 return VIEW_EXTENTS.accusation;
+            case "verdict":
             case "end":
             case "recap":
             case "final":
@@ -395,6 +422,7 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.accuseRaoRoot, offset: VIEW_SLOTS.accuseRao },
                     { object: this.accuseMeeraRoot, offset: VIEW_SLOTS.accuseMeera },
                 ];
+            case "verdict":
             case "end":
             case "recap":
                 return [
@@ -418,6 +446,8 @@ export class WarTableMain extends BaseScriptComponent {
             { object: this.promptUI.claimNextRoot, local: UI_SLOTS.claimNext },
             { object: this.counterRoot, local: UI_SLOTS.status },
             { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },
+            { object: this.promptUI.raoLabelRoot, local: UI_SLOTS.raoLabel },
+            { object: this.promptUI.meeraLabelRoot, local: UI_SLOTS.meeraLabel },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },
         ];

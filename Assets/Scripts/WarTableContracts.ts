@@ -16,12 +16,17 @@ export type Phase =
     | "opening"
     | "recenter"
     | "roundLabel"
+    /** Rounds 2 and 3: the general followed last, then the other, react before the claims. */
+    | "reaction1"
+    | "reaction2"
     | "claim1"
     | "claim2"
     | "investigation"
     | "movement"
     | "result"
     | "accusation"
+    /** What happened to the accused, before the score; Next leads to the score. */
+    | "verdict"
     /** Final score and rank; Next leads to the recap. */
     | "end"
     /** One page per round, each with Next. */
@@ -51,8 +56,9 @@ export interface Snapshot {
     /** 1-based; 0 before the first round. */
     round: number;
     soldierCount: number;
-    /** Clues marked so far (0..3). */
+    /** Clues marked so far (0..3); the saboteur is not counted. */
     evidence: number;
+    saboteurFound: boolean;
     score: number;
     visibleSoldierCount: number;
     elements: ElementView[];
@@ -98,7 +104,7 @@ export interface PromptView {
     showClaimNext(): void;
     showResultNext(): void;
     /** A short note over the board; stays until hideToast. Survives hideAll. */
-    showToast(text: string): void;
+    showToast(text: string, big?: boolean): void;
     hideToast(): void;
     hideAll(): void;
 }
@@ -132,6 +138,10 @@ export interface BoardPort {
     hideRoundSet(): void;
     /** Shows or hides this round's big hiding pieces (tent, pine, boulder); the clue stays as it is. */
     setOccludersVisible(visible: boolean): void;
+    /** The small tick above a round's evidence clue, once it is marked. */
+    showEvidenceTick(roundIndex: number): void;
+    /** The small tick above a round's saboteur, once he is found. */
+    showSaboteurTick(roundIndex: number): void;
 }
 
 /** The current round's trap, as the army controller sees it. */

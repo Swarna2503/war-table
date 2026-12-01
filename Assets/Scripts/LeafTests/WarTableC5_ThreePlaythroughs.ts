@@ -53,7 +53,7 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
         checks.equal(lens.visibleFigures().length, game.soldiers, `${label} figures at the accusation`)
 
         await driver.choose(accuseName(game.accused), "right")
-        await driver.waitPhase("end", 3, 5000)
+        await driver.passVerdict(game.accused, "right")
         checks.equal(lens.snapshot().won, game.accused === "rao", `${label} win or loss`)
         const safe = game.orders.filter((o, r) => o === (["meera", "rao", "meera"] as General[])[r]).length
         const score = safe * POINTS.safeOrder + 3 * POINTS.evidence + (game.accused === TRAITOR ? POINTS.accusation : 0)

@@ -24,24 +24,33 @@ import {
     END_LOSE_TITLE,
     END_WIN_TITLE,
     EVIDENCE_FOUND,
+    EVIDENCE_HINT,
+    EVIDENCE_NEEDED,
     finalLines,
     lostLine,
     NEED_PROOF,
     ORDER_PROMPT,
     POINTS_ACCUSATION,
     POINTS_EVIDENCE,
+    POINTS_SABOTEUR,
     POINTS_SAFE_ORDER,
+    REACTIONS,
     recapTitle,
     RECENTER_PROMPT,
     RESULT_GOOD,
     roundLabel,
     RoundRules,
     ROUNDS,
+    SABOTEUR_FOUND,
     TRAITOR,
+    VERDICT_LOSE,
+    VERDICT_WIN,
 } from "./WarTableRules";
 
 /** How long the proof message and "Evidence found" stay up. */
 const NOTE_SECONDS = 1.6;
+/** How long the one-time hint stays up. */
+const HINT_SECONDS = 4;
 
 export class WarTableFlow {
     private phase: Phase = "placing";
@@ -54,6 +63,10 @@ export class WarTableFlow {
     /** Clues marked this game, one flag per round. */
     private marked: boolean[] = [false, false, false];
     private score: number = 0;
+    /** Whether the bonus saboteur of round 2 was found this game; he is not evidence. */
+    private saboteurFound: boolean = false;
+    /** The hint is shown once per game. */
+    private hintShown: boolean = false;
     /** 0-based page of the recap while in "recap". */
     private recapPage: number = 0;
     private toastRemaining: number = 0;
@@ -94,6 +107,14 @@ export class WarTableFlow {
 
     /** Moves on from the claim being shown; returns whether it was accepted. */
     nextClaim(): boolean {
+        if (this.phase === "reaction1") {
+            this.enterReaction(1);
+            return true;
+        }
+        if (this.phase === "reaction2") {
+            this.enterClaim(0);
+            return true;
+        }
         if (this.phase === "claim1") {
             this.enterClaim(1);
             return true;
@@ -111,6 +132,12 @@ export class WarTableFlow {
             this.afterResult();
             return true;
         }
+        if (this.phase === "verdict") {
+            this.enterPhase("end");
+            this.endScreen.showEnd(this.won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), false);
+            this.prompts.showResultNext();
+            return true;
+        }
         if (this.phase === "end") {
             this.enterRecap(0);
             return true;
@@ -126,37 +153,68 @@ export class WarTableFlow {
         return false;
     }
 
+    /** True while a round's board, with its clues, is up. */
+    private boardUp(): boolean {
+        return (
+            this.roundIndex >= 0 &&
+            (this.phase === "roundLabel" ||
+                this.phase === "reaction1" ||
+                this.phase === "reaction2" ||
+                this.phase === "claim1" ||
+                this.phase === "claim2" ||
+                this.phase === "investigation" ||
+                this.phase === "movement" ||
+                this.phase === "result" ||
+                this.phase === "accusation")
+        );
+    }
+
     /**
      * Marks the clue on the board as evidence. Accepted once per round, while the
      * round's board is up; returns whether it was accepted.
      */
     markEvidence(): boolean {
-        const onBoard =
-            this.phase === "roundLabel" ||
-            this.phase === "claim1" ||
-            this.phase === "claim2" ||
-            this.phase === "investigation" ||
-            this.phase === "movement" ||
-            this.phase === "result" ||
-            this.phase === "accusation";
-        if (!onBoard || this.roundIndex < 0 || this.marked[this.roundIndex]) {
+        if (!this.boardUp() || this.marked[this.roundIndex]) {
             return false;
         }
         this.marked[this.roundIndex] = true;
         this.score += POINTS_EVIDENCE;
         print(`${LOG_PREFIX} evidence marked in round ${this.roundIndex + 1} (score ${this.score})`);
         this.refreshStatus();
+        this.board.showEvidenceTick(this.roundIndex);
         this.prompts.showToast(EVIDENCE_FOUND);
         this.toastRemaining = NOTE_SECONDS;
         if (this.phase === "accusation") {
-            this.orders.setAccusationEnabled(true);
+            this.orders.setAccusationEnabled(this.hasProof());
         }
         return true;
     }
 
-    /** Whether the last round's clue has been marked. */
+    /**
+     * Marks the bonus saboteur of round 2: points, but not one of the pieces of evidence
+     * an accusation needs. Accepted once per game; returns whether it was accepted.
+     */
+    markSaboteur(): boolean {
+        if (!this.boardUp() || this.roundIndex !== 1 || this.saboteurFound) {
+            return false;
+        }
+        this.saboteurFound = true;
+        this.score += POINTS_SABOTEUR;
+        print(`${LOG_PREFIX} saboteur found (score ${this.score})`);
+        this.refreshStatus();
+        this.board.showSaboteurTick(this.roundIndex);
+        this.prompts.showToast(SABOTEUR_FOUND);
+        this.toastRemaining = NOTE_SECONDS;
+        return true;
+    }
+
+    getSaboteurFound(): boolean {
+        return this.saboteurFound;
+    }
+
+    /** Whether enough evidence is in to accuse: any two of the three clues. */
     hasProof(): boolean {
-        return this.marked[ROUNDS.length - 1];
+        return this.getEvidenceCount() >= EVIDENCE_NEEDED;
     }
 
     /** Restarts at the start screen. Accepted only on the end screen; returns whether it was. */
@@ -180,7 +238,7 @@ export class WarTableFlow {
             return false;
         }
         // Leave "accusation" before any view call so a second pinch is rejected.
-        this.enterPhase("end");
+        this.enterPhase("verdict");
         const won = general === TRAITOR;
         this.lastChoice = general;
         this.won = won;
@@ -192,7 +250,8 @@ export class WarTableFlow {
         this.narration.hideAll();
         this.prompts.hideToast();
         this.board.hideRoundSet();
-        this.endScreen.showEnd(won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), false);
+        const verdict = won ? VERDICT_WIN : VERDICT_LOSE;
+        this.endScreen.showEnd(verdict.title, verdict.body, false);
         this.prompts.showResultNext();
         return true;
     }
@@ -291,6 +350,8 @@ export class WarTableFlow {
         this.won = null;
         this.marked = [false, false, false];
         this.score = 0;
+        this.saboteurFound = false;
+        this.hintShown = false;
         this.recapPage = 0;
         this.toastRemaining = 0;
         this.prompts.hideToast();
@@ -320,7 +381,9 @@ export class WarTableFlow {
         this.showStatus();
         this.board.showRoundSet(index);
         this.narration.showRoundLabel(roundLabel(this.getRoundNumber()));
-        this.startTimer(this.settings.timings.roundLabel, () => this.enterClaim(0));
+        this.startTimer(this.settings.timings.roundLabel, () =>
+            this.lastChoice === null ? this.enterClaim(0) : this.enterReaction(0)
+        );
     }
 
     /** Keeps this round's board hidden until the user is back. Untimed: update() watches for that. */
@@ -332,6 +395,19 @@ export class WarTableFlow {
         this.showStatus();
         this.board.hideRoundSet();
         this.narration.showNarration(RECENTER_PROMPT);
+    }
+
+    /**
+     * Rounds 2 and 3, before the claims: the general followed last speaks first, then the
+     * other. Neither says whether that order was right. Untimed: waits for nextClaim.
+     */
+    private enterReaction(index: 0 | 1): void {
+        const trusted: GeneralId = this.lastChoice as GeneralId;
+        const speaker: GeneralId = index === 0 ? trusted : trusted === "rao" ? "meera" : "rao";
+        const line = index === 0 ? REACTIONS[speaker].trusted : REACTIONS[speaker].ignored;
+        this.enterPhase(index === 0 ? "reaction1" : "reaction2");
+        this.narration.showClaim(speaker, line);
+        this.prompts.showClaimNext();
     }
 
     /** claimIndex 0 is "claim1", 1 is "claim2". Untimed: waits for nextClaim. */
@@ -349,6 +425,11 @@ export class WarTableFlow {
         this.narration.showNarration(ORDER_PROMPT);
         this.showStatus();
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
+        if (this.roundIndex === 0 && !this.hintShown) {
+            this.hintShown = true;
+            this.prompts.showToast(EVIDENCE_HINT, true);
+            this.toastRemaining = HINT_SECONDS;
+        }
     }
 
     private enterResult(good: boolean, losses: number): void {

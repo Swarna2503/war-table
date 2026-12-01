@@ -7,10 +7,10 @@
  */
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
-import {PinchButton, Plate, TEXT_LIGHT} from "./UIKitHelpers"
+import {MEERA_BLUE, PinchButton, Plate, RAO_YELLOW, TEXT_LIGHT} from "./UIKitHelpers"
 import {ElementView, PromptView} from "./WarTableContracts"
 import {VIEW_FOLLOW} from "./WarTableLayout"
-import {BEGIN_LABEL, NEXT_LABEL, START_LINES, START_NOTE, STORY_LINES} from "./WarTableRules"
+import {BEGIN_LABEL, GENERAL_LABELS, NEXT_LABEL, START_LINES, START_NOTE, STORY_LINES} from "./WarTableRules"
 
 const START_WIDTH_CM = 44
 const START_HEIGHT_CM = 12.6
@@ -28,6 +28,12 @@ const BUTTON_TEXT_SIZE = 110
 const TOAST_WIDTH_CM = 19
 const TOAST_HEIGHT_CM = 3.8
 const TOAST_TEXT_SIZE = 96
+/** The one-time hint is two lines, so its plate is taller. */
+const HINT_WIDTH_CM = 26
+const HINT_HEIGHT_CM = 5.4
+const LABEL_WIDTH_CM = 11
+const LABEL_HEIGHT_CM = 2.4
+const LABEL_TEXT_SIZE = 56
 
 export class WarTablePromptUI implements PromptView {
   readonly startRoot: SceneObject
@@ -36,6 +42,8 @@ export class WarTablePromptUI implements PromptView {
   readonly claimNextRoot: SceneObject
   readonly resultNextRoot: SceneObject
   readonly toastRoot: SceneObject
+  readonly raoLabelRoot: SceneObject
+  readonly meeraLabelRoot: SceneObject
 
   private readonly beginEvent = new Event<void>()
   public readonly onBegin: PublicApi<void> = this.beginEvent.publicApi()
@@ -53,6 +61,8 @@ export class WarTablePromptUI implements PromptView {
   private readonly resultNextButton: PinchButton
   private readonly toastPlate: Plate
   private readonly toastText: Text
+  private readonly raoLabel: Plate
+  private readonly meeraLabel: Plate
 
   /** Call no earlier than OnStartEvent. Everything starts hidden. */
   constructor(parent: SceneObject) {
@@ -62,10 +72,23 @@ export class WarTablePromptUI implements PromptView {
     this.claimNextRoot = createChildSceneObjectWithParentLayer("claimNextSurface", parent)
     this.resultNextRoot = createChildSceneObjectWithParentLayer("resultNextSurface", parent)
     this.toastRoot = createChildSceneObjectWithParentLayer("toastSurface", parent)
+    this.raoLabelRoot = createChildSceneObjectWithParentLayer("raoLabelSurface", parent)
+    this.meeraLabelRoot = createChildSceneObjectWithParentLayer("meeraLabelSurface", parent)
 
     this.toastPlate = new Plate(this.toastRoot, "evidenceToast", TOAST_WIDTH_CM, TOAST_HEIGHT_CM)
-    this.toastText = this.toastPlate.addText(TOAST_WIDTH_CM - 0.8, TOAST_HEIGHT_CM + 0.6, TOAST_TEXT_SIZE, TEXT_LIGHT)
+    this.toastText = this.toastPlate.addText(HINT_WIDTH_CM - 0.8, HINT_HEIGHT_CM + 0.6, TOAST_TEXT_SIZE, TEXT_LIGHT)
     this.toastPlate.setVisible(false)
+
+    const label = (root: SceneObject, id: string, text: string, color: vec4) => {
+      const plate = new Plate(root, id, LABEL_WIDTH_CM, LABEL_HEIGHT_CM)
+      plate.addText(LABEL_WIDTH_CM - 0.6, LABEL_HEIGHT_CM + 0.4, LABEL_TEXT_SIZE, color).text = text
+      // Small and low on the table: drawn over the board so no soldier ever hides it.
+      plate.drawOnTop(VIEW_FOLLOW.renderOrder - 50)
+      plate.setVisible(false)
+      return plate
+    }
+    this.raoLabel = label(this.raoLabelRoot, "raoLabel", GENERAL_LABELS.rao, RAO_YELLOW)
+    this.meeraLabel = label(this.meeraLabelRoot, "meeraLabel", GENERAL_LABELS.meera, MEERA_BLUE)
 
     this.startPanel = new Plate(this.startRoot, "startPanel", START_WIDTH_CM, START_HEIGHT_CM)
     const rows = START_LINES.map(() => ({height: LINE_ROW_CM, size: LINE_SIZE, color: TEXT_LIGHT}))
@@ -133,9 +156,17 @@ export class WarTablePromptUI implements PromptView {
     this.resultNextButton.show()
   }
 
-  public showToast(text: string): void {
+  /** `big` is for the two-line hint; the short notes keep the small plate. */
+  public showToast(text: string, big: boolean = false): void {
     this.toastText.text = text
+    this.toastPlate.setSize(big ? HINT_WIDTH_CM : TOAST_WIDTH_CM, big ? HINT_HEIGHT_CM : TOAST_HEIGHT_CM)
     this.toastPlate.setVisible(true)
+  }
+
+  /** The small labels under the general figures: shown for the whole game once the board is placed. */
+  public setLabelsVisible(visible: boolean): void {
+    this.raoLabel.setVisible(visible)
+    this.meeraLabel.setVisible(visible)
   }
 
   public hideToast(): void {

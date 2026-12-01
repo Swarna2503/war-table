@@ -19,6 +19,8 @@ export interface BriefRound {
   clueParts: string[]
   /** The clue part a pinch marks as evidence. */
   evidence: string
+  /** Round 2 only: the bonus saboteur. Worth points, not evidence. */
+  bonus?: string
   /** Recap page, lines joined with "|". */
   recap: string
   /** True when a bad order brings out red soldiers. */
@@ -26,7 +28,7 @@ export interface BriefRound {
 }
 
 export const STORY_LINES = ["The enemy marches on your city.", "Your generals, Rao and Meera, disagree on every move.", "One of them is secretly working for the enemy."]
-export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Then choose who to trust."]
+export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Find 2 clues to accuse the traitor."]
 export const START_NOTE = "Red soldiers are enemies."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
@@ -36,11 +38,33 @@ export const RECENTER_LINE = "Move back to the center."
 export const RECENTER_TOLERANCE_CM = 8
 export const QUESTION_LINE = "Who is the traitor?"
 export const EVIDENCE_TOAST = "Evidence found"
-export const PROOF_LINE = "The council needs proof."
-export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300}
-/** Hand-copied rank bands: under 350, 350-649, 650 and up. */
+export const PROOF_LINE = "The council needs 2|pieces of evidence."
+export const HINT_LINE = "See something suspicious?|Pinch it."
+export const SABOTEUR_TOAST = "Saboteur found!"
+export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300, saboteur: 100}
+/** Best possible score: 3 safe orders, 3 clues, the saboteur and the right accusation. */
+export const MAX_SCORE = 850
+/** Hand-copied rank bands: under 400, 400-749, 750 and up. */
 export function rank(score: number): string {
-  return score >= 650 ? "Master Strategist" : score >= 350 ? "Captain" : "Recruit"
+  return score >= 750 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit"
+}
+/** Small labels under the general figures. */
+export const GENERAL_LABELS = {rao: "Bold veteran", meera: "Careful strategist"}
+/** Verdict page before the score, "title|body lines". */
+export const VERDICT = {
+  win: "Rao is caught.|He was paid by the enemy.|Your city is safe.",
+  lose: "Meera is jailed.|Rao opens the gates.|Your city falls."
+}
+/** What a general says in rounds 2 and 3 about being followed (trusted) or passed over (ignored). */
+export const REACTIONS = {
+  rao: {trusted: "You chose me, my king!|I am ready for more!", ignored: "You passed me by, sire?|I am still yours!"},
+  meera: {trusted: "Thank you, my king.|I will stay careful.", ignored: "As you wish, my king.|I will keep watching."}
+}
+/** The reaction texts as "Name|line|line", in speaking order, after the given order last round. */
+export function reactionsAfter(followed: General): string[] {
+  const other: General = followed === "rao" ? "meera" : "rao"
+  const name = (g: General) => (g === "rao" ? "Rao" : "Meera")
+  return [`${name(followed)}|${REACTIONS[followed].trusted}`, `${name(other)}|${REACTIONS[other].ignored}`]
 }
 export const statusText = (soldiers: number, evidence: number, score: number) =>
   `Soldiers ${soldiers} \u00b7 Evidence ${evidence} \u00b7 Score ${score}`
@@ -79,7 +103,8 @@ export const ROUNDS: BriefRound[] = [
     badLine: "The bridge fell! 3 soldiers lost.",
     clueParts: ["r2_brokenEndLeft", "r2_brokenEndRight", "r2_fallenDeck", "r2_brokenSupport"],
     evidence: "r2_brokenSupport",
-    recap: "A support snapped: the bridge|was broken. Meera was mistaken,|the river was the safe way.",
+    bonus: "r2_saboteur",
+    recap: "A support snapped. Meera was|mistaken: the river was safe.|A saboteur hid under the bridge.",
     enemies: false
   },
   {

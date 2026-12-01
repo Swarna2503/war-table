@@ -20,7 +20,9 @@ import {
   statusText,
   PROMPT_LINE,
   QUESTION_LINE,
+  reactionsAfter,
   RECENTER_LINE,
+  VERDICT,
   ROUNDS,
   START_LINES,
   STORY_LINES,
@@ -48,14 +50,16 @@ export const bannerName = (g: General) => (g === "rao" ? "raoBanner" : "meeraBan
 export const accuseName = (g: General) => (g === "rao" ? "accuseRaoButton" : "accuseMeeraButton")
 
 /** The only UI elements the brief allows on screen in each phase. */
-function expectedElements(snapshot: Snapshot): string[] {
+function expectedElements(snapshot: Snapshot, lens: WarTableLens): string[] {
   switch (snapshot.phase) {
     case "opening":
-      return this.lens.isShown("storyNextButton") ? ["startPanel", "storyNextButton"] : ["beginButton", "startPanel"]
+      return lens.isShown("storyNextButton") ? ["startPanel", "storyNextButton"] : ["beginButton", "startPanel"]
     case "recenter":
       return ["narrationPanel", "statusLine"]
     case "roundLabel":
       return ["roundLabel", "statusLine"]
+    case "reaction1":
+    case "reaction2":
     case "claim1":
     case "claim2":
       return ["claimNextButton", "claimPanel", "statusLine"]
@@ -67,6 +71,7 @@ function expectedElements(snapshot: Snapshot): string[] {
       return ["narrationPanel", "resultNextButton", "statusLine"]
     case "accusation":
       return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel", "statusLine"]
+    case "verdict":
     case "end":
     case "recap":
       return ["endDialog", "resultNextButton"]
@@ -95,6 +100,9 @@ export class WarTableDriver {
   /** Score the brief says the game should show, tracked as the driver plays. */
   expectedScore = 0
   expectedEvidence = 0
+
+  /** The order the driver gave in the round before, for the reactions of rounds 2 and 3. */
+  previousOrder: General | null = null
 
   private ik!: IKBodyInteractor
   private framesInPhase = 0
@@ -152,7 +160,7 @@ export class WarTableDriver {
     if (this.framesInPhase === 1 && this.onArrive) this.onArrive(snapshot)
     if (this.framesInPhase < 3) return
     const where = `${snapshot.phase} (round ${snapshot.round})`
-    this.checks.equal(this.shownElements(), expectedElements(snapshot), `UI on screen during ${where}`)
+    this.checks.equal(this.shownElements(), expectedElements(snapshot, this.lens), `UI on screen during ${where}`)
     this.checkBoard(snapshot, where)
     if (this.framesInPhase === 5) {
       this.checkCopy(snapshot, where)
@@ -162,7 +170,7 @@ export class WarTableDriver {
 
   /** Only the current round's clue is on the board; none at the opening, while recentering or at the end. */
   private checkBoard(snapshot: Snapshot, where: string): void {
-    const noClue = ["opening", "recenter", "end", "recap", "final"].indexOf(snapshot.phase) >= 0
+    const noClue = ["opening", "recenter", "verdict", "end", "recap", "final"].indexOf(snapshot.phase) >= 0
     if (snapshot.phase === "recenter") {
       this.checks.equal(this.lens.shownRoundPieces(), [], `no round pieces on the board during ${where}`)
     }
@@ -190,6 +198,13 @@ export class WarTableDriver {
         break
       case "roundLabel":
         expectText("roundLabel", `Round ${snapshot.round} of 3`)
+        break
+      case "reaction1":
+      case "reaction2":
+        if (this.previousOrder) {
+          expectText("claimPanel", reactionsAfter(this.previousOrder)[snapshot.phase === "reaction1" ? 0 : 1])
+        }
+        expectText("claimNextButton", NEXT_LABEL)
         break
       case "claim1":
         expectText("claimPanel", round.claims[0])
@@ -267,21 +282,51 @@ export class WarTableDriver {
    * Moves 30 cm to the right of the current view, pinches the round's evidence clue and
    * goes back. Returns whether the game counted it (the evidence total went up).
    */
-  async markEvidence(round: number, hand: Hand = "right", expectCounted: boolean = true): Promise<boolean> {
+  async markEvidence(
+    round: number,
+    hand: Hand = "right",
+    expectCounted: boolean = true,
+    side: "right" | "left" = "right"
+  ): Promise<boolean> {
     const home = this.startView
     const before = this.lens.snapshot().evidence
     const local = this.lens.main.worldToLocal(home.position)
-    await this.moveView(this.pose(new vec3(local.x + 30, local.y, local.z)))
+    await this.moveView(this.pose(new vec3(local.x + (side === "right" ? 30 : -30), local.y, local.z)))
     await this.pinch(`evidenceR${round}`, hand)
     await this.moveView(home)
     const counted = this.lens.snapshot().evidence > before
     if (expectCounted) {
-      this.checks.that(counted, `round ${round}: pinching the clue from 30 cm to the side marks evidence`)
+      this.checks.that(counted, `round ${round}: pinching the clue from 30 cm to the ${side} marks evidence`)
     }
     if (counted) {
       this.expectedScore += POINTS.evidence
       this.expectedEvidence++
     }
+    return counted
+  }
+
+  /** The verdict page after an accusation: checks its text, then pinches Next to the score screen. */
+  async passVerdict(accused: General, hand: Hand): Promise<void> {
+    await this.waitPhase("verdict", 3, 5000)
+    const expected = accused === "rao" ? VERDICT.win : VERDICT.lose
+    this.checks.equal(this.lens.liveText("endDialog"), expected, "verdict page before the score")
+    await this.choose("resultNextButton", hand)
+    await this.waitPhase("end", 3, 5000)
+  }
+
+  /**
+   * Moves 30 cm to the right of the start, pinches the round 2 saboteur and goes back.
+   * Returns whether the game counted it (the score went up by the saboteur's points).
+   */
+  async markSaboteur(side: "right" | "left" = "right", hand: Hand = "right"): Promise<boolean> {
+    const home = this.startView
+    const before = this.lens.snapshot().saboteurFound
+    const local = this.lens.main.worldToLocal(home.position)
+    await this.moveView(this.pose(new vec3(local.x + (side === "right" ? 30 : -30), local.y, local.z)))
+    await this.pinch("saboteurR2", hand)
+    await this.moveView(home)
+    const counted = this.lens.snapshot().saboteurFound && !before
+    if (counted) this.expectedScore += POINTS.saboteur
     return counted
   }
 
@@ -430,8 +475,15 @@ export class WarTableDriver {
     let soldiers = START_SOLDIERS
     this.expectedScore = 0
     this.expectedEvidence = 0
+    this.previousOrder = null
     if (this.lens.snapshot().phase === "opening") await this.passStart(hands[0])
     for (let round = 1; round <= 3; round++) {
+      if (round > 1) {
+        for (const phase of ["reaction1", "reaction2"] as Phase[]) {
+          await this.waitPhase(phase, round, 8000)
+          await this.choose("claimNextButton", hands[round - 1])
+        }
+      }
       for (const claim of [1, 2]) {
         await this.waitPhase(claim === 1 ? "claim1" : "claim2", round, 8000)
         if (onClaim) await onClaim(round, claim)
@@ -444,6 +496,7 @@ export class WarTableDriver {
       if (this.autoEvidence) await this.markEvidence(round)
       const choice = orders[round - 1]
       await this.choose(bannerName(choice), hands[round - 1])
+      this.previousOrder = choice
       this.checks.equal(this.lens.snapshot().lastChoice, choice, `round ${round} recorded choice`)
       const good = choice === ROUNDS[round - 1].correct
       if (!good) soldiers -= LOSS_PER_BAD_ORDER

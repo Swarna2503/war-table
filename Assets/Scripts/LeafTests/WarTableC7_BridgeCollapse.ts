@@ -99,7 +99,7 @@ export class WarTableC7_BridgeCollapse extends Scenario {
         checks.note(`${label}: lowest deck ends during movement ${lowest.map((y) => y.toFixed(2)).join(" / ")} cm`)
         checks.equal(lens.snapshot().soldierCount, bad ? 9 : 12, `${label}: soldiers at the accusation`)
         await driver.choose(accuseName("rao"), "right")
-        await driver.waitPhase("end", 3, 5000)
+        await driver.passVerdict("rao", "right")
         await driver.throughRecap("right")
       }
 

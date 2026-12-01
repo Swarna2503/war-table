@@ -14,8 +14,8 @@ import {
     AMBUSH_SLOTS,
     ARMY_SLOTS,
     ArmySlot,
-    BoxSolid,
     Collapse,
+    CluePart,
     ColoredSolid,
     ColorKey,
     Face,
@@ -29,6 +29,7 @@ import {
     swingPoint,
     TABLETOP,
     TABLETOP_NAME,
+    TICK,
 } from "./WarTableLayout";
 import { ROUND_SETS } from "./WarTableRoundSets";
 
@@ -93,8 +94,15 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     /** Hinges of the pieces that can give way, with the round each belongs to. */
     private hinges: { round: number; swing: Swing; object: SceneObject }[] = [];
     private roundIndex: number = -1;
+    /** The saboteur of each round that has one, and the ticks above the marked clues. */
+    private saboteurObjects: (SceneObject | null)[] = [];
+    private saboteurTargets: (SceneObject | null)[] = [];
+    private evidenceTicks: SceneObject[] = [];
+    private saboteurTicks: (SceneObject | null)[] = [];
     /** Called with the round index when the player pinches that round's evidence clue. */
     onEvidencePinched: ((roundIndex: number) => void) | null = null;
+    /** Called with the round index when the player pinches that round's saboteur. */
+    onSaboteurPinched: ((roundIndex: number) => void) | null = null;
 
     /** Creates the whole board, hidden. Safe to call more than once. */
     build(): void {
@@ -144,6 +152,11 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         group.enabled = true;
         this.roundIndex = roundIndex;
         this.setOccludersVisible(true);
+        this.evidenceTicks[roundIndex].enabled = false;
+        const saboteurTick = this.saboteurTicks[roundIndex];
+        if (saboteurTick) {
+            saboteurTick.enabled = false;
+        }
         this.placeAmbush(ROUND_SETS[roundIndex].ambushSpots);
         this.setCollapse(0);
     }
@@ -158,7 +171,28 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         return set && set.collapse ? set.collapse : null;
     }
 
+    /** The small tick above the round's evidence clue, shown once it is marked. */
+    showEvidenceTick(roundIndex: number): void {
+        if (this.evidenceTicks[roundIndex]) {
+            this.evidenceTicks[roundIndex].enabled = true;
+        }
+    }
+
+    /** The small tick above the round's saboteur, shown once he is found. */
+    showSaboteurTick(roundIndex: number): void {
+        const tick = this.saboteurTicks[roundIndex];
+        if (tick) {
+            tick.enabled = true;
+        }
+    }
+
     setCollapse(progress: number): void {
+        // The saboteur slips away once the span above him starts to fall.
+        const saboteur = this.saboteurObjects[this.roundIndex];
+        if (saboteur) {
+            saboteur.enabled = progress < 0.05;
+            this.saboteurTargets[this.roundIndex]!.enabled = saboteur.enabled;
+        }
         for (let i = 0; i < this.hinges.length; i++) {
             const hinge = this.hinges[i];
             if (hinge.round !== this.roundIndex) {
@@ -243,28 +277,52 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
                 const object = this.createRoundPiece(i, part, group, materials);
                 this.clueObjects.push({ id: part.id, object: object });
                 if (part.id === set.evidenceId) {
-                    this.createEvidenceTarget(i, part.bounds, group);
+                    this.createPinchTarget("evidenceR" + (i + 1), part, group, () => this.onEvidencePinched && this.onEvidencePinched(i));
                 }
+            }
+            this.evidenceTicks.push(this.createTick("evidenceTickR" + (i + 1), set.tick, group, materials));
+            if (set.bonus) {
+                this.saboteurObjects.push(this.createRoundPiece(i, set.bonus, group, materials));
+                this.saboteurTargets.push(
+                    this.createPinchTarget("saboteurR" + (i + 1), set.bonus, group, () => this.onSaboteurPinched && this.onSaboteurPinched(i))
+                );
+                this.saboteurTicks.push(this.createTick("saboteurTickR" + (i + 1), set.bonusTick || set.tick, group, materials));
+            } else {
+                this.saboteurObjects.push(null);
+                this.saboteurTargets.push(null);
+                this.saboteurTicks.push(null);
             }
         }
     }
 
-    /** A pinchable box around the evidence clue; it exists only while the round's set is shown. */
-    private createEvidenceTarget(round: number, bounds: BoxSolid, group: SceneObject): void {
-        const target = this.createChild("evidenceR" + (round + 1), group);
+    /** Extra room around a clue's own box, so a pinch aimed near it still lands. */
+    private static readonly PINCH_MARGIN_CM = 1.5;
+
+    /** A pinchable box around a clue; it exists only while the round's set is shown, and never glows. */
+    private createPinchTarget(name: string, part: CluePart, group: SceneObject, onPinch: () => void): SceneObject {
+        const margin = WarTableSceneBuilder.PINCH_MARGIN_CM * 2;
+        const bounds = part.pinch || part.bounds;
+        const extra = part.pinch ? 0 : margin;
+        const target = this.createChild(name, group);
         target.getTransform().setLocalPosition(this.toVec3(bounds.center));
         const collider = target.createComponent("Physics.ColliderComponent");
         const shape = Shape.createBoxShape();
-        shape.size = new vec3(bounds.size.x + 1, bounds.size.y + 1, bounds.size.z + 1);
+        shape.size = new vec3(bounds.size.x + extra, bounds.size.y + extra, bounds.size.z + extra);
         collider.shape = shape;
         collider.fitVisual = false;
         const interactable = target.createComponent(Interactable.getTypeName()) as Interactable;
         interactable.targetingMode = TargetingMode.Direct | TargetingMode.Indirect;
-        interactable.onTriggerEnd.add(() => {
-            if (this.onEvidencePinched) {
-                this.onEvidencePinched(round);
-            }
-        });
+        interactable.onTriggerEnd.add(onPinch);
+        return target;
+    }
+
+    /** The check mark that appears above a clue once it is marked; starts hidden. */
+    private createTick(name: string, at: Vec3Like, group: SceneObject, materials: Map<string, Material>): SceneObject {
+        const tick = this.createChild(name, group);
+        tick.getTransform().setLocalPosition(this.toVec3(at));
+        this.addSolids(tick, TICK, NEUTRAL_OWNER, materials);
+        tick.enabled = false;
+        return tick;
     }
 
     /** A piece that swings hangs from a hinge at its pivot, so it can be posed later. */

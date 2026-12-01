@@ -18,7 +18,7 @@
  *   button (y' < 13 in the middle);
  * - nothing sits at z > 9 with |x| > 13 (near corners are out of view).
  */
-import { box, ColoredSolid, ColorKey, Piece, point, prism, PrismSolid, RoundSet, Swing, taper } from "./WarTableLayout";
+import { box, CluePart, ColoredSolid, ColorKey, Piece, point, prism, PrismSolid, RoundSet, Swing, taper } from "./WarTableLayout";
 
 /** Colour-tagged prism along z from an [x, y] profile. */
 function slab(color: ColorKey, z0: number, z1: number, profile: number[][]): ColoredSolid {
@@ -104,6 +104,7 @@ const ROUND_1: RoundSet = {
         },
     ],
     evidenceId: "r1_campSoldier",
+    tick: point(1.3, 7.0, -12),
     ambushSpots: [point(-7.6, 0, 14.8), point(7.6, 0, 14.8), point(10.8, 0, 14.8)],
 };
 
@@ -162,10 +163,13 @@ const BRIDGE_PIECES: Piece[] = [
     support("r2_supportRight", 5.7, 6.9, 75),
 ];
 
-/** One tier of the pine: an eight-sided cone slice standing at x = 0, z = 12.5. */
+/** The pine stands a hair right of the middle, which hides the saboteur from the whole start zone. */
+const PINE_X = 0.32;
+
+/** One tier of the pine: an eight-sided cone slice standing at x = PINE_X, z = 12.5. */
 function pineTier(color: ColorKey, y0: number, y1: number, r0: number, r1: number): ColoredSolid {
     return {
-        solid: prism("y", y0, y1, octagon(0, 12.5, r0, r0 * 0.6), octagon(0, 12.5, r1, r1 * 0.6)),
+        solid: prism("y", y0, y1, octagon(PINE_X, 12.5, r0, r0 * 0.6), octagon(PINE_X, 12.5, r1, r1 * 0.6)),
         color: color,
     };
 }
@@ -177,6 +181,22 @@ const PINE: ColoredSolid[] = [
     pineTier("grass", 8.6, 11.6, 4.9, 4.4),
     pineTier("grassTop", 11.6, 14.0, 4.2, 0.2),
 ];
+
+/** Where the red saboteur kneels: under the right span, just behind and beside the snapped support. */
+const SABOTEUR_X = 3.1;
+const SABOTEUR_Z = -11.9;
+
+/** A red saboteur kneeling in the water under the bridge, an axe held on his left. */
+const SABOTEUR: CluePart = {
+    id: "r2_saboteur",
+    bounds: box(SABOTEUR_X - 0.3, 1.7, SABOTEUR_Z, 3.4, 3.4, 1.8),
+    pinch: box(SABOTEUR_X + 0.2, 1.7, SABOTEUR_Z + 0.3, 2.4, 3.4, 2.6),
+    solids: figure("enemy", SABOTEUR_X, 0, SABOTEUR_Z, 0.3).concat([
+        // Axe: pale handle beside him and a broad head pointing away from the gap's edge.
+        block("plank", SABOTEUR_X - 1.35, SABOTEUR_X - 1.05, 0.1, 2.5, SABOTEUR_Z - 0.15, SABOTEUR_Z + 0.15),
+        slab("stone", SABOTEUR_Z - 0.2, SABOTEUR_Z + 0.2, [[SABOTEUR_X - 1.35, 2.7], [SABOTEUR_X - 2.15, 2.9], [SABOTEUR_X - 2.15, 1.9], [SABOTEUR_X - 1.35, 2.1]]),
+    ]),
+};
 
 const ROUND_2: RoundSet = {
     terrain: [
@@ -211,6 +231,8 @@ const ROUND_2: RoundSet = {
             // Snapped support: a stump in the water and the post lying beside it.
             id: "r2_brokenSupport",
             bounds: box(0.9, 1.0, -10, 3.4, 2.0, 3.2),
+            // Kept clear of the saboteur's box beside it.
+            pinch: box(0.4, 1.5, -10, 3.0, 3.4, 4.2),
             solids: [
                 block("wood", 0.9, 2.1, 0, 1.2, -11.6, -10.4),
                 slab("freshWood", -11.6, -10.4, [[0.9, 1.2], [1.5, 1.2], [1.05, 2.0]]),
@@ -221,6 +243,9 @@ const ROUND_2: RoundSet = {
         },
     ],
     evidenceId: "r2_brokenSupport",
+    tick: point(0.9, 4.6, -10),
+    bonus: SABOTEUR,
+    bonusTick: point(3.0, 5.7, -11.4),
     ambushSpots: [],
     // Clear of the pine as far as the spans allow, so the fall is seen from the start.
     collapse: { riderX: [8.4, 6.2], deckY: 3.6, z: -11, endX: 13.8, left: LEFT_SPAN, right: RIGHT_SPAN },
@@ -300,6 +325,7 @@ const ROUND_3: RoundSet = {
         hider("r3_enemy3", 3.5),
     ],
     evidenceId: "r3_scout",
+    tick: point(-2.65, HILL_TOP + 7.4, HIDING_Z + 1),
     // Beside and in front of the rock, on the front of the hill.
     ambushSpots: [point(-8.4, HILL_TOP, 13), point(8.4, HILL_TOP, 13), point(0, HILL_TOP, 12.8)],
 };

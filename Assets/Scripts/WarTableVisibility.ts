@@ -229,3 +229,26 @@ function crossesInterior(eye: Vec3Like, dx: number, dy: number, dz: number, plan
     }
     return planes.length > 0;
 }
+
+/**
+ * Unblocked fraction of the round's bonus clue (the saboteur) from an eye; 0 when the
+ * round has none. Hidden by the scenery, the figures and the ordinary clue parts.
+ */
+export function computeBonusVisibility(eye: Vec3Like, roundSet: RoundSet, figures: Solid[]): number {
+    if (!roundSet.bonus) {
+        return 0;
+    }
+    const blockers: Solid[] = figures.slice();
+    const pieces = roundSet.occluders.concat(roundSet.terrain);
+    for (let i = 0; i < pieces.length; i++) {
+        for (let j = 0; j < pieces[i].solids.length; j++) {
+            blockers.push(pieces[i].solids[j].solid);
+        }
+    }
+    for (let i = 0; i < roundSet.clueParts.length; i++) {
+        for (let j = 0; j < roundSet.clueParts[i].solids.length; j++) {
+            blockers.push(roundSet.clueParts[i].solids[j].solid);
+        }
+    }
+    return visibleFraction(eye, roundSet.bonus, blockers);
+}

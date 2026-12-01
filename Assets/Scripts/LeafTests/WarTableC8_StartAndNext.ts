@@ -7,7 +7,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {Phase} from "../WarTableContracts"
-import {General, PROMPT_LINE, ROUNDS} from "./WarTableBrief"
+import {General, PROMPT_LINE, reactionsAfter, ROUNDS} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {bannerName, ViewPose, WarTableDriver} from "./WarTableDriver"
 import {textsUnder} from "./WarTableLens"
@@ -55,6 +55,18 @@ export class WarTableC8_StartAndNext extends Scenario {
 
       const orders: General[] = ["meera", "meera", "rao"]
       for (let round = 1; round <= 3; round++) {
+        if (round > 1) {
+          // Before the claims, each general reacts once to last round's order: followed first, then passed over.
+          driver.previousOrder = orders[round - 2]
+          await waits("reaction1", round)
+          checks.equal(lens.liveText("claimPanel"), reactionsAfter(orders[round - 2])[0], `round ${round}: the general followed last reacts`)
+          await driver.choose("claimNextButton", "right")
+          await waits("reaction2", round)
+          checks.equal(lens.liveText("claimPanel"), reactionsAfter(orders[round - 2])[1], `round ${round}: the other general reacts`)
+          await driver.choose("claimNextButton", "left")
+        } else {
+          checks.that(!lens.isShown("evidenceToast"), "no hint before the banners")
+        }
         await waits("claim1", round)
         await driver.choose("claimNextButton", "right")
         await waits("claim2", round)
