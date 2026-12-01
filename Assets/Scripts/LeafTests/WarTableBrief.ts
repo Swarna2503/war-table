@@ -21,8 +21,11 @@ export interface BriefRound {
   enemies: boolean
 }
 
-export const OPENING_LINES = ["One general is a traitor.", "Red soldiers are enemies."]
-export const PROMPT_LINE = "Look closer, then pinch"
+export const START_LINES = ["One general is a traitor.", "Move left or right to find clues.", "Then choose who to trust."]
+export const START_NOTE = "Red soldiers are enemies."
+export const BEGIN_LABEL = "Begin"
+export const NEXT_LABEL = "Next"
+export const PROMPT_LINE = "Check both sides. Then pick an order."
 export const QUESTION_LINE = "Who is the traitor?"
 export const EXPLANATION_LINE = "Rao's man helped the enemy."
 export const PLAY_AGAIN_LABEL = "Play again"
@@ -30,14 +33,10 @@ export const START_SOLDIERS = 12
 export const LOSS_PER_BAD_ORDER = 3
 export const TRAITOR: General = "rao"
 
+/** The only timed steps; everything else waits for a pinch. */
 export const SECONDS = {
-  /** Each of the two opening lines. */
-  openingLine: 3,
   roundLabel: 1,
-  claim: 4,
-  prompt: 3,
-  movement: 3,
-  result: 4
+  movement: 3
 }
 /** Allowed timing error for a phase observed frame by frame. */
 export const SECONDS_TOLERANCE = 0.4

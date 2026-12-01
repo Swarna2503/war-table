@@ -11,6 +11,10 @@ import {ROUNDS} from "./WarTableBrief"
 
 export const UI_NAMES = [
   "narrationPanel",
+  "startPanel",
+  "beginButton",
+  "claimNextButton",
+  "resultNextButton",
   "roundLabel",
   "claimPanel",
   "soldierCounter",

@@ -17,23 +17,7 @@ import {
   UNNOTICEABLE_FRACTION
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
-import {aabbCorners, WarTableDriver} from "./WarTableDriver"
-
-/** True when the segment from eye to point passes through the quad. */
-function crossesQuad(eye: vec3, point: vec3, quad: vec3[]): boolean {
-  const u = quad[1].sub(quad[0])
-  const v = quad[3].sub(quad[0])
-  const normal = u.cross(v)
-  const direction = point.sub(eye)
-  const along = normal.dot(direction)
-  if (Math.abs(along) < 0.0001) return false
-  const t = normal.dot(quad[0].sub(eye)) / along
-  if (t <= 0 || t >= 1) return false
-  const hit = eye.add(direction.uniformScale(t)).sub(quad[0])
-  const a = hit.dot(u) / u.dot(u)
-  const b = hit.dot(v) / v.dot(v)
-  return a >= 0 && a <= 1 && b >= 0 && b <= 1
-}
+import {aabbCorners, crossesQuad, WarTableDriver} from "./WarTableDriver"
 
 @component
 export class WarTableC2_ClueHiddenAndRevealed extends Scenario {
@@ -43,6 +27,22 @@ export class WarTableC2_ClueHiddenAndRevealed extends Scenario {
       const driver = new WarTableDriver(this, checks)
       await driver.begin()
       const lens = driver.lens
+      // Claims and their Next button never come between an eye and a clue either.
+      driver.onSettledPhase = (snapshot) => {
+        if (snapshot.phase !== "claim1" && snapshot.phase !== "claim2") return
+        for (const id of ROUNDS[snapshot.round - 1].clueParts) {
+          const visual = lens.object(id)!.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+          for (const eyeLocal of [START_EYE, REVEAL_RIGHT_EYE, REVEAL_LEFT_EYE]) {
+            const eye = lens.main.localToWorld(eyeLocal)
+            for (const element of lens.snapshot().elements.filter((e) => e.visible)) {
+              checks.that(
+                !aabbCorners(visual).some((p) => crossesQuad(eye, p, element.worldCorners)),
+                `${element.id} does not cover ${id} during ${snapshot.phase} from eye x=${eyeLocal.x}`
+              )
+            }
+          }
+        }
+      }
 
       await driver.playRounds(["meera", "rao", "meera"], ["right", "right", "right"], async (round) => {
         const parts = ROUNDS[round - 1].clueParts
@@ -98,7 +98,7 @@ export class WarTableC2_ClueHiddenAndRevealed extends Scenario {
 
         // No banner or counter lies between an eye and a clue piece (live scene).
         const uiShown = lens.snapshot().elements.filter((e) => e.visible)
-        checks.that(uiShown.length === 3, `round ${round} investigation reports 3 visible UI elements`)
+        checks.that(uiShown.length === 4, `round ${round} investigation reports 4 visible UI elements`)
         for (const id of parts) {
           const object = lens.object(id)
           if (!checks.that(object !== null && object.isEnabledInHierarchy, `${id} is on the board in round ${round}`)) {

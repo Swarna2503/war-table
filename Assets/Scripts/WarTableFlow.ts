@@ -1,6 +1,7 @@
 /**
  * WarTableFlow
  * Owns: the game state machine - sole owner of phase, round and soldier count, and the phase timer.
+ *   The start screen, claims and results wait for a pinch; only the round label and movement are timed.
  * Inputs: none (plain class; ports and settings come through the constructor).
  * Must not: access the scene, build UI or geometry, or schedule engine events.
  */
@@ -14,13 +15,14 @@ import {
     NarrationView,
     OrdersView,
     Phase,
+    PromptView,
 } from "./WarTableContracts";
 import {
     ACCUSATION_QUESTION,
     END_EXPLANATION,
     END_LOSE_TITLE,
     END_WIN_TITLE,
-    OPENING_LINES,
+    ORDER_PROMPT,
     roundLabel,
     RoundRules,
     ROUNDS,
@@ -46,6 +48,7 @@ export class WarTableFlow {
         private readonly endScreen: EndView,
         private readonly board: BoardPort,
         private readonly army: ArmyPort,
+        private readonly prompts: PromptView,
         private readonly settings: FlowSettings
     ) {
         this.soldiers = settings.startingSoldiers;
@@ -59,7 +62,38 @@ export class WarTableFlow {
         this.newGame();
     }
 
-    /** Restarts at the opening. Accepted only on the end screen; returns whether it was. */
+    /** Leaves the start screen for round 1; returns whether it was accepted. */
+    begin(): boolean {
+        if (this.phase !== "opening") {
+            return false;
+        }
+        this.beginRound(0);
+        return true;
+    }
+
+    /** Moves on from the claim being shown; returns whether it was accepted. */
+    nextClaim(): boolean {
+        if (this.phase === "claim1") {
+            this.enterClaim(1);
+            return true;
+        }
+        if (this.phase === "claim2") {
+            this.enterInvestigation();
+            return true;
+        }
+        return false;
+    }
+
+    /** Moves on from the result being shown; returns whether it was accepted. */
+    nextResult(): boolean {
+        if (this.phase !== "result") {
+            return false;
+        }
+        this.afterResult();
+        return true;
+    }
+
+    /** Restarts at the start screen. Accepted only on the end screen; returns whether it was. */
     playAgain(): boolean {
         if (this.phase !== "end") {
             return false;
@@ -112,6 +146,7 @@ export class WarTableFlow {
 
         // Leave "investigation" before any view call so a second pinch is rejected.
         this.enterPhase("movement");
+        this.narration.hideMessage();
         this.lastChoice = general;
         print(`${LOG_PREFIX} order accepted: ${general} (${good ? "good" : "bad"}, losses ${losses})`);
 
@@ -149,7 +184,7 @@ export class WarTableFlow {
         return this.won;
     }
 
-    /** Clears every trace of the previous game, then shows the opening. */
+    /** Clears every trace of the previous game, then shows the start screen. */
     private newGame(): void {
         this.clearTimer();
         this.roundIndex = -1;
@@ -164,24 +199,14 @@ export class WarTableFlow {
         this.enterOpening();
     }
 
+    /** Untimed: waits for begin. */
     private enterOpening(): void {
         this.enterPhase("opening");
         this.narration.setSoldierCount(this.soldiers);
         this.narration.setCounterVisible(false);
+        this.narration.hideMessage();
         this.board.hideRoundSet();
-        this.showOpeningLine(0);
-    }
-
-    /** Each opening line gets the full opening time; round 1 follows the last. */
-    private showOpeningLine(index: number): void {
-        this.narration.showNarration(OPENING_LINES[index]);
-        this.startTimer(this.settings.timings.opening, () => {
-            if (index + 1 < OPENING_LINES.length) {
-                this.showOpeningLine(index + 1);
-            } else {
-                this.beginRound(0);
-            }
-        });
+        this.prompts.showStart();
     }
 
     private beginRound(index: number): void {
@@ -195,36 +220,19 @@ export class WarTableFlow {
         this.startTimer(this.settings.timings.roundLabel, () => this.enterClaim(0));
     }
 
-    /** claimIndex 0 is "claim1", 1 is "claim2". */
+    /** claimIndex 0 is "claim1", 1 is "claim2". Untimed: waits for nextClaim. */
     private enterClaim(claimIndex: 0 | 1): void {
         const claim = this.currentRound().claims[claimIndex];
         this.enterPhase(claimIndex === 0 ? "claim1" : "claim2");
         this.narration.showClaim(claim.general, claim.sentence);
-        this.startTimer(this.settings.timings.claim, () => {
-            if (claimIndex === 0) {
-                this.enterClaim(1);
-            } else {
-                this.afterClaims();
-            }
-        });
-    }
-
-    private afterClaims(): void {
-        const prompt = this.currentRound().promptAfterClaims;
-        if (prompt === null) {
-            this.enterInvestigation();
-            return;
-        }
-        this.enterPhase("prompt");
-        this.narration.showNarration(prompt);
-        this.startTimer(this.settings.timings.round1Prompt, () => this.enterInvestigation());
+        this.prompts.showClaimNext();
     }
 
     /** Untimed: waits for chooseOrder. */
     private enterInvestigation(): void {
         const rules = this.currentRound();
         this.enterPhase("investigation");
-        this.narration.hideMessage();
+        this.narration.showNarration(ORDER_PROMPT);
         this.narration.setSoldierCount(this.soldiers);
         this.narration.setCounterVisible(true);
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
@@ -239,7 +247,7 @@ export class WarTableFlow {
         this.narration.setSoldierCount(this.soldiers);
         this.narration.setCounterVisible(true);
         this.narration.showNarration(good ? rules.resultGood : rules.resultBad);
-        this.startTimer(this.settings.timings.result, () => this.afterResult());
+        this.prompts.showResultNext();
     }
 
     private afterResult(): void {
@@ -264,9 +272,10 @@ export class WarTableFlow {
         return ROUNDS[this.roundIndex];
     }
 
-    /** The only place phase changes. Drops any pending timer so no callback goes stale. */
+    /** The only place phase changes. Drops any pending timer and pinch prompt. */
     private enterPhase(to: Phase): void {
         this.clearTimer();
+        this.prompts.hideAll();
         const from = this.phase;
         this.phase = to;
         print(`${LOG_PREFIX} phase ${from} -> ${to} (round ${this.getRoundNumber()}, soldiers ${this.soldiers})`);

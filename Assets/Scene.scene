@@ -2658,10 +2658,7 @@
   ScriptInputsDefault:
     startingSoldiers: true
     lossPerBadOrder: true
-    openingSeconds: true
     roundLabelSeconds: true
-    claimSeconds: true
-    round1PromptSeconds: true
     movementSeconds: true
   ScriptTypesDefault:
     {}
@@ -2683,12 +2680,8 @@
       playAgainRoot: !<reference.SceneObject> aad53719-241d-4027-9e6f-cda339bc8c5d
       startingSoldiers: !<float> 12.000000
       lossPerBadOrder: !<float> 3.000000
-      openingSeconds: !<float> 3.000000
       roundLabelSeconds: !<float> 1.000000
-      claimSeconds: !<float> 4.000000
-      round1PromptSeconds: !<float> 3.000000
       movementSeconds: !<float> 3.000000
-      resultSeconds: !<float> 4.000000
   ScriptTypes:
     "":
       {}

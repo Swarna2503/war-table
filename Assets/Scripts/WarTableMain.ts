@@ -1,10 +1,10 @@
 /**
  * WarTableMain (on WarTableRoot)
  * Owns: wiring between the scene builder, army, flow, placement, view following
- *   and the three UI modules; which surfaces sit in front of the user's view in
+ *   and the four UI modules; which surfaces sit in front of the user's view in
  *   each phase; the per-frame ticks; the read-only query surface used by tests.
  * Inputs: the UI modules, the scene builder, the camera, the nine UI surface
- *   roots, soldier counts and the six timings.
+ *   roots, soldier counts and the two timings.
  * Must not: decide game rules, build geometry or create text and controls.
  */
 import { ClueVisibility, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts";
@@ -30,6 +30,7 @@ import { ViewMember, WarTableViewFollow } from "./WarTableViewFollow";
 import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
+import { WarTablePromptUI } from "./WarTablePromptUI";
 
 /** Names of the authored viewpoints in WarTableLayout.EYES. */
 export type EyeName = "start" | "revealRight" | "revealLeft";
@@ -101,34 +102,19 @@ export class WarTableMain extends BaseScriptComponent {
     lossPerBadOrder: number = 3;
 
     @input
-    @hint("Seconds each opening line shows")
-    openingSeconds: number = 3;
-
-    @input
     @hint("Seconds the round label shows")
     roundLabelSeconds: number = 1;
 
     @input
-    @hint("Seconds each claim shows")
-    claimSeconds: number = 4;
-
-    @input
-    @hint("Seconds the round 1 prompt shows")
-    round1PromptSeconds: number = 3;
-
-    @input
     @hint("Seconds the soldiers move after an order")
     movementSeconds: number = 3;
-
-    @input
-    @hint("Seconds the result line shows")
-    resultSeconds: number = 4;
 
     private army: WarTableArmyController;
     private flow: WarTableFlow;
     private placement: WarTablePlacement;
     private viewFollow: WarTableViewFollow;
     private viewPhase: Phase = "placing";
+    private promptUI: WarTablePromptUI;
     private started: boolean = false;
 
     onAwake(): void {
@@ -164,7 +150,11 @@ export class WarTableMain extends BaseScriptComponent {
             visibleSoldierCount: this.army.getVisibleCount(),
             elements: this.narrationUI
                 .getElementViews()
-                .concat(this.ordersUI.getElementViews(), this.endUI.getElementViews()),
+                .concat(
+                    this.ordersUI.getElementViews(),
+                    this.endUI.getElementViews(),
+                    this.promptUI.getElementViews()
+                ),
             visibleClueParts: this.sceneBuilder.getEnabledCluePartIds(),
             lastChoice: this.flow.getLastChoice(),
             won: this.flow.getWon(),
@@ -245,19 +235,21 @@ export class WarTableMain extends BaseScriptComponent {
         this.narrationUI.hideAll();
         this.ordersUI.hideAll();
         this.endUI.hideAll();
+        this.promptUI = new WarTablePromptUI(this.getSceneObject());
 
-        this.flow = new WarTableFlow(this.narrationUI, this.ordersUI, this.endUI, this.sceneBuilder, this.army, {
-            timings: {
-                opening: this.openingSeconds,
-                roundLabel: this.roundLabelSeconds,
-                claim: this.claimSeconds,
-                round1Prompt: this.round1PromptSeconds,
-                movement: this.movementSeconds,
-                result: this.resultSeconds,
-            },
-            startingSoldiers: soldiers,
-            lossPerBadOrder: this.lossPerBadOrder,
-        });
+        this.flow = new WarTableFlow(
+            this.narrationUI,
+            this.ordersUI,
+            this.endUI,
+            this.sceneBuilder,
+            this.army,
+            this.promptUI,
+            {
+                timings: { roundLabel: this.roundLabelSeconds, movement: this.movementSeconds },
+                startingSoldiers: soldiers,
+                lossPerBadOrder: this.lossPerBadOrder,
+            }
+        );
         this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.tableSurfaces());
         this.viewFollow = new WarTableViewFollow(this.mainCamera, () =>
             BOARD_SKYLINE.map((p) => this.localToWorld(new vec3(p.x, p.y, p.z)))
@@ -271,6 +263,15 @@ export class WarTableMain extends BaseScriptComponent {
         });
         this.endUI.onPlayAgain.add(() => {
             this.flow.playAgain();
+        });
+        this.promptUI.onBegin.add(() => {
+            this.flow.begin();
+        });
+        this.promptUI.onClaimNext.add(() => {
+            this.flow.nextClaim();
+        });
+        this.promptUI.onResultNext.add(() => {
+            this.flow.nextResult();
         });
 
         this.started = true;
@@ -300,7 +301,7 @@ export class WarTableMain extends BaseScriptComponent {
         }
     }
 
-    /** Results, the accusation and the end screen appear in front of the current view. */
+    /** The start screen, results, the accusation and the end screen appear in front of the current view. */
     private updateViewSurfaces(dt: number): void {
         const phase = this.flow.getPhase();
         if (phase !== this.viewPhase) {
@@ -313,17 +314,31 @@ export class WarTableMain extends BaseScriptComponent {
     }
 
     private viewExtent(phase: Phase) {
-        if (phase === "accusation") {
-            return VIEW_EXTENTS.accusation;
+        switch (phase) {
+            case "opening":
+                return VIEW_EXTENTS.start;
+            case "accusation":
+                return VIEW_EXTENTS.accusation;
+            case "end":
+                return VIEW_EXTENTS.end;
+            default:
+                return VIEW_EXTENTS.result;
         }
-        return phase === "end" ? VIEW_EXTENTS.end : VIEW_EXTENTS.result;
     }
 
     /** Empty for every phase whose surfaces stay over the table. */
     private viewMembers(phase: Phase): ViewMember[] {
         switch (phase) {
+            case "opening":
+                return [
+                    { object: this.promptUI.startRoot, offset: VIEW_SLOTS.start },
+                    { object: this.promptUI.beginRoot, offset: VIEW_SLOTS.begin },
+                ];
             case "result":
-                return [{ object: this.narrationRoot, offset: VIEW_SLOTS.result }];
+                return [
+                    { object: this.narrationRoot, offset: VIEW_SLOTS.result },
+                    { object: this.promptUI.resultNextRoot, offset: VIEW_SLOTS.resultNext },
+                ];
             case "accusation":
                 return [
                     { object: this.narrationRoot, offset: VIEW_SLOTS.question },
@@ -340,12 +355,11 @@ export class WarTableMain extends BaseScriptComponent {
         }
     }
 
-    // ------------------------------------------------------------- Helpers ----
-
     private tableSurfaces(): PlacedSurface[] {
         return [
             { object: this.narrationRoot, local: UI_SLOTS.narration },
             { object: this.claimRoot, local: UI_SLOTS.claim },
+            { object: this.promptUI.claimNextRoot, local: UI_SLOTS.claimNext },
             { object: this.counterRoot, local: UI_SLOTS.counter },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },

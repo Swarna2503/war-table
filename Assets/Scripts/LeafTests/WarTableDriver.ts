@@ -11,17 +11,18 @@ import {Phase, Snapshot} from "../WarTableContracts"
 import {
   General,
   LOOK_AT,
+  BEGIN_LABEL,
   LOSS_PER_BAD_ORDER,
-  OPENING_LINES,
+  NEXT_LABEL,
   PROMPT_LINE,
   QUESTION_LINE,
   ROUNDS,
-  SECONDS,
-  SECONDS_TOLERANCE,
+  START_LINES,
+  START_NOTE,
   START_SOLDIERS
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
-import {ALLY_NAMES, UI_NAMES, WarTableLens} from "./WarTableLens"
+import {ALLY_NAMES, UI_NAMES, visualsUnder, WarTableLens} from "./WarTableLens"
 
 export interface ViewPose {
   position: vec3
@@ -44,19 +45,18 @@ export const accuseName = (g: General) => (g === "rao" ? "accuseRaoButton" : "ac
 function expectedElements(snapshot: Snapshot): string[] {
   switch (snapshot.phase) {
     case "opening":
-    case "prompt":
-      return ["narrationPanel"]
+      return ["beginButton", "startPanel"]
     case "roundLabel":
       return ["roundLabel"]
     case "claim1":
     case "claim2":
-      return ["claimPanel"]
+      return ["claimNextButton", "claimPanel"]
     case "investigation":
-      return ["meeraBanner", "raoBanner", "soldierCounter"]
+      return ["meeraBanner", "narrationPanel", "raoBanner", "soldierCounter"]
     case "movement":
       return [bannerName(snapshot.lastChoice as General), "soldierCounter"].sort()
     case "result":
-      return ["narrationPanel", "soldierCounter"]
+      return ["narrationPanel", "resultNextButton", "soldierCounter"]
     case "accusation":
       return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel"]
     case "end":
@@ -71,8 +71,6 @@ export class WarTableDriver {
   readonly timeline: PhaseRecord[] = []
   /** Camera pose the user currently holds: the starting view until moveView changes it. */
   startView!: ViewPose
-  /** The opening lines seen in the current opening, with the time each appeared. */
-  openingLog: {text: string; time: number}[] = []
   /** Called on the first full frame of each phase, before the user's view can change again. */
   onArrive: ((snapshot: Snapshot) => void) | null = null
   /** Called once per phase, a few frames after it began. */
@@ -122,17 +120,11 @@ export class WarTableDriver {
       if (last) last.end = now
       this.timeline.push({phase: snapshot.phase, round: snapshot.round, start: now, end: -1})
       this.framesInPhase = 0
-      if (snapshot.phase === "opening") this.openingLog = []
       print(`[WT-PHASE] ${snapshot.phase} round=${snapshot.round} soldiers=${snapshot.soldierCount}`)
       return
     }
     this.framesInPhase++
     if (this.framesInPhase === 1 && this.onArrive) this.onArrive(snapshot)
-    if (snapshot.phase === "opening") {
-      const text = this.lens.liveText("narrationPanel")
-      const latest = this.openingLog[this.openingLog.length - 1]
-      if (text && (!latest || latest.text !== text)) this.openingLog.push({text, time: now})
-    }
     if (this.framesInPhase < 3) return
     const where = `${snapshot.phase} (round ${snapshot.round})`
     this.checks.equal(this.shownElements(), expectedElements(snapshot), `UI on screen during ${where}`)
@@ -157,30 +149,28 @@ export class WarTableDriver {
       this.checks.equal(text(name), value, `text of ${name} during ${where}`)
     switch (snapshot.phase) {
       case "opening":
-        this.checks.that(
-          OPENING_LINES.indexOf(text("narrationPanel")) >= 0,
-          `opening shows one of its two lines, saw "${text("narrationPanel")}"`
-        )
+        expectText("startPanel", START_LINES.concat([START_NOTE]).join("|"))
+        expectText("beginButton", BEGIN_LABEL)
         break
       case "roundLabel":
         expectText("roundLabel", `Round ${snapshot.round} of 3`)
         break
       case "claim1":
         expectText("claimPanel", round.claims[0])
+        expectText("claimNextButton", NEXT_LABEL)
         break
       case "claim2":
         expectText("claimPanel", round.claims[1])
-        break
-      case "prompt":
-        this.checks.that(snapshot.round === 1, `prompt appears only in round 1, saw round ${snapshot.round}`)
-        expectText("narrationPanel", PROMPT_LINE)
+        expectText("claimNextButton", NEXT_LABEL)
         break
       case "investigation":
+        expectText("narrationPanel", PROMPT_LINE)
         expectText("raoBanner", round.banners.rao)
         expectText("meeraBanner", round.banners.meera)
         expectText("soldierCounter", `Soldiers: ${snapshot.soldierCount}`)
         break
       case "result":
+        expectText("resultNextButton", NEXT_LABEL)
         expectText("soldierCounter", `Soldiers: ${snapshot.soldierCount}`)
         break
       case "accusation":
@@ -258,22 +248,59 @@ export class WarTableDriver {
     await sleep(1500)
   }
 
-  /** Both opening lines, in order, each for its full time. Call once round 1 has begun. */
-  checkOpening(label: string, firstWasPartial: boolean = false): void {
-    this.checks.equal(
-      this.openingLog.map((l) => l.text),
-      OPENING_LINES,
-      `${label}: opening lines, one after the other`
-    )
-    const labelStart = this.timeline.filter((r) => r.phase === "roundLabel" && r.round === 1).pop()
-    if (this.openingLog.length !== 2 || !labelStart) return
-    const first = this.openingLog[1].time - this.openingLog[0].time
-    const second = labelStart.start - this.openingLog[1].time
-    this.checks.note(`${label}: opening lines lasted ${first.toFixed(2)} s and ${second.toFixed(2)} s`)
-    if (!firstWasPartial) {
-      this.checks.within(first, SECONDS.openingLine, SECONDS_TOLERANCE, `${label}: first opening line duration`)
+  /** Screen rectangle [minX, maxX, minY, maxY] of world points in the user's view. */
+  screenRect(points: vec3[]): number[] {
+    const p = points.map((point) => this.project(point))
+    const xs = p.map((q) => (q.depth > 0 ? q.x : 99))
+    const ys = p.map((q) => (q.depth > 0 ? q.y : 99))
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  }
+
+  /** The largest screen value of any corner of the named elements; at most 1 is fully visible. */
+  largestEdge(names: string[]): number {
+    let max = 0
+    for (const e of this.shownViews(names)) max = Math.max(max, ...this.screenRect(e.worldCorners).map((v) => Math.abs(v)))
+    return max
+  }
+
+  shownViews(names: string[]) {
+    return this.lens.snapshot().elements.filter((e) => names.indexOf(e.id) >= 0 && e.visible)
+  }
+
+  /** Board, soldiers, generals or counter pieces that one of the named elements draws over. */
+  covered(names: string[]): string[] {
+    const things: {name: string; area: number[]}[] = []
+    for (const visual of visualsUnder(this.lens.boardContent())) {
+      things.push({name: visual.getSceneObject().name, area: this.screenRect(aabbCorners(visual))})
     }
-    this.checks.within(second, SECONDS.openingLine, SECONDS_TOLERANCE, `${label}: second opening line duration`)
+    for (const e of this.shownViews(["soldierCounter"])) {
+      things.push({name: e.id, area: this.screenRect(e.worldCorners)})
+    }
+    const hits: string[] = []
+    for (const panel of this.shownViews(names)) {
+      const a = this.screenRect(panel.worldCorners)
+      for (const thing of things) {
+        const b = thing.area
+        if (a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3] && hits.indexOf(thing.name) < 0) {
+          hits.push(thing.name)
+        }
+      }
+    }
+    return hits
+  }
+
+  /** Clue pieces of the current round with a shown element between them and the user's eye. */
+  cluesBehindUI(): string[] {
+    const eye = this.startView.position
+    const hidden: string[] = []
+    for (const id of this.lens.shownClueParts()) {
+      const visual = this.lens.object(id)!.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      const points = aabbCorners(visual)
+      for (const element of this.lens.snapshot().elements.filter((e) => e.visible)) {
+        if (points.some((p) => crossesQuad(eye, p, element.worldCorners))) hidden.push(`${element.id} over ${id}`)
+      }
+    }
+    return hidden
   }
 
   /** Camera pose at a board-local eye, looking at a board-local point. */
@@ -311,16 +338,26 @@ export class WarTableDriver {
     return (this.ik as any)._headController.constructor
   }
 
-  /** Plays one game from the opening to the accusation with the given orders. */
+  /**
+   * Plays one game from the start screen to the accusation with the given orders,
+   * pinching Begin and every Next on the way.
+   */
   async playRounds(
     orders: General[],
     hands: Hand[],
     onInvestigation?: (round: number, soldiersBefore: number) => Promise<void>,
     onChosen?: (round: number) => Promise<void>,
-    onResult?: (round: number) => void
+    onResult?: (round: number) => void | Promise<void>,
+    onClaim?: (round: number, claim: number) => Promise<void>
   ): Promise<number> {
     let soldiers = START_SOLDIERS
+    if (this.lens.snapshot().phase === "opening") await this.choose("beginButton", hands[0])
     for (let round = 1; round <= 3; round++) {
+      for (const claim of [1, 2]) {
+        await this.waitPhase(claim === 1 ? "claim1" : "claim2", round, 8000)
+        if (onClaim) await onClaim(round, claim)
+        await this.choose("claimNextButton", hands[round - 1])
+      }
       await this.waitPhase("investigation", round)
       this.checks.equal(this.lens.snapshot().soldierCount, soldiers, `soldiers entering round ${round}`)
       this.checks.equal(this.lens.visibleFigures().length, soldiers, `soldier figures entering round ${round}`)
@@ -331,7 +368,7 @@ export class WarTableDriver {
       const good = choice === ROUNDS[round - 1].correct
       if (!good) soldiers -= LOSS_PER_BAD_ORDER
       const expected = soldiers
-      // Watch for the result while the caller's extra checks run, so neither can outlast the other.
+      // Watch for the result while the caller's extra checks run.
       const result = this.waitPhase("result", round, 8000).then(() => {
         this.checks.equal(this.lens.snapshot().soldierCount, expected, `soldiers after round ${round}`)
         this.checks.equal(this.lens.liveText("soldierCounter"), `Soldiers: ${expected}`, `counter after round ${round}`)
@@ -343,11 +380,12 @@ export class WarTableDriver {
         this.checks.equal(this.lens.visibleFigures().length, expected, `soldier figures after round ${round}`)
         const enemies = !good && ROUNDS[round - 1].enemies
         this.checks.equal(this.lens.ambushCount(), enemies ? 3 : 0, `enemies present in round ${round} result`)
-        if (onResult) onResult(round)
       })
       await Promise.all([result, onChosen ? onChosen(round) : Promise.resolve()])
+      if (onResult) await onResult(round)
+      await this.choose("resultNextButton", hands[round - 1])
     }
-    await this.waitPhase("accusation", 3, SECONDS.result * 1000 + 3000)
+    await this.waitPhase("accusation", 3, 5000)
     return soldiers
   }
 
@@ -366,6 +404,22 @@ export class WarTableDriver {
   allFigureNames(): string[] {
     return ALLY_NAMES.concat(["raoFigure", "meeraFigure"])
   }
+}
+
+/** True when the segment from eye to point passes through the quad. */
+export function crossesQuad(eye: vec3, point: vec3, quad: vec3[]): boolean {
+  const u = quad[1].sub(quad[0])
+  const v = quad[3].sub(quad[0])
+  const normal = u.cross(v)
+  const direction = point.sub(eye)
+  const along = normal.dot(direction)
+  if (Math.abs(along) < 0.0001) return false
+  const t = normal.dot(quad[0].sub(eye)) / along
+  if (t <= 0 || t >= 1) return false
+  const hit = eye.add(direction.uniformScale(t)).sub(quad[0])
+  const a = hit.dot(u) / u.dot(u)
+  const b = hit.dot(v) / v.dot(v)
+  return a >= 0 && a <= 1 && b >= 0 && b <= 1
 }
 
 export function aabbCorners(visual: RenderMeshVisual): vec3[] {

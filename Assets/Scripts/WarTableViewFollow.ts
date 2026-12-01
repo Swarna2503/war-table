@@ -5,7 +5,8 @@
  *   skyline so it covers neither board nor generals. A group stays still until
  *   the head has turned well away from it, then moves smoothly, and never moves
  *   while an interactor is aiming at it. Looking down at the board never pulls a
- *   group down over it.
+ *   group down over it; a group that had to appear low, because the user was
+ *   looking down, lifts clear of the board as soon as there is room for it.
  * Inputs: the camera and the board's skyline in world space.
  * Must not: show or hide content, or know about game phases.
  */
@@ -33,6 +34,8 @@ export class WarTableViewFollow {
     private centre: vec3 = vec3.zero();
     private rotation: quat = quat.quatIdentity();
     private following = false;
+    /** True while a group sits over the board because it had to appear low. */
+    private low = false;
     /** View pitch when the group was last placed or arrived (radians, up positive). */
     private settledPitch = 0;
 
@@ -62,6 +65,7 @@ export class WarTableViewFollow {
         const bearing = keepBearing !== null ? keepBearing : this.viewBearing();
         // At appearance the whole group is kept inside the view.
         this.centre = this.slot(bearing, true);
+        this.low = this.elevationOf(this.centre) < this.clearElevation(bearing) - VIEW_FOLLOW.arriveDeg * DEG;
         this.rotation = this.facing(this.centre);
         this.settledPitch = this.viewPitch();
         this.apply();
@@ -72,8 +76,9 @@ export class WarTableViewFollow {
             return;
         }
         if (!this.isAimedAt()) {
-            if (this.hasTurnedAway()) {
+            if (this.hasTurnedAway() || (this.low && this.canLift())) {
                 this.following = true;
+                this.low = false;
             }
             if (this.following) {
                 this.stepToView(dt);
@@ -105,6 +110,26 @@ export class WarTableViewFollow {
         return Math.asin(Math.max(-1, Math.min(1, to.y)));
     }
 
+    /** True when the group's place clear of the board is now wholly inside the view. */
+    private canLift(): boolean {
+        return this.clearElevation(this.viewBearing()) <= this.highestInView();
+    }
+
+    /** Lowest elevation of the group's centre that clears the board. */
+    private clearElevation(bearing: number): number {
+        return this.boardTop(bearing) + VIEW_FOLLOW.boardGapDeg * DEG + this.halfAngle();
+    }
+
+    /** Highest elevation of the group's centre that keeps all of it in the view. */
+    private highestInView(): number {
+        const top = Math.atan(VIEW_FOLLOW.topFraction * Math.tan(this.camera.fov / 2));
+        return this.viewPitch() + top - this.halfAngle();
+    }
+
+    private halfAngle(): number {
+        return Math.atan(this.extent.y / VIEW_FOLLOW.distanceCm);
+    }
+
     private stepToView(dt: number): void {
         const eye = this.cameraTransform.getWorldPosition();
         const target = this.slot(this.viewBearing(), false);
@@ -129,12 +154,9 @@ export class WarTableViewFollow {
      * edge of the view.
      */
     private slot(bearing: number, keepInView: boolean): vec3 {
-        const half = Math.atan(this.extent.y / VIEW_FOLLOW.distanceCm);
-        const pitch = this.viewPitch();
-        let elevation = Math.max(pitch, this.boardTop(bearing) + VIEW_FOLLOW.boardGapDeg * DEG + half);
+        let elevation = Math.max(this.viewPitch(), this.clearElevation(bearing));
         if (keepInView) {
-            const top = Math.atan(VIEW_FOLLOW.topFraction * Math.tan(this.camera.fov / 2));
-            elevation = Math.min(elevation, pitch + top - half);
+            elevation = Math.min(elevation, this.highestInView());
         }
         elevation = Math.max(-STEEPEST, Math.min(STEEPEST, elevation));
         const flat = Math.cos(elevation) * VIEW_FOLLOW.distanceCm;

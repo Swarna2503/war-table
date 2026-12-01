@@ -24,8 +24,6 @@ export interface RoundRules {
     falseClaim: GeneralId;
     /** General whose order loses no soldiers. */
     correct: GeneralId;
-    /** Extra line shown alone after the claims, or null. */
-    promptAfterClaims: string | null;
     resultGood: string;
     resultBad: string;
     /** Army z offset in cm for a good / bad order. */
@@ -36,8 +34,14 @@ export interface RoundRules {
 /** Rounds in a full game; used by the round label. */
 export const TOTAL_ROUNDS = 3;
 
-/** Shown one after the other before round 1. */
-export const OPENING_LINES = ["One general is a traitor.", "Red soldiers are enemies."];
+/** The start screen, which waits for Begin. */
+export const START_LINES = ["One general is a traitor.", "Move left or right to find clues.", "Then choose who to trust."];
+/** Smaller line under the start lines. */
+export const START_NOTE = "Red soldiers are enemies.";
+export const BEGIN_LABEL = "Begin";
+export const NEXT_LABEL = "Next";
+/** Shown in every round while both order banners are up. */
+export const ORDER_PROMPT = "Check both sides. Then pick an order.";
 
 export const ACCUSATION_QUESTION = "Who is the traitor?";
 /** The general whose accusation wins. */
@@ -59,7 +63,6 @@ export const ROUNDS: RoundRules[] = [
         orders: { rao: "March in", meera: "Wait here" },
         falseClaim: "rao",
         correct: "meera",
-        promptAfterClaims: "Look closer, then pinch",
         resultGood: "Safe! An enemy hid behind the tent.",
         resultBad: "Ambush! An enemy hid behind the tent.",
         moveGoodDz: 1,
@@ -73,7 +76,6 @@ export const ROUNDS: RoundRules[] = [
         orders: { rao: "Walk in river", meera: "Use bridge" },
         falseClaim: "meera",
         correct: "rao",
-        promptAfterClaims: null,
         resultGood: "Safe! The bridge was broken.",
         resultBad: "The broken bridge fell!",
         moveGoodDz: -5,
@@ -87,7 +89,6 @@ export const ROUNDS: RoundRules[] = [
         orders: { rao: "Go uphill", meera: "Use valley" },
         falseClaim: "rao",
         correct: "meera",
-        promptAfterClaims: null,
         resultGood: "Safe! Enemies waited on the hill.",
         resultBad: "Ambush! Enemies waited on the hill.",
         moveGoodDz: -5,

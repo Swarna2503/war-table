@@ -64,14 +64,15 @@ export class WarTableC3_PinchLocksAndAdvances extends Scenario {
         }
       )
       checks.that(secondPinchLanded > 0, "at least one second pinch actually landed on a locked banner")
-      // A second pinch must not restart, shorten or repeat anything: one movement and one
-      // result per round, each at its normal length, followed by the next round.
+      // A second pinch must not restart, shorten or repeat anything: one movement at its
+      // normal length and one result per round.
       for (let round = 1; round <= 3; round++) {
         for (const phase of ["movement", "result"] as ("movement" | "result")[]) {
           const records = driver.timeline.filter((r) => r.round === round && r.phase === phase)
           checks.equal(records.length, 1, `round ${round} has exactly one ${phase}`)
-          if (records.length === 1 && records[0].end > 0) {
-            checks.within(records[0].end - records[0].start, SECONDS[phase], SECONDS_TOLERANCE, `round ${round} ${phase} duration`)
+          if (phase === "movement" && records.length === 1 && records[0].end > 0) {
+            const lasted = records[0].end - records[0].start
+            checks.within(lasted, SECONDS.movement, SECONDS_TOLERANCE, `round ${round} movement duration`)
           }
         }
       }

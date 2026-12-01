@@ -44,31 +44,39 @@ export class WarTableC7_BridgeCollapse extends Scenario {
         const rodeDown: {[name: string]: boolean} = {}
         let lowest = [99, 99]
         let enemiesSeen = 0
+        // Watching starts before the pinch: the simulated pinch can return after
+        // the movement has already finished.
+        let watched: Promise<void> = Promise.resolve()
+        const watchMovement = async () => {
+          while (lens.snapshot().phase === "investigation") await nextFrame()
+          while (lens.snapshot().phase === "movement") {
+            const ends = deckEnds()
+            lowest = lowest.map((y, i) => Math.min(y, ends[i]))
+            enemiesSeen = Math.max(enemiesSeen, lens.ambushCount())
+            for (const name of VICTIMS) {
+              const s = lens.soldier(name)
+              const p = s.localPosition
+              const overWater = Math.abs(p.x) < 9.5 && Math.abs(p.z + 11) < 0.1
+              if (s.enabled && overWater && p.y > 3.4) onDeck[name] = true
+              if (onDeck[name] && overWater && p.y < 2 && ends.some((y) => y < 2)) rodeDown[name] = true
+            }
+            for (const name of ALLY_NAMES.filter((n) => VICTIMS.indexOf(n) < 0)) {
+              const p = lens.soldier(name).localPosition
+              checks.that(Math.abs(p.z + 11) > 3 || p.y < 1, `${label}: ${name} stays off the bridge`)
+            }
+            await nextFrame()
+          }
+        }
         await driver.playRounds(
           ["meera", secondOrder, "meera"],
           ["right", "right", "right"],
           async (round) => {
-            if (round === 2) checkStanding(`${label} investigation`)
+            if (round !== 2) return
+            checkStanding(`${label} investigation`)
+            watched = watchMovement()
           },
           async (round) => {
-            if (round !== 2) return
-            while (lens.snapshot().phase === "movement") {
-              const ends = deckEnds()
-              lowest = lowest.map((y, i) => Math.min(y, ends[i]))
-              enemiesSeen = Math.max(enemiesSeen, lens.ambushCount())
-              for (const name of VICTIMS) {
-                const s = lens.soldier(name)
-                const p = s.localPosition
-                const overWater = Math.abs(p.x) < 9.5 && Math.abs(p.z + 11) < 0.1
-                if (s.enabled && overWater && p.y > 3.4) onDeck[name] = true
-                if (onDeck[name] && overWater && p.y < 2 && ends.some((y) => y < 2)) rodeDown[name] = true
-              }
-              for (const name of ALLY_NAMES.filter((n) => VICTIMS.indexOf(n) < 0)) {
-                const p = lens.soldier(name).localPosition
-                checks.that(Math.abs(p.z + 11) > 3 || p.y < 1, `${label}: ${name} stays off the bridge`)
-              }
-              await nextFrame()
-            }
+            if (round === 2) await watched
           },
           (round) => {
             if (round !== 2) return

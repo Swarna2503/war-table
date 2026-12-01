@@ -7,8 +7,6 @@ import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {nextFrame} from "Leaf.lspkg/Utils/common/Utils"
 import {
   NEAR_CORNER_CLIP_CM,
-  SECONDS,
-  SECONDS_TOLERANCE,
   TABLE_HALF_DEPTH_CM,
   TABLE_HALF_WIDTH_CM
 } from "./WarTableBrief"
@@ -155,17 +153,10 @@ export class WarTableC1_StartingView extends Scenario {
       await driver.waitPhase("accusation", 3)
       for (let i = 0; i < 5; i++) await nextFrame()
 
-      // Each claim shows for about 4 s, and both come before the banners.
+      // Both claims come before the banners (how long they wait is checked in C8).
       for (let round = 1; round <= 3; round++) {
         const of = driver.timeline.filter((r) => r.round === round)
         const index = (phase: string) => of.map((r) => r.phase as string).indexOf(phase)
-        for (const phase of ["claim1", "claim2"]) {
-          const record = of[index(phase)]
-          if (!checks.that(record !== undefined && record.end > 0, `round ${round} ${phase} was observed`)) continue
-          const seconds = record.end - record.start
-          checks.note(`round ${round} ${phase} lasted ${seconds.toFixed(2)} s`)
-          checks.within(seconds, SECONDS.claim, SECONDS_TOLERANCE, `round ${round} ${phase} duration`)
-        }
         checks.that(
           index("claim1") >= 0 && index("claim1") < index("claim2") && index("claim2") < index("investigation"),
           `round ${round}: both claims come before the banners`

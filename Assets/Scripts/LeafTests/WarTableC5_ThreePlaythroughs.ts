@@ -4,7 +4,7 @@
  * errors are checked in the Lens Studio log after the run.
  */
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
-import {nextFrame} from "Leaf.lspkg/Utils/common/Utils"
+import {nextFrame, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {General, START_SOLDIERS} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {accuseName, WarTableDriver} from "./WarTableDriver"
@@ -46,9 +46,6 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
         )
         checks.equal(standing.length, START_SOLDIERS, `${label} starts with 12 figures standing`)
 
-        await driver.waitPhase("roundLabel", 1, 12000)
-        // The first game's opening is already running when the scenario starts watching.
-        driver.checkOpening(label, i === 0)
         const soldiers = await driver.playRounds(game.orders, ["right", "right", "right"])
         checks.equal(soldiers, game.soldiers, `${label} expected total`)
         checks.equal(lens.snapshot().soldierCount, game.soldiers, `${label} soldiers at the accusation`)
@@ -63,8 +60,10 @@ export class WarTableC5_ThreePlaythroughs extends Scenario {
 
       await driver.choose("playAgainButton", "right")
       await driver.waitPhase("opening", 0, 5000)
-      await driver.waitPhase("roundLabel", 1, 12000)
-      driver.checkOpening("after the third Play again")
+      await sleep(6000)
+      checks.equal(lens.snapshot().phase, "opening", "after the third Play again the start screen waits")
+      await driver.choose("beginButton", "right")
+      await driver.waitPhase("claim1", 1, 5000)
       driver.stop()
     })
   }

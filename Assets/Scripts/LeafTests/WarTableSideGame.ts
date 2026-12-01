@@ -1,11 +1,14 @@
 /**
  * Shared body of the C6 scenarios: one whole game played from one standing place
  * (the start, 30 cm left or 30 cm right). Orders are distance-pinched on the
- * banners, which stay fixed on the table. Results, the accusation and the end
- * screen must appear fully visible in the upper part of that view, about 1 m
+ * banners, which stay fixed on the table. The start screen, results, the
+ * accusation and the end screen must appear fully visible in the upper part of
+ * that view, about 1 m
  * away, covering nothing on the board; stay still for small head turns; follow
  * smoothly after a large one; and never move while aimed at.
  */
+import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import {InteractionManager} from "InteractionKit.lspkg/Core/InteractionManager/InteractionManager"
 import {DefaultLeafInteractor} from "Leaf.lspkg/Interactors/interactor/DefaultLeafInteractor"
 import {nextFrame, sleep} from "Leaf.lspkg/Utils/common/Utils"
 import {General, ROUNDS, TRAITOR} from "./WarTableBrief"
@@ -47,20 +50,8 @@ export async function playFrom(
     }
     return sum.uniformScale(1 / Math.max(1, count))
   }
-  /** Screen rectangle [minX, maxX, minY, maxY] of world points in the user's view. */
-  const rect = (points: vec3[]) => {
-    const p = points.map((point) => driver.project(point))
-    const xs = p.map((q) => (q.depth > 0 ? q.x : 99))
-    const ys = p.map((q) => (q.depth > 0 ? q.y : 99))
-    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  }
-  const largestEdge = (names: string[]) => {
-    let max = 0
-    for (const e of elements(names)) {
-      max = Math.max(max, ...rect(e.worldCorners).map((v) => Math.abs(v)))
-    }
-    return max
-  }
+  const rect = (points: vec3[]) => driver.screenRect(points)
+  const largestEdge = (names: string[]) => driver.largestEdge(names)
   /** Degrees between a panel's front and the direction to the user. */
   const tilt = (name: string) => {
     const e = elements([name])[0]
@@ -72,25 +63,7 @@ export async function playFrom(
     return (Math.acos(Math.min(1, normal.dot(toUser))) * 180) / Math.PI
   }
 
-  /** Board, soldiers, generals or counter pieces that a panel of the group draws over. */
-  const covered = (names: string[]) => {
-    const things: {name: string; area: number[]}[] = []
-    for (const visual of visualsUnder(lens.boardContent())) {
-      things.push({name: visual.getSceneObject().name, area: rect(aabbCorners(visual))})
-    }
-    for (const e of elements(["soldierCounter"])) things.push({name: e.id, area: rect(e.worldCorners)})
-    const hits: string[] = []
-    for (const panel of elements(names)) {
-      const a = rect(panel.worldCorners)
-      for (const thing of things) {
-        const b = thing.area
-        if (a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3] && hits.indexOf(thing.name) < 0) {
-          hits.push(thing.name)
-        }
-      }
-    }
-    return hits
-  }
+  const covered = (names: string[]) => driver.covered(names)
 
   /** Fully visible, in the upper part, about 1 m away, facing the user, covering nothing. */
   const checkPlaced = (label: string, names: string[]) => {
@@ -121,6 +94,17 @@ export async function playFrom(
     return {position: from.position, rotation: quat.angleAxis((pitch * Math.PI) / 180, right).multiply(sideways)}
   }
 
+  const startScreen = ["startPanel", "beginButton"]
+  const resultScreen = ["narrationPanel", "resultNextButton"]
+  /** Table panels: on screen from here, with no clue behind them. */
+  const checkTable = (label: string, names: string[]) => {
+    checks.equal(elements(names).length, names.length, `${label}: all of its panels are shown`)
+    const edge = largestEdge(names)
+    checks.note(`${label}: edge ${edge.toFixed(3)}, clues covered [${driver.cluesBehindUI().join(", ")}]`)
+    checks.that(edge <= 1, `${label}: fully visible (edge value ${edge.toFixed(3)})`)
+    checks.equal(driver.cluesBehindUI(), [], `${label}: covers no clue`)
+  }
+
   const checkFollow = async (label: string, names: string[], button: string) => {
     /** Moves the user and reports how far the group travelled and its largest frame step. */
     const lookAround = async (view: ViewPose, frames: number = 90) => {
@@ -135,6 +119,8 @@ export async function playFrom(
         previous = now
       }
       await moving
+      const astray = (quat.angleBetween(camera().getWorldRotation(), view.rotation) * 180) / Math.PI
+      if (astray > 1) checks.note(`${label}: the camera ended ${astray.toFixed(1)} deg from where the test put it`)
       return {moved: previous.distance(before), step}
     }
     const expectStill = async (view: ViewPose, what: string) => {
@@ -150,7 +136,18 @@ export async function playFrom(
       checks.equal(covered(names), [], `${label}: covers nothing ${what}`)
     }
 
+    // The test arm can be left pointing where it last pinched, and a panel under
+    // a hand's ray must stay put. Set the hands aside so only the head is judged;
+    // aiming is checked separately below.
+    const hands = InteractionManager.getInstance().getInteractorsByType(InteractorInputType.BothHands)
+    for (const hand of hands) hand.enabled = false
+
+    // Start from a centred group: turn well away so it follows, then come back.
+    // (A panel that appeared before the user walked here may sit off-centre.)
+    await lookAround(turned(home, 40))
     await lookAround(home)
+    const off = Math.abs(driver.project(centreOf(names)).x)
+    checks.that(off < 0.05, `${label}: starts the follow checks centred (x ${off.toFixed(3)})`)
     for (const yaw of [4, 10, -10, 13]) await expectStill(turned(home, yaw), `for a ${yaw} deg head turn`)
     await expectStill(home, "on looking back")
     await expectFollow(turned(home, 20), "after a 20 deg head turn")
@@ -180,10 +177,28 @@ export async function playFrom(
     for (let i = 0; i < 90; i++) await nextFrame()
     checks.that(centreOf(names).distance(held) > 5, `${label}: follows once the aim leaves`)
     await lookAround(home)
+    for (const hand of hands) hand.enabled = true
   }
 
   let bannerPositions: vec3[] = []
   const banners = () => ["raoBanner", "meeraBanner"].map((n) => lens.object(n)!.getTransform().getWorldPosition())
+
+  // The start screen appeared at launch. A user who then walks to a side keeps it
+  // where it is unless they turn away from it, so there it only has to stay usable.
+  await driver.moveView(home)
+  await sleep(1500)
+  if (eyeX === 0) {
+    checkPlaced(`${place} start screen`, startScreen)
+  } else {
+    checks.note(
+      `${place} start screen after walking here: tilt ${Math.max(...startScreen.map(tilt)).toFixed(1)} deg, ` +
+        `edge ${largestEdge(startScreen).toFixed(3)}`
+    )
+    checks.that(largestEdge(startScreen) <= 1, `${place}: start screen still fully visible after walking here`)
+    checks.equal(covered(startScreen), [], `${place}: start screen covers nothing after walking here`)
+  }
+  await checkFollow(`${place} start screen`, startScreen, "beginButton")
+  await driver.choose("beginButton", "right")
 
   await driver.playRounds(
     orders,
@@ -202,11 +217,16 @@ export async function playFrom(
       banners().forEach((p, i) =>
         checks.that(p.distance(bannerPositions[i]) < 0.01, `round ${round}: banner ${i} stays fixed on the table`)
       )
+      checkTable(`${place} round ${round} orders`, ["narrationPanel", "raoBanner", "meeraBanner", "soldierCounter"])
       checks.note(`${place} round ${round}: choosing ${orders[round - 1]}`)
     },
     undefined,
-    (round) => {
-      checkPlaced(`${place} round ${round} result`, ["narrationPanel"])
+    async (round) => {
+      checkPlaced(`${place} round ${round} result`, resultScreen)
+      if (round === 1) {
+        await checkFollow(`${place} result`, resultScreen, "resultNextButton")
+        checks.equal(lens.snapshot().phase, "result", "the result is still waiting after all that looking around")
+      }
       const rule = AMBUSH_PLACES[round - 1]
       if (orders[round - 1] === ROUNDS[round - 1].correct || !rule) return
       for (const name of AMBUSH_NAMES) {
@@ -219,6 +239,11 @@ export async function playFrom(
           `round ${round}: ${name} is on screen from ${place}`
         )
       }
+    },
+    async (round, claim) => {
+      await driver.moveView(home)
+      await sleep(300)
+      checkTable(`${place} round ${round} claim ${claim}`, ["claimPanel", "claimNextButton"])
     }
   )
 
@@ -237,8 +262,18 @@ export async function playFrom(
   await driver.choose("playAgainButton", "right")
   await driver.waitPhase("opening", 0, 5000)
   for (let i = 0; i < 5; i++) await nextFrame()
-  // The borrowed narration line is back over the table.
+  checks.equal(elements(startScreen).length, 2, `${place}: Play again returns to the start screen`)
+  await driver.moveView(home)
+  await sleep(1500)
+  checkPlaced(`${place} start screen after Play again`, startScreen)
+  await driver.choose("beginButton", "right")
+  await driver.waitPhase("claim1", 1, 5000)
+  // The borrowed narration line is back over the table for the next orders.
+  await driver.choose("claimNextButton", "right")
+  await driver.waitPhase("claim2", 1, 5000)
+  await driver.choose("claimNextButton", "right")
+  await driver.waitPhase("investigation", 1, 5000)
   const line = lens.main.worldToLocal(centreOf(["narrationPanel"]))
-  checks.that(line.distance(new vec3(0, 24.5, -17.5)) < 0.5, `${place}: opening line is back over the table`)
+  checks.that(line.distance(new vec3(0, 24.5, -17.5)) < 0.5, `${place}: the order prompt is over the table`)
   driver.stop()
 }

@@ -17,7 +17,6 @@ export type Phase =
     | "roundLabel"
     | "claim1"
     | "claim2"
-    | "prompt"
     | "investigation"
     | "movement"
     | "result"
@@ -57,13 +56,10 @@ export interface Vec3Like {
     z: number;
 }
 
+/** The only timed phases; every other step waits for a pinch. */
 export interface FlowTimings {
-    opening: number;
     roundLabel: number;
-    claim: number;
-    round1Prompt: number;
     movement: number;
-    result: number;
 }
 
 export interface FlowSettings {
@@ -80,6 +76,14 @@ export interface NarrationView {
     hideMessage(): void;
     setSoldierCount(count: number): void;
     setCounterVisible(visible: boolean): void;
+    hideAll(): void;
+}
+
+/** Subset of WarTablePromptUI used by the flow. */
+export interface PromptView {
+    showStart(): void;
+    showClaimNext(): void;
+    showResultNext(): void;
     hideAll(): void;
 }
 

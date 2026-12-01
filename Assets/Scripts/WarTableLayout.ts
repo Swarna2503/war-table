@@ -322,6 +322,8 @@ export const UI_SLOTS = {
     raoOrder: point(-14, 15.7, -17.5),
     meeraOrder: point(14, 15.7, -17.5),
     counter: point(0, 7.9, -17.5),
+    /** Below a claim, in the banner row's empty middle. */
+    claimNext: point(0, 15.5, -17.5),
 };
 
 /**
@@ -329,7 +331,10 @@ export const UI_SLOTS = {
  * plane facing the user: x right, y up, origin at the centre of the group.
  */
 export const VIEW_SLOTS = {
-    result: point(0, 0, 0),
+    start: point(0, 2.8, 0),
+    begin: point(0, -6.6, 0),
+    result: point(0, 2.8, 0),
+    resultNext: point(0, -2.8, 0),
     question: point(0, 5.8, 0),
     accuseRao: point(-14, -3, 0),
     accuseMeera: point(14, -3, 0),
@@ -339,7 +344,8 @@ export const VIEW_SLOTS = {
 
 /** Half width and half height (cm) of each view group. */
 export const VIEW_EXTENTS = {
-    result: point(25, 2.3, 0),
+    start: point(22, 9.1, 0),
+    result: point(25, 5.2, 0),
     accusation: point(25, 8.1, 0),
     end: point(22, 9.2, 0),
 };

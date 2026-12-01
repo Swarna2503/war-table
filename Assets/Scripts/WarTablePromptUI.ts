@@ -1,0 +1,119 @@
+/**
+ * WarTablePromptUI
+ * Owns: the start screen with Begin, and the Next buttons under claims and
+ *   results. Creates its own surface roots; the owner places them.
+ * Inputs: the object to hang the roots from.
+ * Must not: hold game rules, timers or phases, or move a root.
+ */
+import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+import {PinchButton, Plate, TEXT_LIGHT} from "./UIKitHelpers"
+import {ElementView, PromptView} from "./WarTableContracts"
+import {VIEW_FOLLOW} from "./WarTableLayout"
+import {BEGIN_LABEL, NEXT_LABEL, START_LINES, START_NOTE} from "./WarTableRules"
+
+const START_WIDTH_CM = 44
+const START_HEIGHT_CM = 12.6
+const START_TEXT_WIDTH_CM = 42
+const LINE_ROW_CM = 3.1
+const LINE_SIZE = 96
+const NOTE_ROW_CM = 2.4
+const NOTE_SIZE = 72
+const ROW_GAP_CM = 0.2
+const BEGIN_WIDTH_CM = 16
+const NEXT_WIDTH_CM = 10
+const BUTTON_HEIGHT_CM = 5
+const RESULT_NEXT_HEIGHT_CM = 4.8
+const BUTTON_TEXT_SIZE = 110
+
+export class WarTablePromptUI implements PromptView {
+  readonly startRoot: SceneObject
+  readonly beginRoot: SceneObject
+  readonly claimNextRoot: SceneObject
+  readonly resultNextRoot: SceneObject
+
+  private readonly beginEvent = new Event<void>()
+  public readonly onBegin: PublicApi<void> = this.beginEvent.publicApi()
+  private readonly claimNextEvent = new Event<void>()
+  public readonly onClaimNext: PublicApi<void> = this.claimNextEvent.publicApi()
+  private readonly resultNextEvent = new Event<void>()
+  public readonly onResultNext: PublicApi<void> = this.resultNextEvent.publicApi()
+
+  private readonly startPanel: Plate
+  private readonly beginButton: PinchButton
+  private readonly claimNextButton: PinchButton
+  private readonly resultNextButton: PinchButton
+
+  /** Call no earlier than OnStartEvent. Everything starts hidden. */
+  constructor(parent: SceneObject) {
+    this.startRoot = createChildSceneObjectWithParentLayer("startSurface", parent)
+    this.beginRoot = createChildSceneObjectWithParentLayer("beginSurface", parent)
+    this.claimNextRoot = createChildSceneObjectWithParentLayer("claimNextSurface", parent)
+    this.resultNextRoot = createChildSceneObjectWithParentLayer("resultNextSurface", parent)
+
+    this.startPanel = new Plate(this.startRoot, "startPanel", START_WIDTH_CM, START_HEIGHT_CM)
+    const rows = START_LINES.map(() => ({height: LINE_ROW_CM, size: LINE_SIZE, color: TEXT_LIGHT}))
+    rows.push({height: NOTE_ROW_CM, size: NOTE_SIZE, color: TEXT_LIGHT})
+    const texts = this.startPanel.addTextColumn(START_TEXT_WIDTH_CM, rows, ROW_GAP_CM)
+    START_LINES.concat([START_NOTE]).forEach((line, i) => (texts[i].text = line))
+
+    const button = (root: SceneObject, id: string, width: number, height: number, label: string, onPinch: () => void) => {
+      const made = new PinchButton(root, id, width, height, BUTTON_TEXT_SIZE, TEXT_LIGHT, onPinch)
+      made.setText(label)
+      return made
+    }
+    this.beginButton = button(this.beginRoot, "beginButton", BEGIN_WIDTH_CM, BUTTON_HEIGHT_CM, BEGIN_LABEL, () =>
+      this.beginEvent.invoke()
+    )
+    this.claimNextButton = button(
+      this.claimNextRoot,
+      "claimNextButton",
+      NEXT_WIDTH_CM,
+      BUTTON_HEIGHT_CM,
+      NEXT_LABEL,
+      () => this.claimNextEvent.invoke()
+    )
+    this.resultNextButton = button(
+      this.resultNextRoot,
+      "resultNextButton",
+      NEXT_WIDTH_CM,
+      RESULT_NEXT_HEIGHT_CM,
+      NEXT_LABEL,
+      () => this.resultNextEvent.invoke()
+    )
+    // The start screen and the result button appear in front of the view, over the board.
+    this.startPanel.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.beginButton.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.resultNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.hideAll()
+  }
+
+  public showStart(): void {
+    this.startPanel.setVisible(true)
+    this.beginButton.show()
+  }
+
+  public showClaimNext(): void {
+    this.claimNextButton.show()
+  }
+
+  public showResultNext(): void {
+    this.resultNextButton.show()
+  }
+
+  public hideAll(): void {
+    this.startPanel.setVisible(false)
+    this.beginButton.hide()
+    this.claimNextButton.hide()
+    this.resultNextButton.hide()
+  }
+
+  public getElementViews(): ElementView[] {
+    return [
+      this.startPanel.view(START_LINES.concat([START_NOTE]).join("\n")),
+      this.beginButton.view(),
+      this.claimNextButton.view(),
+      this.resultNextButton.view()
+    ]
+  }
+}

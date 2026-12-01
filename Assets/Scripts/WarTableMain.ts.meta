@@ -32,7 +32,6 @@
     accuseMeeraRoot: false
     accuseRaoRoot: false
     claimRoot: false
-    claimSeconds: false
     counterRoot: false
     endRoot: false
     endUI: false
@@ -42,12 +41,9 @@
     movementSeconds: false
     narrationRoot: false
     narrationUI: false
-    openingSeconds: false
     ordersUI: false
     playAgainRoot: false
     raoOrderRoot: false
-    resultSeconds: false
-    round1PromptSeconds: false
     roundLabelSeconds: false
     sceneBuilder: false
     startingSoldiers: false
@@ -76,12 +72,8 @@
       playAgainRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
       startingSoldiers: !<float> 12.000000
       lossPerBadOrder: !<float> 3.000000
-      openingSeconds: !<float> 3.000000
       roundLabelSeconds: !<float> 1.000000
-      claimSeconds: !<float> 4.000000
-      round1PromptSeconds: !<float> 3.000000
       movementSeconds: !<float> 3.000000
-      resultSeconds: !<float> 3.000000
   ScriptTypes:
     -
       {}
@@ -102,9 +94,5 @@
     - '// @input SceneObject playAgainRoot {"hint":"UI surface: Play again"}'
     - '// @input float startingSoldiers = 12 {"hint":"Soldiers at the start of a game (at most 12)"}'
     - '// @input float lossPerBadOrder = 3 {"hint":"Soldiers lost to one bad order"}'
-    - '// @input float openingSeconds = 3 {"hint":"Seconds each opening line shows"}'
     - '// @input float roundLabelSeconds = 1 {"hint":"Seconds the round label shows"}'
-    - '// @input float claimSeconds = 4 {"hint":"Seconds each claim shows"}'
-    - '// @input float round1PromptSeconds = 3 {"hint":"Seconds the round 1 prompt shows"}'
     - '// @input float movementSeconds = 3 {"hint":"Seconds the soldiers move after an order"}'
-    - '// @input float resultSeconds = 4 {"hint":"Seconds the result line shows"}'
