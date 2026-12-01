@@ -15,6 +15,7 @@ import {
     EYES,
     GENERALS,
     GENERAL_SIZE,
+    RECENTER_TOLERANCE_CM,
     Solid,
     UI_SLOTS,
     VIEW_EXTENTS,
@@ -244,6 +245,7 @@ export class WarTableMain extends BaseScriptComponent {
             this.sceneBuilder,
             this.army,
             this.promptUI,
+            { isAtStartView: () => this.isAtStartView() },
             {
                 timings: { roundLabel: this.roundLabelSeconds, movement: this.movementSeconds },
                 startingSoldiers: soldiers,
@@ -301,7 +303,13 @@ export class WarTableMain extends BaseScriptComponent {
         }
     }
 
-    /** The start screen, results, the accusation and the end screen appear in front of the current view. */
+    /** Reads the camera only; nothing here ever moves it. */
+    private isAtStartView(): boolean {
+        const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
+        return eye.distance(this.getEyeLocal("start")) <= RECENTER_TOLERANCE_CM;
+    }
+
+    /** The start screen, the move-back message, results, the accusation and the end screen appear in front of the current view. */
     private updateViewSurfaces(dt: number): void {
         const phase = this.flow.getPhase();
         if (phase !== this.viewPhase) {
@@ -317,6 +325,8 @@ export class WarTableMain extends BaseScriptComponent {
         switch (phase) {
             case "opening":
                 return VIEW_EXTENTS.start;
+            case "recenter":
+                return VIEW_EXTENTS.recenter;
             case "accusation":
                 return VIEW_EXTENTS.accusation;
             case "end":
@@ -334,6 +344,8 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.promptUI.startRoot, offset: VIEW_SLOTS.start },
                     { object: this.promptUI.beginRoot, offset: VIEW_SLOTS.begin },
                 ];
+            case "recenter":
+                return [{ object: this.narrationRoot, offset: VIEW_SLOTS.recenter }];
             case "result":
                 return [
                     { object: this.narrationRoot, offset: VIEW_SLOTS.result },

@@ -14,6 +14,7 @@ export type GeneralId = "rao" | "meera";
 export type Phase =
     | "placing"
     | "opening"
+    | "recenter"
     | "roundLabel"
     | "claim1"
     | "claim2"
@@ -99,6 +100,12 @@ export interface OrdersView {
 export interface EndView {
     showEnd(title: string, explanation: string): void;
     hideAll(): void;
+}
+
+/** Where the user stands, as far as the flow needs to know. */
+export interface ViewerPort {
+    /** True while the user is near the starting viewing position. */
+    isAtStartView(): boolean;
 }
 
 /** Round-specific terrain, occluders and clue on the board. */

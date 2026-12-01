@@ -335,6 +335,7 @@ export const VIEW_SLOTS = {
     begin: point(0, -6.6, 0),
     result: point(0, 2.8, 0),
     resultNext: point(0, -2.8, 0),
+    recenter: point(0, 0, 0),
     question: point(0, 5.8, 0),
     accuseRao: point(-14, -3, 0),
     accuseMeera: point(14, -3, 0),
@@ -346,6 +347,7 @@ export const VIEW_SLOTS = {
 export const VIEW_EXTENTS = {
     start: point(22, 9.1, 0),
     result: point(25, 5.2, 0),
+    recenter: point(25, 2.3, 0),
     accusation: point(25, 8.1, 0),
     end: point(22, 9.2, 0),
 };
@@ -393,6 +395,9 @@ export const EYES = {
     revealRight: point(30, 20, 80),
     revealLeft: point(-30, 20, 80),
 };
+
+/** A user this close to the starting eye counts as back in the center. */
+export const RECENTER_TOLERANCE_CM = 8;
 
 /** One-time placement from the settled camera pose, and UI turning limits. */
 export const PLACEMENT = {

@@ -14,10 +14,15 @@ type Message = "none" | "narration" | "roundLabel" | "claim"
 
 const MESSAGE_WIDTH_CM = 50
 const MESSAGE_HEIGHT_CM = 9.6
-/** Wide enough for the longest claim or narration line at full size. */
+/** Wide enough for the longest one-line narration at full size. */
 const MESSAGE_TEXT_WIDTH_CM = 49
-const CLAIM_NAME_ROW_CM = 4.4
-const CLAIM_SENTENCE_ROW_CM = 4.8
+/** Backing for text broken onto two short lines: the claims and the order prompt. */
+const TWO_LINE_WIDTH_CM = 32
+const TWO_LINE_TEXT_WIDTH_CM = 31
+const TWO_LINE_NARRATION_HEIGHT_CM = 7.8
+const CLAIM_HEIGHT_CM = 10.4
+const CLAIM_NAME_ROW_CM = 3.4
+const CLAIM_SENTENCE_ROW_CM = 6.8
 const SHORT_NARRATION_HEIGHT_CM = 4.6
 const SHORT_NARRATION_MAX_CHARS = 40
 const ROUND_LABEL_WIDTH_CM = 17
@@ -172,9 +177,9 @@ export class WarTableNarrationUI extends BaseScriptComponent {
       TEXT_LIGHT
     )
 
-    this.claimPlate = new Plate(this.claimRoot, "claimPanel", MESSAGE_WIDTH_CM, MESSAGE_HEIGHT_CM)
+    this.claimPlate = new Plate(this.claimRoot, "claimPanel", TWO_LINE_WIDTH_CM, CLAIM_HEIGHT_CM)
     const claimRows = this.claimPlate.addTextColumn(
-      MESSAGE_TEXT_WIDTH_CM,
+      TWO_LINE_TEXT_WIDTH_CM,
       [
         // The name colour is replaced by the speaking general's colour on each render.
         {height: CLAIM_NAME_ROW_CM, size: messageSize, color: resolveColor(this.raoColor, RAO_YELLOW)},
@@ -203,9 +208,14 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     }
 
     this.narrationLabel.text = this.narration
-    this.narrationPlate.setHeight(
-      this.narration.length <= SHORT_NARRATION_MAX_CHARS ? SHORT_NARRATION_HEIGHT_CM : MESSAGE_HEIGHT_CM
-    )
+    if (this.narration.indexOf("\n") >= 0) {
+      this.narrationPlate.setSize(TWO_LINE_WIDTH_CM, TWO_LINE_NARRATION_HEIGHT_CM)
+    } else {
+      this.narrationPlate.setSize(
+        MESSAGE_WIDTH_CM,
+        this.narration.length <= SHORT_NARRATION_MAX_CHARS ? SHORT_NARRATION_HEIGHT_CM : MESSAGE_HEIGHT_CM
+      )
+    }
     this.narrationPlate.setVisible(this.message === "narration")
 
     this.roundTextLabel.text = this.roundText

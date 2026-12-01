@@ -16,6 +16,7 @@ import {
   NEXT_LABEL,
   PROMPT_LINE,
   QUESTION_LINE,
+  RECENTER_LINE,
   ROUNDS,
   START_LINES,
   START_NOTE,
@@ -46,6 +47,8 @@ function expectedElements(snapshot: Snapshot): string[] {
   switch (snapshot.phase) {
     case "opening":
       return ["beginButton", "startPanel"]
+    case "recenter":
+      return ["narrationPanel"]
     case "roundLabel":
       return ["roundLabel"]
     case "claim1":
@@ -71,6 +74,8 @@ export class WarTableDriver {
   readonly timeline: PhaseRecord[] = []
   /** Camera pose the user currently holds: the starting view until moveView changes it. */
   startView!: ViewPose
+  /** The preview's own starting view, which moveView never changes. */
+  launchView!: ViewPose
   /** Called on the first full frame of each phase, before the user's view can change again. */
   onArrive: ((snapshot: Snapshot) => void) | null = null
   /** Called once per phase, a few frames after it began. */
@@ -92,6 +97,7 @@ export class WarTableDriver {
     await waitUntil(() => this.lens.snapshot().phase !== "placing", 20000, () => "lens never left placing")
     const t = this.lens.camera.getTransform()
     this.startView = {position: t.getWorldPosition(), rotation: t.getWorldRotation()}
+    this.launchView = this.startView
     const local = this.lens.main.worldToLocal(this.startView.position)
     const forward = t.back
     print(
@@ -135,9 +141,12 @@ export class WarTableDriver {
     }
   }
 
-  /** Only the current round's clue is on the board; none at the opening or end. */
+  /** Only the current round's clue is on the board; none at the opening, while recentering or at the end. */
   private checkBoard(snapshot: Snapshot, where: string): void {
-    const noClue = snapshot.phase === "opening" || snapshot.phase === "end"
+    const noClue = snapshot.phase === "opening" || snapshot.phase === "recenter" || snapshot.phase === "end"
+    if (snapshot.phase === "recenter") {
+      this.checks.equal(this.lens.shownRoundPieces(), [], `no round pieces on the board during ${where}`)
+    }
     const expected = noClue ? [] : ROUNDS[snapshot.round - 1].clueParts
     this.checks.equal(this.lens.shownClueParts(), expected, `clue pieces enabled during ${where}`)
   }
@@ -151,6 +160,9 @@ export class WarTableDriver {
       case "opening":
         expectText("startPanel", START_LINES.concat([START_NOTE]).join("|"))
         expectText("beginButton", BEGIN_LABEL)
+        break
+      case "recenter":
+        expectText("narrationPanel", RECENTER_LINE)
         break
       case "roundLabel":
         expectText("roundLabel", `Round ${snapshot.round} of 3`)
@@ -348,7 +360,8 @@ export class WarTableDriver {
     onInvestigation?: (round: number, soldiersBefore: number) => Promise<void>,
     onChosen?: (round: number) => Promise<void>,
     onResult?: (round: number) => void | Promise<void>,
-    onClaim?: (round: number, claim: number) => Promise<void>
+    onClaim?: (round: number, claim: number) => Promise<void>,
+    onNextRound?: (round: number) => Promise<void>
   ): Promise<number> {
     let soldiers = START_SOLDIERS
     if (this.lens.snapshot().phase === "opening") await this.choose("beginButton", hands[0])
@@ -384,6 +397,7 @@ export class WarTableDriver {
       await Promise.all([result, onChosen ? onChosen(round) : Promise.resolve()])
       if (onResult) await onResult(round)
       await this.choose("resultNextButton", hands[round - 1])
+      if (onNextRound && round < 3) await onNextRound(round + 1)
     }
     await this.waitPhase("accusation", 3, 5000)
     return soldiers

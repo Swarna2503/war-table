@@ -11,7 +11,14 @@ import {InteractorInputType} from "InteractionKit.lspkg/Core/Interactor/Interact
 import {InteractionManager} from "InteractionKit.lspkg/Core/InteractionManager/InteractionManager"
 import {DefaultLeafInteractor} from "Leaf.lspkg/Interactors/interactor/DefaultLeafInteractor"
 import {nextFrame, sleep} from "Leaf.lspkg/Utils/common/Utils"
-import {General, ROUNDS, TRAITOR} from "./WarTableBrief"
+import {
+  General,
+  RECENTER_LINE,
+  RECENTER_TOLERANCE_CM,
+  ROUNDS,
+  START_EYE,
+  TRAITOR
+} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {aabbCorners, accuseName, ViewPose, WarTableDriver} from "./WarTableDriver"
 import {AMBUSH_NAMES, visualsUnder} from "./WarTableLens"
@@ -180,6 +187,49 @@ export async function playFrom(
     for (const hand of hands) hand.enabled = true
   }
 
+  /**
+   * Both round transitions. From a side the round waits, hidden, until the user is
+   * within the tolerance, then stays when they lean away; from the start it begins at once.
+   */
+  const checkTransition = async (round: number) => {
+    const label = `${place} before round ${round}`
+    if (eyeX === 0) {
+      await driver.waitPhase("claim1", round, 8000)
+      checks.equal(
+        driver.timeline.filter((r) => r.phase === "recenter").length,
+        0,
+        `${label}: a user at the start is not asked to move`
+      )
+      return
+    }
+    const hiddenFor = async (seconds: number, what: string) => {
+      await sleep(seconds * 1000)
+      const now = lens.snapshot()
+      checks.equal([now.phase, now.round], ["recenter", round], `${label}: still waiting ${what}`)
+      checks.equal(lens.shownRoundPieces(), [], `${label}: round pieces hidden ${what}`)
+    }
+    /** The start eye shifted sideways toward the user's side. */
+    const offCentre = (cm: number) => driver.pose(START_EYE.add(new vec3(Math.sign(eyeX) * cm, 0, 0)))
+
+    await driver.waitPhase("recenter", round, 5000)
+    checks.equal(lens.liveText("narrationPanel"), RECENTER_LINE, `${label}: message`)
+    checkPlaced(`${label} message`, ["narrationPanel"])
+    const stood = camera().getWorldPosition()
+    await hiddenFor(3, `from ${place}`)
+    checks.that(camera().getWorldPosition().distance(stood) < 0.01, `${label}: the camera is never moved`)
+    await driver.moveView(offCentre(RECENTER_TOLERANCE_CM + 2))
+    await hiddenFor(1.5, `${RECENTER_TOLERANCE_CM + 2} cm off centre`)
+    await driver.moveView(offCentre(RECENTER_TOLERANCE_CM - 2))
+    await driver.waitPhase("roundLabel", round, 3000)
+    checks.that(lens.shownRoundPieces().length > 0, `${label}: the round shows once the user is back`)
+    // Leaning away again must not hide it.
+    await driver.moveView(home)
+    await driver.waitPhase("claim1", round, 5000)
+    await sleep(1000)
+    checks.equal(lens.snapshot().phase, "claim1", `${label}: the round stays when the user leans away`)
+    checks.that(lens.shownRoundPieces().length > 0, `${label}: round pieces stay when the user leans away`)
+  }
+
   let bannerPositions: vec3[] = []
   const banners = () => ["raoBanner", "meeraBanner"].map((n) => lens.object(n)!.getTransform().getWorldPosition())
 
@@ -244,7 +294,8 @@ export async function playFrom(
       await driver.moveView(home)
       await sleep(300)
       checkTable(`${place} round ${round} claim ${claim}`, ["claimPanel", "claimNextButton"])
-    }
+    },
+    checkTransition
   )
 
   const question = ["narrationPanel", "accuseRaoButton", "accuseMeeraButton"]

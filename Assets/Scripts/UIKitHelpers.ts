@@ -98,7 +98,7 @@ export class Plate {
   public constructor(
     root: SceneObject,
     private readonly id: string,
-    private readonly width: number,
+    private width: number,
     private height: number
   ) {
     this.host = createChildSceneObjectWithParentLayer(id, root)
@@ -107,9 +107,10 @@ export class Plate {
   }
 
   /** Resizes the backing (for example one line versus two lines). Text boxes are not changed. */
-  public setHeight(height: number): void {
+  public setSize(width: number, height: number): void {
+    this.width = width
     this.height = height
-    this.background.size = new vec2(this.width, height)
+    this.background.size = new vec2(width, height)
   }
 
   public setVisible(visible: boolean): void {

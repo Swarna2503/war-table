@@ -2,6 +2,7 @@
  * WarTableFlow
  * Owns: the game state machine - sole owner of phase, round and soldier count, and the phase timer.
  *   The start screen, claims and results wait for a pinch; only the round label and movement are timed.
+ *   Rounds 2 and 3 also wait until the user is back at the starting viewing position.
  * Inputs: none (plain class; ports and settings come through the constructor).
  * Must not: access the scene, build UI or geometry, or schedule engine events.
  */
@@ -16,6 +17,7 @@ import {
     OrdersView,
     Phase,
     PromptView,
+    ViewerPort,
 } from "./WarTableContracts";
 import {
     ACCUSATION_QUESTION,
@@ -23,6 +25,7 @@ import {
     END_LOSE_TITLE,
     END_WIN_TITLE,
     ORDER_PROMPT,
+    RECENTER_PROMPT,
     roundLabel,
     RoundRules,
     ROUNDS,
@@ -49,6 +52,7 @@ export class WarTableFlow {
         private readonly board: BoardPort,
         private readonly army: ArmyPort,
         private readonly prompts: PromptView,
+        private readonly viewer: ViewerPort,
         private readonly settings: FlowSettings
     ) {
         this.soldiers = settings.startingSoldiers;
@@ -121,8 +125,14 @@ export class WarTableFlow {
         return true;
     }
 
-    /** Advances the phase timer. At most one timed transition happens per call. */
+    /** Starts a waiting round once the user is back, or advances the phase timer (one transition per call). */
     update(dt: number): void {
+        if (this.phase === "recenter") {
+            if (this.viewer.isAtStartView()) {
+                this.beginRound(this.roundIndex);
+            }
+            return;
+        }
         if (this.timerNext === null) {
             return;
         }
@@ -220,6 +230,17 @@ export class WarTableFlow {
         this.startTimer(this.settings.timings.roundLabel, () => this.enterClaim(0));
     }
 
+    /** Keeps this round's board hidden until the user is back. Untimed: update() watches for that. */
+    private enterRecenter(index: number): void {
+        this.roundIndex = index;
+        this.enterPhase("recenter");
+        this.army.resetPositions();
+        this.orders.hideAll();
+        this.narration.setCounterVisible(false);
+        this.board.hideRoundSet();
+        this.narration.showNarration(RECENTER_PROMPT);
+    }
+
     /** claimIndex 0 is "claim1", 1 is "claim2". Untimed: waits for nextClaim. */
     private enterClaim(claimIndex: 0 | 1): void {
         const claim = this.currentRound().claims[claimIndex];
@@ -252,10 +273,12 @@ export class WarTableFlow {
 
     private afterResult(): void {
         const nextIndex = this.roundIndex + 1;
-        if (nextIndex < ROUNDS.length) {
+        if (nextIndex >= ROUNDS.length) {
+            this.enterAccusation();
+        } else if (this.viewer.isAtStartView()) {
             this.beginRound(nextIndex);
         } else {
-            this.enterAccusation();
+            this.enterRecenter(nextIndex);
         }
     }
 

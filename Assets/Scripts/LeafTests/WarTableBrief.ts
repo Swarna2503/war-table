@@ -25,7 +25,10 @@ export const START_LINES = ["One general is a traitor.", "Move left or right to 
 export const START_NOTE = "Red soldiers are enemies."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
-export const PROMPT_LINE = "Check both sides. Then pick an order."
+export const PROMPT_LINE = "Check both sides.|Then pick an order."
+export const RECENTER_LINE = "Move back to the center."
+/** How close to the starting eye counts as back in the center. */
+export const RECENTER_TOLERANCE_CM = 8
 export const QUESTION_LINE = "Who is the traitor?"
 export const EXPLANATION_LINE = "Rao's man helped the enemy."
 export const PLAY_AGAIN_LABEL = "Play again"
@@ -43,7 +46,7 @@ export const SECONDS_TOLERANCE = 0.4
 
 export const ROUNDS: BriefRound[] = [
   {
-    claims: ["Rao|The enemy left. March in.", "Meera|It's too quiet. Wait here."],
+    claims: ["Rao|The enemy left.|March in.", "Meera|It's too quiet.|Wait here."],
     banners: {rao: "Rao|March in", meera: "Meera|Wait here"},
     correct: "meera",
     goodLine: "Safe! An enemy hid behind the tent.",
@@ -52,7 +55,7 @@ export const ROUNDS: BriefRound[] = [
     enemies: true
   },
   {
-    claims: ["Meera|The bridge is safe. Use it.", "Rao|Walk through the river instead."],
+    claims: ["Meera|The bridge is safe.|Use it.", "Rao|Walk through the|river instead."],
     banners: {rao: "Rao|Walk in river", meera: "Meera|Use bridge"},
     correct: "rao",
     goodLine: "Safe! The bridge was broken.",
@@ -61,11 +64,11 @@ export const ROUNDS: BriefRound[] = [
     enemies: false
   },
   {
-    claims: ["Rao|My man holds the hill. Go up.", "Meera|Go through the valley."],
+    claims: ["Rao|My man holds the hill.|Go up.", "Meera|Go through|the valley."],
     banners: {rao: "Rao|Go uphill", meera: "Meera|Use valley"},
     correct: "meera",
-    goodLine: "Safe! Enemies waited on the hill.",
-    badLine: "Ambush! Enemies waited on the hill.",
+    goodLine: "Safe! Enemies hid behind the rock.",
+    badLine: "Ambush! Enemies hid behind the rock.",
     clueParts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"],
     enemies: true
   }

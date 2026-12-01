@@ -27,13 +27,13 @@ I am a king commanding a tiny battlefield on my table. General Rao says "The ene
 - Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right, each on a small stand so soldiers and panels never cover them from the starting view. Figures must not cover banners or clues (default).
 
 Fixed on the table, above or along the far edge. This text is upright, turns to face me, and is large enough to read from the starting position (letters about 2 cm tall (default); the round label is smaller):
-- Round label and claims: centered above the far edge, with the whole claim panel inside the starting view.
+- Round label and claims: centered above the far edge, with the whole claim panel inside the starting view. Each claim sentence is on two short lines under the name.
 - "Next" under a claim: centered, below the claim panel.
-- Order prompt: centered above the order banners.
+- Order prompt: centered above the order banners, on two short lines.
 - Order banners: large and upright, centered 14 cm left and right of the middle, each under 18 cm wide, about 9 cm tall (default). Rao is always left, Meera always right. Two short lines each: general's name, then the order, in the general's colour. They stay fixed on the table.
 - Soldier counter: small, centered below the banners. Reads "Soldiers: 12" (default).
 
-In front of my current view: the start screen with "Begin", each result with "Next", the accusation question and buttons, and the ending text with "Play again".
+In front of my current view: the start screen with "Begin", "Move back to the center.", each result with "Next", the accusation question and buttons, and the ending text with "Play again".
 - Each appears about 1 m away, facing me, in the upper part of my view and just above the board, so it covers no part of the board, generals or counter, and is fully visible when it appears. It is drawn over the board.
 - It stays still for small head movements. It follows smoothly once I have turned about 15 degrees to either side, or raised my view that far. After a raise, it comes back down when I do.
 - It never moves while I am aiming at it.
@@ -72,6 +72,7 @@ In front of my current view: the start screen with "Begin", each result with "Ne
   - Smaller, under them: "Red soldiers are enemies."
 
 Then, each round. Only the round label and the soldiers' movement are timed; everything else waits for me.
+- At the start of rounds 2 and 3, if I am more than about 8 cm from the starting viewing position, that round's board objects stay hidden and "Move back to the center." shows. The round appears once I am back. The camera is never moved, and leaning afterwards does not hide it.
 1. "Round 1 of 3" (2 of 3, 3 of 3): small label, smaller than other text, for 1 second.
 2. First claim: name and sentence, with "Next". It stays until I pinch "Next". Then the second claim, the same way. Claims cannot be replayed.
 3. Investigation: the two banners, the soldier counter and "Check both sides. Then pick an order." This shows in every round while both banners are up. No timer; I can lean and move as long as I want.
@@ -90,7 +91,7 @@ Result lines:
 |---|---|---|
 | 1 | "Safe! An enemy hid behind the tent." | "Ambush! An enemy hid behind the tent." |
 | 2 | "Safe! The bridge was broken." | "The broken bridge fell!" |
-| 3 | "Safe! Enemies waited on the hill." | "Ambush! Enemies waited on the hill." |
+| 3 | "Safe! Enemies hid behind the rock." | "Ambush! Enemies hid behind the rock." |
 
 - If something needs attention out of view: none.
 
@@ -98,7 +99,7 @@ Result lines:
 Each one can be checked in Lens Studio's preview.
 1. The start screen and "Begin" are fully visible, and stay until I pinch "Begin". From the starting view, both banners, all claims with "Next", the order prompt, the counter and the playing area are fully visible. Each claim stays until I pinch "Next", and both come before the banners. Empty near corners and sides of the tabletop may be clipped. Nothing important is placed there.
 2. In round 1 the soldier is hidden from the starting view and obvious when I move 30 cm to the side of the tent. Rounds 2 and 3 clues work the same way (round 3 from both sides).
-3. Pinching either banner once locks the choice, moves the soldiers, updates the counter and shows the result. The result stays until I pinch "Next", which starts the next round (after round 3, the accusation).
+3. Pinching either banner once locks the choice, moves the soldiers, updates the counter and shows the result. The result stays until I pinch "Next", which starts the next round, once I am back at the starting viewing position (after round 3, the accusation).
 4. After round 3 I can accuse Rao or Meera and see the correct win or loss screen with the explanation, from the starting position or 30 cm to either side. Panels in front of my view are fully visible when they appear and cover nothing on the board.
 5. I can play from start to finish three times in a row, using "Play again", choosing differently, with no errors, stuck states or soldier counts that look wrong.
 

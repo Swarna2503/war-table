@@ -41,7 +41,9 @@ export const START_NOTE = "Red soldiers are enemies.";
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
 /** Shown in every round while both order banners are up. */
-export const ORDER_PROMPT = "Check both sides. Then pick an order.";
+export const ORDER_PROMPT = "Check both sides.\nThen pick an order.";
+/** Shown before round 2 or 3 while the user is away from the starting viewing position. */
+export const RECENTER_PROMPT = "Move back to the center.";
 
 export const ACCUSATION_QUESTION = "Who is the traitor?";
 /** The general whose accusation wins. */
@@ -57,8 +59,8 @@ export function roundLabel(roundNumber: number): string {
 export const ROUNDS: RoundRules[] = [
     {
         claims: [
-            { general: "rao", sentence: "The enemy left. March in." },
-            { general: "meera", sentence: "It's too quiet. Wait here." },
+            { general: "rao", sentence: "The enemy left.\nMarch in." },
+            { general: "meera", sentence: "It's too quiet.\nWait here." },
         ],
         orders: { rao: "March in", meera: "Wait here" },
         falseClaim: "rao",
@@ -70,8 +72,8 @@ export const ROUNDS: RoundRules[] = [
     },
     {
         claims: [
-            { general: "meera", sentence: "The bridge is safe. Use it." },
-            { general: "rao", sentence: "Walk through the river instead." },
+            { general: "meera", sentence: "The bridge is safe.\nUse it." },
+            { general: "rao", sentence: "Walk through the\nriver instead." },
         ],
         orders: { rao: "Walk in river", meera: "Use bridge" },
         falseClaim: "meera",
@@ -83,14 +85,14 @@ export const ROUNDS: RoundRules[] = [
     },
     {
         claims: [
-            { general: "rao", sentence: "My man holds the hill. Go up." },
-            { general: "meera", sentence: "Go through the valley." },
+            { general: "rao", sentence: "My man holds the hill.\nGo up." },
+            { general: "meera", sentence: "Go through\nthe valley." },
         ],
         orders: { rao: "Go uphill", meera: "Use valley" },
         falseClaim: "rao",
         correct: "meera",
-        resultGood: "Safe! Enemies waited on the hill.",
-        resultBad: "Ambush! Enemies waited on the hill.",
+        resultGood: "Safe! Enemies hid behind the rock.",
+        resultBad: "Ambush! Enemies hid behind the rock.",
         moveGoodDz: -5,
         moveBadDz: -3,
     },
