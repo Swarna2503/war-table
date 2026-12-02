@@ -20,7 +20,9 @@ import {
     ColorKey,
     Face,
     FIXED_COLORS,
-    GENERAL_PARTS,
+    GENERAL_BODY_PARTS,
+    GENERAL_HEAD_PARTS,
+    GENERAL_HEAD_PIVOT,
     GENERALS,
     Piece,
     SOLDIER_PARTS,
@@ -32,6 +34,86 @@ import {
     TICK,
 } from "./WarTableLayout";
 import { ROUND_SETS } from "./WarTableRoundSets";
+import {
+    FIRE_FOOT,
+    FIRE_GLOW_RGB,
+    FIRE_GLOW_RINGS,
+    FLAG_POLE,
+    FLAG_SEGMENT_WIDTH,
+    FLAG_SEGMENTS,
+    FLAG_SLOTS,
+    FLAME_TONGUES,
+    flagSegment,
+    GENERAL_SHADOW,
+    glowRing,
+    RIPPLES,
+    ROUND_DECOR,
+    SMOKE_COUNT,
+    SMOKE_SIZE,
+    SMOKE_START,
+    SOLDIER_SHADOW,
+    tableEdge,
+} from "./WarTableDetail";
+import { box } from "./WarTableLayout";
+
+/** A translucent piece (smoke, soft light) whose strength is set every frame by the idle motion. */
+export interface GlowHandle {
+    material: Material;
+    rgb: number[];
+}
+
+/** Everything the idle motion drives: built once with the board. */
+export interface LivingParts {
+    soldierBodies: SceneObject[];
+    generalHeads: SceneObject[];
+    /** Each flag's cloth segments, hinge to tip; every segment hangs from the one before. */
+    flags: SceneObject[][];
+    flames: { object: SceneObject; phase: number; speed: number }[];
+    fireGlow: GlowHandle[];
+    smoke: { object: SceneObject; glow: GlowHandle }[];
+    ripples: { object: SceneObject; x: number; z0: number; length: number; speed: number }[];
+}
+
+/** Surface textures: greyscale detail that multiplies the colour. requireAsset needs literal paths. */
+const TEXTURES: { [name: string]: Texture | null } = {
+    fabric: loadAsset<Texture>(() => requireAsset("../Textures/tex_fabric.png") as Texture),
+    rock: loadAsset<Texture>(() => requireAsset("../Textures/tex_rock.png") as Texture),
+    grass: loadAsset<Texture>(() => requireAsset("../Textures/tex_grass.png") as Texture),
+    wood: loadAsset<Texture>(() => requireAsset("../Textures/tex_wood.png") as Texture),
+    dirt: loadAsset<Texture>(() => requireAsset("../Textures/tex_dirt.png") as Texture),
+    water: loadAsset<Texture>(() => requireAsset("../Textures/tex_water.png") as Texture),
+};
+const TEXTURED_MATERIAL: Material | null = loadAsset<Material>(() => requireAsset("../Materials/WarTableTextured.mat") as Material);
+
+/** How many cm one texture tile covers, per colour. */
+const TEXTURE_OF: { [color: string]: { name: string; tileCm: number } } = {
+    tent: { name: "fabric", tileCm: 2.2 },
+    tentShade: { name: "fabric", tileCm: 2.2 },
+    rock: { name: "rock", tileCm: 5 },
+    stone: { name: "rock", tileCm: 4 },
+    grass: { name: "grass", tileCm: 3.5 },
+    grassTop: { name: "grass", tileCm: 3.5 },
+    meadow: { name: "grass", tileCm: 4 },
+    wood: { name: "wood", tileCm: 3 },
+    plank: { name: "wood", tileCm: 3 },
+    woodDark: { name: "wood", tileCm: 3 },
+    freshWood: { name: "wood", tileCm: 3 },
+    pole: { name: "wood", tileCm: 3 },
+    dirt: { name: "dirt", tileCm: 4 },
+    dirtLight: { name: "dirt", tileCm: 4 },
+    water: { name: "water", tileCm: 6 },
+    waterMid: { name: "water", tileCm: 6 },
+    waterDeep: { name: "water", tileCm: 6 },
+};
+
+function loadAsset<T>(load: () => T): T | null {
+    try {
+        return load() || null;
+    } catch (error) {
+        print(LOG_PREFIX + " asset missing: " + error);
+        return null;
+    }
+}
 
 /** A colour key that names a concrete colour; what "team" resolves to. */
 type OwnerKey = Exclude<ColorKey, "team">;
@@ -40,16 +122,21 @@ type OwnerKey = Exclude<ColorKey, "team">;
 interface FaceBatch {
     rgb: number[];
     faces: Face[];
+    texture: string;
+    tileCm: number;
 }
 
 /** Owner used by pieces that belong to no side. */
 const NEUTRAL_OWNER: OwnerKey = "trim";
 
-/** Unit direction toward the imagined light: above, left of and in front of the table. */
-const LIGHT_DIRECTION: Vec3Like = { x: -0.62, y: 0.7, z: 0.355 };
+/** Unit direction toward the imagined light: a low evening sun left of and in front of the table. */
+const LIGHT_DIRECTION: Vec3Like = { x: -0.74, y: 0.5, z: 0.45 };
 /** Brightness of faces turned away from the light; kept high for the additive display. */
-const SHADE_AMBIENT = 0.56;
-const SHADE_DIFFUSE = 0.62;
+const SHADE_AMBIENT = 0.58;
+const SHADE_DIFFUSE = 0.58;
+/** Lit faces lean warm (amber), shaded faces stay a touch cool and soft. */
+const WARM_LIT = [1.0, 0.9, 0.74];
+const COOL_SHADE = [0.9, 0.9, 0.96];
 /** Shades snap to this step so nearly parallel faces share one material. */
 const SHADE_STEP = 0.04;
 
@@ -98,6 +185,11 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     private saboteurObjects: (SceneObject | null)[] = [];
     private saboteurTargets: (SceneObject | null)[] = [];
     private allMaterials: Material[] = [];
+    private texturedBase: Material | null = null;
+    private textures: { [name: string]: Texture | null } = {};
+    private glows: { handle: GlowHandle; alpha: number }[] = [];
+    private fadeLevel = 1;
+    private living: LivingParts = { soldierBodies: [], generalHeads: [], flags: [], flames: [], fireGlow: [], smoke: [], ripples: [] };
     private evidenceTicks: SceneObject[] = [];
     private saboteurTicks: (SceneObject | null)[] = [];
     /** Called with the round index when the player pinches that round's evidence clue. */
@@ -125,6 +217,9 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         content.enabled = false;
         this.content = content;
 
+        this.texturedBase = TEXTURED_MATERIAL;
+        this.textures = TEXTURES;
+
         const staticMaterials = new Map<string, Material>();
         this.createPiece(TABLETOP_NAME, TABLETOP, content, staticMaterials);
         this.buildGenerals(content, staticMaterials);
@@ -135,10 +230,23 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             return unit;
         });
         this.buildRoundSets(content, staticMaterials);
+        this.buildDecor(content, staticMaterials);
+    }
+
+    /** The parts the idle motion drives (empty until built). */
+    getLivingParts(): LivingParts {
+        return this.living;
+    }
+
+    /** Sets a translucent piece's strength (0..1); the board's fade is applied on top. */
+    setGlow(handle: GlowHandle, strength: number): void {
+        const pass = handle.material.mainPass;
+        pass.baseColor = new vec4(handle.rgb[0], handle.rgb[1], handle.rgb[2], Math.max(0, Math.min(1, strength)) * this.fadeLevel);
     }
 
     /** Fades every board piece together: 1 is fully solid, 0 fully gone. */
     setFade(alpha: number): void {
+        this.fadeLevel = alpha;
         this.applyAlpha(this.allMaterials, alpha);
     }
 
@@ -259,8 +367,108 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             const general = GENERALS[i];
             const figure = this.createChild(general.id + "Figure", parent);
             figure.getTransform().setLocalPosition(this.toVec3(general.position));
-            this.addSolids(figure, GENERAL_PARTS, general.id, materials);
+            this.addSolids(this.createChild("Shadow", figure), GENERAL_SHADOW, NEUTRAL_OWNER, materials);
+            this.addSolids(this.createChild("Body", figure), GENERAL_BODY_PARTS, general.id, materials);
+            // The head turns on its own about the neck.
+            const head = this.createChild("Head", figure);
+            head.getTransform().setLocalPosition(this.toVec3(GENERAL_HEAD_PIVOT));
+            this.addSolids(head, GENERAL_HEAD_PARTS, general.id, materials);
+            this.living.generalHeads.push(head);
         }
+    }
+
+    /** Table edge, flags, ground detail, shadows and the animated pieces of each round. */
+    private buildDecor(content: SceneObject, materials: Map<string, Material>): void {
+        this.addSolids(this.createChild("TableEdge", content), tableEdge(), NEUTRAL_OWNER, materials);
+
+        for (let i = 0; i < FLAG_SLOTS.length; i++) {
+            const slot = FLAG_SLOTS[i];
+            const root = this.createChild("Flag_" + slot.general, content);
+            root.getTransform().setLocalPosition(new vec3(slot.x, 0, slot.z));
+            this.addSolids(this.createChild("Pole", root), FLAG_POLE, NEUTRAL_OWNER, materials);
+            // The cloth hangs from a hinge just below the pole's top and waves outward.
+            let parent = this.createChild("Cloth", root);
+            parent.getTransform().setLocalPosition(new vec3(slot.side * 0.15, 7.2, 0));
+            if (slot.side < 0) {
+                parent.getTransform().setLocalRotation(quat.angleAxis(Math.PI, vec3.up()));
+            }
+            const segments: SceneObject[] = [];
+            for (let k = 0; k < FLAG_SEGMENTS; k++) {
+                const segment = this.createChild("Segment" + k, parent);
+                if (k > 0) {
+                    segment.getTransform().setLocalPosition(new vec3(FLAG_SEGMENT_WIDTH, 0, 0));
+                }
+                this.addSolids(segment, flagSegment(k), slot.general, materials);
+                segments.push(segment);
+                parent = segment;
+            }
+            this.living.flags.push(segments);
+        }
+
+        for (let i = 0; i < ROUND_DECOR.length; i++) {
+            const group = this.roundGroups[i];
+            const decor = ROUND_DECOR[i];
+            this.addSolids(this.createChild("Ground", group), decor.ground, NEUTRAL_OWNER, materials);
+            this.addSolids(this.createChild("Shadows", group), decor.shadows, NEUTRAL_OWNER, materials);
+            for (let j = 0; j < decor.pieces.length; j++) {
+                this.createRoundPiece(i, decor.pieces[j], group, materials);
+            }
+        }
+        this.buildCampFireLife(this.roundGroups[0], materials);
+        this.buildRiverRipples(this.roundGroups[1], materials);
+    }
+
+    /** Flickering flame tongues, a soft orange light on the ground and rising smoke at the camp fire. */
+    private buildCampFireLife(group: SceneObject, materials: Map<string, Material>): void {
+        for (let i = 0; i < FLAME_TONGUES.length; i++) {
+            const tongue = FLAME_TONGUES[i];
+            const object = this.createChild("FlameTongue" + i, group);
+            object.getTransform().setLocalPosition(this.toVec3(FIRE_FOOT));
+            this.addSolids(object, tongue.solids, NEUTRAL_OWNER, materials);
+            this.living.flames.push({ object: object, phase: tongue.phase, speed: tongue.speed });
+        }
+        for (let i = 0; i < FIRE_GLOW_RINGS.length; i++) {
+            const ring = FIRE_GLOW_RINGS[i];
+            const object = this.createChild("FireLight" + i, group);
+            const visual = object.createComponent("Component.RenderMeshVisual");
+            visual.mesh = this.createMesh(solidFaces(glowRing(ring.radius, 0.045 + i * 0.004)), 0);
+            const handle = this.createGlow(FIRE_GLOW_RGB, ring.alpha);
+            visual.mainMaterial = handle.material;
+            this.living.fireGlow.push(handle);
+        }
+        for (let i = 0; i < SMOKE_COUNT; i++) {
+            const object = this.createChild("Smoke" + i, group);
+            object.getTransform().setLocalPosition(this.toVec3(SMOKE_START));
+            const visual = object.createComponent("Component.RenderMeshVisual");
+            visual.mesh = this.createMesh(solidFaces(box(0, 0, 0, SMOKE_SIZE, SMOKE_SIZE, SMOKE_SIZE)), 0);
+            const handle = this.createGlow([0.92, 0.88, 0.84], 0);
+            visual.mainMaterial = handle.material;
+            this.living.smoke.push({ object: object, glow: handle });
+        }
+    }
+
+    /** Slow ripple streaks drifting down the river. */
+    private buildRiverRipples(group: SceneObject, materials: Map<string, Material>): void {
+        for (let i = 0; i < RIPPLES.length; i++) {
+            const ripple = RIPPLES[i];
+            const object = this.createChild("Ripple" + i, group);
+            object.getTransform().setLocalPosition(new vec3(ripple.x, 0.15, ripple.z0));
+            this.addSolids(object, [{ solid: box(0, 0, 0, ripple.width, 0.05, ripple.length), color: "foam" }], NEUTRAL_OWNER, materials);
+            this.living.ripples.push({ object: object, x: ripple.x, z0: ripple.z0, length: ripple.length, speed: ripple.speed });
+        }
+    }
+
+    /** A see-through material the idle motion drives (it is not part of the opaque fade list). */
+    private createGlow(rgb: number[], alpha: number): GlowHandle {
+        const material = this.baseMaterial.clone();
+        const pass = material.mainPass;
+        pass.blendMode = BlendMode.Normal;
+        pass.depthTest = true;
+        pass.depthWrite = false;
+        pass.baseColor = new vec4(rgb[0], rgb[1], rgb[2], alpha * this.fadeLevel);
+        const handle: GlowHandle = { material: material, rgb: rgb };
+        this.glows.push({ handle: handle, alpha: alpha });
+        return handle;
     }
 
     private buildRoundSets(parent: SceneObject, materials: Map<string, Material>): void {
@@ -367,11 +575,16 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         const object = this.createChild(slot.id, parent);
         object.getTransform().setLocalPosition(this.toVec3(slot.position));
         const materials = new Map<string, Material>();
-        this.addSolids(object, SOLDIER_PARTS, owner, materials);
+        // The shadow stays put; the body shifts its weight on top of the army's walk.
+        this.addSolids(this.createChild("Shadow", object), SOLDIER_SHADOW, NEUTRAL_OWNER, materials);
+        const body = this.createChild("Body", object);
+        this.addSolids(body, SOLDIER_PARTS, owner, materials);
+        this.living.soldierBodies.push(body);
         const owned = Array.from(materials.values());
         return {
             id: slot.id,
             object: object,
+            body: body,
             home: this.toVec3(slot.position),
             setAlpha: (alpha: number) => this.applyAlpha(owned, alpha),
         };
@@ -396,7 +609,7 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         return object;
     }
 
-    /** Adds one visual per final colour so faces of equal colour share a draw call. */
+    /** Adds one visual per final colour and texture so faces of equal look share a draw call. */
     private addSolids(
         object: SceneObject,
         solids: ColoredSolid[],
@@ -406,14 +619,15 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         const batches = new Map<string, FaceBatch>();
         for (let i = 0; i < solids.length; i++) {
             const base = this.baseRgb(solids[i].color, owner);
+            const texture = this.textureFor(solids[i].color);
             const faces = solidFaces(solids[i].solid);
             for (let j = 0; j < faces.length; j++) {
-                const shade = this.faceShade(faces[j].normal);
-                const rgb = [base[0] * shade, base[1] * shade, base[2] * shade];
-                const key = rgb.map((channel) => channel.toFixed(4)).join(",");
+                const tone = this.faceTone(faces[j].normal);
+                const rgb = [base[0] * tone[0], base[1] * tone[1], base[2] * tone[2]];
+                const key = rgb.map((channel) => channel.toFixed(4)).join(",") + "|" + (texture ? texture.name : "");
                 let batch = batches.get(key);
                 if (!batch) {
-                    batch = { rgb: rgb, faces: [] };
+                    batch = { rgb: rgb, faces: [], texture: texture ? texture.name : "", tileCm: texture ? texture.tileCm : 0 };
                     batches.set(key, batch);
                 }
                 batch.faces.push(faces[j]);
@@ -423,16 +637,28 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         batches.forEach((batch, key) => {
             let material = materials.get(key);
             if (!material) {
-                material = this.createMaterial(batch.rgb);
+                material = this.createMaterial(batch.rgb, batch.texture);
                 materials.set(key, material);
             }
             const visual = object.createComponent("Component.RenderMeshVisual");
-            visual.mesh = this.createMesh(batch.faces);
+            visual.mesh = this.createMesh(batch.faces, batch.tileCm);
             visual.mainMaterial = material;
         });
     }
 
+    /** The texture a colour carries, when it has one and the asset loaded. */
+    private textureFor(key: ColorKey): { name: string; tileCm: number } | null {
+        const entry = TEXTURE_OF[key];
+        if (!entry || !this.texturedBase || !this.textures[entry.name]) {
+            return null;
+        }
+        return entry;
+    }
+
     private baseRgb(key: ColorKey, owner: OwnerKey): number[] {
+        if (key === "teamDark") {
+            return this.baseRgb("team", owner).map((channel) => channel * 0.72);
+        }
         const resolved: OwnerKey = key === "team" ? owner : key;
         switch (resolved) {
             case "terrain":
@@ -450,18 +676,24 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         }
     }
 
-    /** Baked directional shading for the unlit material, from the face normal. */
-    private faceShade(normal: Vec3Like): number {
+    /** Baked directional shading for the unlit material: brightness and warmth from the face normal. */
+    private faceTone(normal: Vec3Like): number[] {
         const facing =
             normal.x * LIGHT_DIRECTION.x + normal.y * LIGHT_DIRECTION.y + normal.z * LIGHT_DIRECTION.z;
-        const shade = SHADE_AMBIENT + SHADE_DIFFUSE * Math.max(0, facing);
-        return Math.min(1, Math.round(shade / SHADE_STEP) * SHADE_STEP);
+        const lit = Math.max(0, facing);
+        const shade = Math.min(1, Math.round((SHADE_AMBIENT + SHADE_DIFFUSE * lit) / SHADE_STEP) * SHADE_STEP);
+        const warm = Math.round(Math.min(1, lit) * 5) / 5;
+        return [0, 1, 2].map((i) => shade * (COOL_SHADE[i] + (WARM_LIT[i] - COOL_SHADE[i]) * warm));
     }
 
-    private createMaterial(rgb: number[]): Material {
-        const material = this.baseMaterial.clone();
+    private createMaterial(rgb: number[], texture: string = ""): Material {
+        const source = texture && this.texturedBase ? this.texturedBase : this.baseMaterial;
+        const material = source.clone();
         this.allMaterials.push(material);
         const pass = material.mainPass;
+        if (texture && this.textures[texture]) {
+            pass.baseTex = this.textures[texture];
+        }
         pass.blendMode = BlendMode.Disabled;
         pass.depthTest = true;
         pass.depthWrite = true;
@@ -469,7 +701,8 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         return material;
     }
 
-    private createMesh(faces: Face[]): RenderMesh {
+    /** `tileCm` > 0 maps the faces to texture coordinates by projecting along their dominant axis. */
+    private createMesh(faces: Face[], tileCm: number): RenderMesh {
         const builder = new MeshBuilder([
             { name: "position", components: 3 },
             { name: "normal", components: 3, normalized: true },
@@ -486,7 +719,24 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             const corners = faces[i].vertices;
             for (let j = 0; j < corners.length; j++) {
                 const corner = corners[j];
-                vertices.push(corner.x, corner.y, corner.z, normal.x, normal.y, normal.z, 0, 0);
+                let u = 0;
+                let v = 0;
+                if (tileCm > 0) {
+                    const ax = Math.abs(normal.x);
+                    const ay = Math.abs(normal.y);
+                    const az = Math.abs(normal.z);
+                    if (ay >= ax && ay >= az) {
+                        u = corner.x / tileCm;
+                        v = corner.z / tileCm;
+                    } else if (ax >= az) {
+                        u = corner.z / tileCm;
+                        v = corner.y / tileCm;
+                    } else {
+                        u = corner.x / tileCm;
+                        v = corner.y / tileCm;
+                    }
+                }
+                vertices.push(corner.x, corner.y, corner.z, normal.x, normal.y, normal.z, u, v);
             }
             // Fan triangulation; the corners already run counter-clockwise from outside.
             for (let j = 1; j < corners.length - 1; j++) {

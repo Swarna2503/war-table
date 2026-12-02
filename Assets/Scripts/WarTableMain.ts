@@ -35,6 +35,9 @@ import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
 import { WarTablePromptUI } from "./WarTablePromptUI";
+import { WarTableLiving } from "./WarTableLiving";
+import { WarTableAudio } from "./WarTableAudio";
+import { ROUNDS } from "./WarTableRules";
 
 /** Seconds for the board to fade out, and again to fade in, around a re-placement. */
 const RECENTER_FADE_SECONDS = 0.3;
@@ -130,6 +133,8 @@ export class WarTableMain extends BaseScriptComponent {
     private viewPhase: Phase = "placing";
     private promptUI: WarTablePromptUI;
     private started: boolean = false;
+    private living!: WarTableLiving;
+    private audio!: WarTableAudio;
     /** The board re-placement at a round start: fade out, re-place, fade in. */
     private fadeStage: "none" | "out" | "in" = "none";
     private fadeTime: number = 0;
@@ -332,8 +337,27 @@ export class WarTableMain extends BaseScriptComponent {
             this.flow.nextResult();
         });
 
+        this.living = new WarTableLiving(this.sceneBuilder);
+        this.audio = new WarTableAudio(this.getSceneObject());
         this.started = true;
         print(LOG_PREFIX + " ready, waiting for the camera to settle before placement");
+    }
+
+    /** Feeds the sound cues from the flow's state. */
+    private updateAudio(dt: number): void {
+        const phase = this.flow.getPhase();
+        const round = ROUNDS[this.flow.getRoundNumber() - 1];
+        const choice = this.flow.getLastChoice();
+        this.audio.update(dt, {
+            placed: this.placement.isPlaced(),
+            phase: phase,
+            evidence: this.flow.getEvidenceCount(),
+            saboteurFound: this.flow.getSaboteurFound(),
+            won: this.flow.getWon(),
+            plan: round && choice ? round.plans[choice] : null,
+            bad: !!round && !!choice && choice !== round.correct,
+            movementSeconds: this.movementSeconds,
+        });
     }
 
     private onUpdate(): void {
@@ -341,6 +365,8 @@ export class WarTableMain extends BaseScriptComponent {
             return;
         }
         const dt = getDeltaTime();
+        this.living.update(dt);
+        this.updateAudio(dt);
         if (this.placement.isPlaced()) {
             this.updateFade(dt);
             this.flow.update(dt);

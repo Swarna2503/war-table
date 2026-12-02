@@ -191,6 +191,8 @@ export interface UnitHandle {
     object: SceneObject;
     /** Base (feet) position, local to the object's parent. */
     home: Vec3Like;
+    /** Child that carries the meshes, so idle motion never fights the army's walk. */
+    body?: SceneObject;
     /** 1 = opaque; below 1 the piece is alpha blended. */
     setAlpha(alpha: number): void;
 }

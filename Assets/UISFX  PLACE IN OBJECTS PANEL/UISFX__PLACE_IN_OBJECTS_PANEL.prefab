@@ -1,0 +1,686 @@
+- !<ObjectPrefab/8c45e7fd-3702-436d-a917-e26ce101300f>
+  PackagePath: UISFX__PLACE_IN_OBJECTS_PANEL
+  objects:
+    - !<own> 84edc71c-8a78-47b4-bb0e-2006233f1fb6
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<AudioComponent/00c4a80a-4e64-4a96-b968-58dbdcf89078>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> fe66b662-64bb-4d89-9f51-ca887813a7fb
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/0570079f-0dd8-483d-b0cd-973d024fb56d>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 313c6d3d-f31e-435f-83b0-236fdd365d69
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/0670188c-e467-448c-bb1a-8f11a4817458>
+  PrefabRemaps:
+    []
+  Name: Tap Click 2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ec7c1da3-5dc1-4c21-b73e-4931dac412ed
+- !<SceneObject/0fb88563-44ae-40b2-a9ab-bd8c5d74afd6>
+  PrefabRemaps:
+    []
+  Name: Tap Jump
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> da8ceb98-b7a2-451c-9200-28a213e6f1fa
+- !<AudioComponent/1073737c-3c93-4692-9e12-fadd87b40e48>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> a3eddda3-b118-45a6-86b0-2efb2a2c97d0
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/1a279986-9f47-420b-8eb8-e2085839eda0>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 51278e5d-e39b-4594-a885-4548f9ef9ba1
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/26fe2da6-8343-436f-a869-9feb45ca3902>
+  PrefabRemaps:
+    []
+  Name: Upgrade
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4e361b76-f012-4771-bf74-b74ba43c4d89
+- !<SceneObject/273695f6-4fac-444c-aaba-d945f6af4637>
+  PrefabRemaps:
+    []
+  Name: Notification 4
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4c124bcf-057f-4ffd-9787-a69331219fc6
+- !<SceneObject/35f1305d-2fd4-42b7-ab3c-5bcc0f056602>
+  PrefabRemaps:
+    []
+  Name: Bubble Low
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 623fe8d5-8ef3-4a6c-8c42-4a42f1524d3f
+- !<SceneObject/37207be8-d3fc-4825-9550-473ff84986b4>
+  PrefabRemaps:
+    []
+  Name: Tap Click 4
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> b149eaea-6e60-4c30-973d-038b0006b097
+- !<SceneObject/4b2ad4a4-b6e5-4016-a4ce-43d982744f7e>
+  PrefabRemaps:
+    []
+  Name: Bubble Mid
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e7d465f5-68d5-464e-b52f-bf816cc1d613
+- !<AudioComponent/4c124bcf-057f-4ffd-9787-a69331219fc6>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 5dff863d-eb19-4e4d-866e-1f59c2d21d68
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/4cd863ca-16d6-401d-9e56-fe8e0241f066>
+  PrefabRemaps:
+    []
+  Name: Notification 5
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7c9e5cc3-6f6b-4f03-b456-98e7c2253923
+- !<AudioComponent/4e361b76-f012-4771-bf74-b74ba43c4d89>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> a8c7a396-3e05-4722-a6d1-438491b328be
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/539e650d-b936-4fed-8b48-43936af5b873>
+  PrefabRemaps:
+    []
+  Name: Notification 2
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ae88b11c-6949-4e1b-8e89-207d615bf928
+- !<SceneObject/54bcc838-5b22-496b-9083-f45f11a4cc0f>
+  PrefabRemaps:
+    []
+  Name: Tap Click 7
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1a279986-9f47-420b-8eb8-e2085839eda0
+- !<AudioComponent/57e532e4-1eef-406b-b9a8-d7eb4be1bbef>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> df13fa77-7068-4811-9ad6-edb19b3a1042
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/623fe8d5-8ef3-4a6c-8c42-4a42f1524d3f>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 0352cd48-ef81-41d6-b2aa-c08730aa87f7
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/629ed0be-ef31-40b9-96ab-f1978ead2afc>
+  PrefabRemaps:
+    []
+  Name: Tap Click 3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> ee2e0634-53b7-4c14-806d-952410210458
+- !<AudioComponent/69d0640f-3240-42e5-8cb7-01289b29ef18>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 7c7b2087-e770-494d-9690-be9a6b60cb7d
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/7c9e5cc3-6f6b-4f03-b456-98e7c2253923>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 0f731b23-7872-430b-b76c-cf55cd25dbc3
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/81aaba5a-3163-428b-9497-5e29d184c138>
+  PrefabRemaps:
+    []
+  Name: Notification 6
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> cba4624e-f88f-4f76-87d4-4140781875bb
+- !<SceneObject/8327f205-b145-435b-b829-a799daa30ae3>
+  PrefabRemaps:
+    []
+  Name: Tap Click 6
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1073737c-3c93-4692-9e12-fadd87b40e48
+- !<SceneObject/84edc71c-8a78-47b4-bb0e-2006233f1fb6>
+  PrefabRemaps:
+    - 00c4a80a-4e64-4a96-b968-58dbdcf89078: 00c4a80a-4e64-4a96-4697-a72423076f87
+    - 0570079f-0dd8-483d-b0cd-973d024fb56d: 0570079f-0dd8-483d-4f32-68c2fdb04a92
+    - 0670188c-e467-448c-bb1a-8f11a4817458: 0670188c-e467-448c-44e5-70ee5b7e8ba7
+    - 0fb88563-44ae-40b2-a9ab-bd8c5d74afd6: 0fb88563-44ae-40b2-5654-4273a28b5029
+    - 1073737c-3c93-4692-9e12-fadd87b40e48: 1073737c-3c93-4692-61ed-0522784bf1b7
+    - 1a279986-9f47-420b-8eb8-e2085839eda0: 1a279986-9f47-420b-7147-1df7a7c6125f
+    - 26fe2da6-8343-436f-a869-9feb45ca3902: 26fe2da6-8343-436f-5796-6014ba35c6fd
+    - 273695f6-4fac-444c-aaba-d945f6af4637: 273695f6-4fac-444c-5545-26ba0950b9c8
+    - 35f1305d-2fd4-42b7-ab3c-5bcc0f056602: 35f1305d-2fd4-42b7-54c3-a433f0fa99fd
+    - 37207be8-d3fc-4825-9550-473ff84986b4: 37207be8-d3fc-4825-6aaf-b8c007b6794b
+    - 4b2ad4a4-b6e5-4016-a4ce-43d982744f7e: 4b2ad4a4-b6e5-4016-5b31-bc267d8bb081
+    - 4c124bcf-057f-4ffd-9787-a69331219fc6: 4c124bcf-057f-4ffd-6878-596ccede6039
+    - 4cd863ca-16d6-401d-9e56-fe8e0241f066: 4cd863ca-16d6-401d-61a9-0171fdbe0f99
+    - 4e361b76-f012-4771-bf74-b74ba43c4d89: 4e361b76-f012-4771-408b-48b45bc3b276
+    - 539e650d-b936-4fed-8b48-43936af5b873: 539e650d-b936-4fed-74b7-bc6c950a478c
+    - 54bcc838-5b22-496b-9083-f45f11a4cc0f: 54bcc838-5b22-496b-6f7c-0ba0ee5b33f0
+    - 57e532e4-1eef-406b-b9a8-d7eb4be1bbef: 57e532e4-1eef-406b-4657-2814b41e4410
+    - 623fe8d5-8ef3-4a6c-8c42-4a42f1524d3f: 623fe8d5-8ef3-4a6c-73bd-b5bd0eadb2c0
+    - 629ed0be-ef31-40b9-96ab-f1978ead2afc: 629ed0be-ef31-40b9-6954-0e687152d503
+    - 69d0640f-3240-42e5-8cb7-01289b29ef18: 69d0640f-3240-42e5-7348-fed764d610e7
+    - 7c9e5cc3-6f6b-4f03-b456-98e7c2253923: 7c9e5cc3-6f6b-4f03-4ba9-67183ddac6dc
+    - 81aaba5a-3163-428b-9497-5e29d184c138: 81aaba5a-3163-428b-6b68-a1d62e7b3ec7
+    - 8327f205-b145-435b-b829-a799daa30ae3: 8327f205-b145-435b-47d6-5866255cf51c
+    - 84edc71c-8a78-47b4-bb0e-2006233f1fb6: 84edc71c-8a78-47b4-44f1-dff9dcc0e049
+    - 8984885a-6ef5-46fa-8e6e-27c7e8bdce27: 8984885a-6ef5-46fa-7191-d838174231d8
+    - 911d2fa2-d8f5-4c4a-8001-bf5dd19a417b: 911d2fa2-d8f5-4c4a-7ffe-40a22e65be84
+    - a2f4a205-5fd9-4f73-bcfa-2bbbf285d7cc: a2f4a205-5fd9-4f73-4305-d4440d7a2833
+    - ae88b11c-6949-4e1b-8e89-207d615bf928: ae88b11c-6949-4e1b-7176-df829ea406d7
+    - b149eaea-6e60-4c30-973d-038b0006b097: b149eaea-6e60-4c30-68c2-fc74fff94f68
+    - c0bfdaa4-e1c7-4f14-b39a-cd109538e25e: c0bfdaa4-e1c7-4f14-4c65-32ef6ac71da1
+    - cba4624e-f88f-4f76-87d4-4140781875bb: cba4624e-f88f-4f76-782b-bebf87e78a44
+    - d1db343a-29c0-4a7c-add7-964e9a9a73cd: d1db343a-29c0-4a7c-5228-69b165658c32
+    - da8ceb98-b7a2-451c-9200-28a213e6f1fa: da8ceb98-b7a2-451c-6dff-d75dec190e05
+    - e26d9916-6c73-414f-b21b-b7074838c4f4: e26d9916-6c73-414f-4de4-48f8b7c73b0b
+    - e7d465f5-68d5-464e-b52f-bf816cc1d613: e7d465f5-68d5-464e-4ad0-407e933e29ec
+    - ec1a579e-0f3c-42ce-b6bb-0c900b1f85ed: ec1a579e-0f3c-42ce-4944-f36ff4e07a12
+    - ec7c1da3-5dc1-4c21-b73e-4931dac412ed: ec7c1da3-5dc1-4c21-48c1-b6ce253bed12
+    - ee2e0634-53b7-4c14-806d-952410210458: ee2e0634-53b7-4c14-7f92-6adbefdefba7
+    - efc26bbb-6da5-432b-a8d4-4036a761c121: efc26bbb-6da5-432b-572b-bfc9589e3ede
+  Name: UISFX  PLACE IN OBJECTS PANEL
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 35f1305d-2fd4-42b7-ab3c-5bcc0f056602
+    - !<own> 4b2ad4a4-b6e5-4016-a4ce-43d982744f7e
+    - !<own> ec1a579e-0f3c-42ce-b6bb-0c900b1f85ed
+    - !<own> 8984885a-6ef5-46fa-8e6e-27c7e8bdce27
+    - !<own> 539e650d-b936-4fed-8b48-43936af5b873
+    - !<own> e26d9916-6c73-414f-b21b-b7074838c4f4
+    - !<own> 273695f6-4fac-444c-aaba-d945f6af4637
+    - !<own> 4cd863ca-16d6-401d-9e56-fe8e0241f066
+    - !<own> 81aaba5a-3163-428b-9497-5e29d184c138
+    - !<own> efc26bbb-6da5-432b-a8d4-4036a761c121
+    - !<own> 0670188c-e467-448c-bb1a-8f11a4817458
+    - !<own> 629ed0be-ef31-40b9-96ab-f1978ead2afc
+    - !<own> 37207be8-d3fc-4825-9550-473ff84986b4
+    - !<own> d1db343a-29c0-4a7c-add7-964e9a9a73cd
+    - !<own> 8327f205-b145-435b-b829-a799daa30ae3
+    - !<own> 54bcc838-5b22-496b-9083-f45f11a4cc0f
+    - !<own> a2f4a205-5fd9-4f73-bcfa-2bbbf285d7cc
+    - !<own> 0fb88563-44ae-40b2-a9ab-bd8c5d74afd6
+    - !<own> 26fe2da6-8343-436f-a869-9feb45ca3902
+  Components:
+    []
+- !<SceneObject/8984885a-6ef5-46fa-8e6e-27c7e8bdce27>
+  PrefabRemaps:
+    []
+  Name: Notification 1
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 911d2fa2-d8f5-4c4a-8001-bf5dd19a417b
+- !<AudioComponent/911d2fa2-d8f5-4c4a-8001-bf5dd19a417b>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 8b6ca7b1-c8a4-44ec-be52-8484ed99f8a2
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/a2f4a205-5fd9-4f73-bcfa-2bbbf285d7cc>
+  PrefabRemaps:
+    []
+  Name: Tap Click 8
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> c0bfdaa4-e1c7-4f14-b39a-cd109538e25e
+- !<AudioComponent/ae88b11c-6949-4e1b-8e89-207d615bf928>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 237039cc-07d4-4e9c-bcdd-fb20d822db35
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/b149eaea-6e60-4c30-973d-038b0006b097>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 75d14955-16ca-44b9-a06e-28626a7977aa
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/c0bfdaa4-e1c7-4f14-b39a-cd109538e25e>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 3014dc83-0d95-41f1-9834-abf564b5d90b
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/cba4624e-f88f-4f76-87d4-4140781875bb>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> e2f83e82-31ed-4de8-9c20-e5320441f9c5
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/d1db343a-29c0-4a7c-add7-964e9a9a73cd>
+  PrefabRemaps:
+    []
+  Name: Tap Click 5
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 00c4a80a-4e64-4a96-b968-58dbdcf89078
+- !<AudioComponent/da8ceb98-b7a2-451c-9200-28a213e6f1fa>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> 4816935e-4b93-4d8e-8158-848550a2efa2
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/e26d9916-6c73-414f-b21b-b7074838c4f4>
+  PrefabRemaps:
+    []
+  Name: Notification 3
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 57e532e4-1eef-406b-b9a8-d7eb4be1bbef
+- !<AudioComponent/e7d465f5-68d5-464e-b52f-bf816cc1d613>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> be09edd7-1120-488c-9ac7-1ba1078bcb8a
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/ec1a579e-0f3c-42ce-b6bb-0c900b1f85ed>
+  PrefabRemaps:
+    []
+  Name: Bubble High
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 69d0640f-3240-42e5-8cb7-01289b29ef18
+- !<AudioComponent/ec7c1da3-5dc1-4c21-b73e-4931dac412ed>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> b952effb-81b9-49e7-9782-eab4d1b39eaf
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<AudioComponent/ee2e0634-53b7-4c14-806d-952410210458>
+  PrefabRemaps:
+    []
+  Name: Audio
+  Enabled: true
+  AudioTrack: !<reference> a7c22f44-58a9-4836-8f81-8a0867544d8b
+  EnableAutoplayLoop: false
+  Volume: 1.000000
+  EnableMixToSnap: false
+  RecordVolume: 1.000000
+  EnableSpatialAudio: false
+  EnableDistanceEffect: false
+  CurveType: Inverse
+  MinDistance: 0.000000
+  MaxDistance: 100.000000
+  EnableDirectivityEffect: false
+  EnablePositionEffect: false
+- !<SceneObject/efc26bbb-6da5-432b-a8d4-4036a761c121>
+  PrefabRemaps:
+    []
+  Name: Tap Click 1
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 0570079f-0dd8-483d-b0cd-973d024fb56d

@@ -52,9 +52,24 @@ export type FixedColorKey =
     | "flameCore"
     | "skin"
     | "tick"
-    | "trim";
-/** "terrain", "ally", "enemy", "rao", "meera" are Inspector colours; "team" = owner's colour. */
-export type ColorKey = FixedColorKey | "terrain" | "ally" | "enemy" | "rao" | "meera" | "team";
+    | "trim"
+    | "meadow"
+    | "waterMid"
+    | "waterDeep"
+    | "boot"
+    | "belt"
+    | "steel"
+    | "dirt"
+    | "dirtLight"
+    | "woodDark"
+    | "shadowSoft"
+    | "shadowDeep"
+    | "tentStripe"
+    | "rope"
+    | "pole"
+    | "ember";
+/** "terrain", "ally", "enemy", "rao", "meera" are Inspector colours; "team" = owner's colour, "teamDark" a deeper shade of it. */
+export type ColorKey = FixedColorKey | "terrain" | "ally" | "enemy" | "rao" | "meera" | "team" | "teamDark";
 
 /** RGB 0..1. No dark values: the display is additive. */
 export const FIXED_COLORS: Record<FixedColorKey, number[]> = {
@@ -75,6 +90,22 @@ export const FIXED_COLORS: Record<FixedColorKey, number[]> = {
     skin: [0.95, 0.76, 0.58],
     tick: [0.5, 1.0, 0.55],
     trim: [0.96, 0.94, 0.86],
+    // Warm and never dark: the display is additive.
+    meadow: [0.7, 0.8, 0.46],
+    waterMid: [0.24, 0.56, 0.92],
+    waterDeep: [0.16, 0.42, 0.82],
+    boot: [0.66, 0.48, 0.3],
+    belt: [0.8, 0.56, 0.28],
+    steel: [0.82, 0.86, 0.92],
+    dirt: [0.74, 0.58, 0.38],
+    dirtLight: [0.86, 0.7, 0.48],
+    woodDark: [0.58, 0.38, 0.22],
+    shadowSoft: [0.72, 0.62, 0.42],
+    shadowDeep: [0.6, 0.5, 0.34],
+    tentStripe: [0.9, 0.78, 1.0],
+    rope: [0.9, 0.8, 0.6],
+    pole: [0.7, 0.5, 0.3],
+    ember: [1.0, 0.7, 0.25],
 };
 
 export interface ColoredSolid {
@@ -290,20 +321,35 @@ function orientedFace(vertices: Vec3Like[], solidMiddle: Vec3Like): Face {
 // ---------------------------------------------------------------- Board ----
 
 export const TABLETOP_NAME = "VirtualTabletopStandIn";
+/** A wooden slab with a thin meadow on top; the top surface stays exactly at y = 0. */
 export const TABLETOP: Piece = {
     id: TABLETOP_NAME,
-    solids: [{ solid: box(0, -0.5, 0, 50, 1, 35), color: "terrain" }],
+    solids: [
+        { solid: box(0, -0.51, 0, 50, 0.98, 35), color: "wood" },
+        { solid: box(0, -0.01, 0, 50, 0.02, 35), color: "meadow" },
+    ],
 };
 
 // -------------------------------------------------------------- Figures ----
 
-/** Soldier solids relative to the feet; fits 1.8 x 4 x 1.4. */
+/** Soldier solids relative to the feet; fits 1.8 x 4 x 1.4 (the shield stands 0.12 proud of the chest). */
 export const SOLDIER_SIZE: Vec3Like = point(1.8, 4, 1.4);
 export const SOLDIER_PARTS: ColoredSolid[] = [
-    { solid: box(-0.42, 0.7, 0, 0.6, 1.4, 0.9), color: "team" },
-    { solid: box(0.42, 0.7, 0, 0.6, 1.4, 0.9), color: "team" },
-    { solid: box(0, 2.25, 0, 1.8, 1.7, 1.4), color: "team" },
-    { solid: box(0, 3.55, 0, 1.0, 0.9, 1.0), color: "team" },
+    // Boots and legs.
+    { solid: box(-0.42, 0.2, 0, 0.6, 0.4, 0.9), color: "boot" },
+    { solid: box(0.42, 0.2, 0, 0.6, 0.4, 0.9), color: "boot" },
+    { solid: box(-0.42, 0.9, 0, 0.6, 1.0, 0.9), color: "team" },
+    { solid: box(0.42, 0.9, 0, 0.6, 1.0, 0.9), color: "team" },
+    // Belt, tunic and steel shoulders.
+    { solid: box(0, 1.55, 0, 1.8, 0.3, 1.4), color: "belt" },
+    { solid: box(0, 2.3, 0, 1.8, 1.2, 1.4), color: "team" },
+    { solid: box(0, 2.95, 0, 1.8, 0.1, 1.4), color: "steel" },
+    // A small round shield on the chest, with a rim.
+    { solid: prism("z", 0.7, 0.8, [[-0.5, 1.85], [0.5, 1.85], [0.6, 2.45], [0, 2.9], [-0.6, 2.45]]), color: "steel" },
+    { solid: prism("z", 0.8, 0.82, [[-0.34, 1.98], [0.34, 1.98], [0.4, 2.4], [0, 2.7], [-0.4, 2.4]]), color: "team" },
+    // Face and helmet.
+    { solid: box(0, 3.3, 0, 1.0, 0.5, 1.0), color: "skin" },
+    { solid: box(0, 3.75, 0, 1.0, 0.4, 1.0), color: "steel" },
 ];
 
 /** Height of the stand that keeps each general clear of the soldiers in front. */
@@ -311,12 +357,24 @@ const STAND = 3.4;
 
 /** General solids relative to the table, stand included; fits 3 x 9.4 x 3. */
 export const GENERAL_SIZE: Vec3Like = point(3, STAND + 6, 3);
-export const GENERAL_PARTS: ColoredSolid[] = [
+/** Stand, torso, belt, shoulders and cape; the head turns on its own (see GENERAL_HEAD_PARTS). */
+export const GENERAL_BODY_PARTS: ColoredSolid[] = [
     { solid: box(0, STAND / 2, 0, 3, STAND, 3), color: "stone" },
     { solid: box(0, STAND + 0.3, 0, 3, 0.6, 3), color: "trim" },
-    { solid: prism("z", -1.0, 1.0, [[-1.4, STAND + 0.6], [1.4, STAND + 0.6], [0.8, STAND + 4.0], [-0.8, STAND + 4.0]]), color: "team" },
-    { solid: box(0, STAND + 4.6, 0, 1.4, 1.2, 1.4), color: "skin" },
-    { solid: prism("z", -0.9, 0.9, [[-1.0, STAND + 5.2], [1.0, STAND + 5.2], [0, STAND + 6.0]]), color: "team" },
+    { solid: prism("z", -1.0, 1.0, [[-1.4, STAND + 0.6], [1.4, STAND + 0.6], [1.2, STAND + 1.2], [-1.2, STAND + 1.2]]), color: "belt" },
+    { solid: prism("z", -1.0, 1.0, [[-1.2, STAND + 1.2], [1.2, STAND + 1.2], [0.9, STAND + 3.6], [-0.9, STAND + 3.6]]), color: "team" },
+    { solid: prism("z", -1.0, 1.0, [[-0.9, STAND + 3.6], [0.9, STAND + 3.6], [0.8, STAND + 4.0], [-0.8, STAND + 4.0]]), color: "steel" },
+    // A cape hanging from the shoulders down the back.
+    { solid: prism("z", -1.4, -1.0, [[-1.35, STAND + 0.6], [1.35, STAND + 0.6], [0.8, STAND + 3.9], [-0.8, STAND + 3.9]]), color: "teamDark" },
+];
+/** Where the head turns, relative to the general's feet. */
+export const GENERAL_HEAD_PIVOT: Vec3Like = point(0, STAND + 4.6, 0);
+/** Face, helmet and a crest plume, relative to the pivot. */
+export const GENERAL_HEAD_PARTS: ColoredSolid[] = [
+    { solid: box(0, -0.2, 0, 1.4, 0.8, 1.4), color: "skin" },
+    { solid: box(0, 0.4, 0, 1.4, 0.4, 1.4), color: "steel" },
+    // The plume runs front to back over the helmet.
+    { solid: prism("x", -0.2, 0.2, [[-0.9, 0.6], [0.9, 0.6], [0.6, 1.4], [-0.5, 1.2]]), color: "team" },
 ];
 
 export const GENERALS: GeneralSlot[] = [

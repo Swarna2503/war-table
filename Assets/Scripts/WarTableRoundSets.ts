@@ -112,7 +112,12 @@ const ROUND_1: RoundSet = {
 
 /** Water running from the far edge to the near edge, clear of army and generals. */
 const RIVER: ColoredSolid[] = [
-    block("water", -9.5, 9.5, 0, 0.12, -16.5, 16.5),
+    // One slab of water, cut into strips that shade from shallow banks to a deeper middle; the outline is unchanged.
+    block("water", -9.5, -7.6, 0, 0.12, -16.5, 16.5),
+    block("waterMid", -7.6, -4.4, 0, 0.12, -16.5, 16.5),
+    block("waterDeep", -4.4, 4.4, 0, 0.12, -16.5, 16.5),
+    block("waterMid", 4.4, 7.6, 0, 0.12, -16.5, 16.5),
+    block("water", 7.6, 9.5, 0, 0.12, -16.5, 16.5),
     // Flow streaks.
     block("foam", -7.6, -7.0, 0.12, 0.17, -5.5, -1),
     block("foam", 5.8, 6.4, 0.12, 0.17, -4, 0.5),
@@ -136,8 +141,8 @@ function deck(x0: number, x1: number): ColoredSolid[] {
 }
 
 /** The spans over the water hinge near the banks, drop into the river and sink. */
-const LEFT_SPAN: Swing = { pivot: point(-9.5, 3.0, -11), angleDeg: -12, dropCm: 2.4 };
-const RIGHT_SPAN: Swing = { pivot: point(9.5, 3.0, -11), angleDeg: 12, dropCm: 2.4 };
+export const LEFT_SPAN: Swing = { pivot: point(-9.5, 3.0, -11), angleDeg: -12, dropCm: 2.4 };
+export const RIGHT_SPAN: Swing = { pivot: point(9.5, 3.0, -11), angleDeg: 12, dropCm: 2.4 };
 
 /** What stays standing: the banks and the deck that rests on them. */
 const BRIDGE: ColoredSolid[] = deck(-13, -9.5).concat(deck(9.5, 13), [
@@ -164,7 +169,7 @@ const BRIDGE_PIECES: Piece[] = [
 ];
 
 /** The pine stands a hair right of the middle, which hides the saboteur from the whole start zone. */
-const PINE_X = 0.32;
+export const PINE_X = 0.32;
 
 /** One tier of the pine: an eight-sided cone slice standing at x = PINE_X, z = 12.5. */
 function pineTier(color: ColorKey, y0: number, y1: number, r0: number, r1: number): ColoredSolid {
@@ -174,13 +179,29 @@ function pineTier(color: ColorKey, y0: number, y1: number, r0: number, r1: numbe
     };
 }
 
+/**
+ * One tier of the pine cut into thin slices of alternating shade, so it reads as layered branches.
+ * The slices are exact sections of the tier's cone: the pine's outline is unchanged.
+ */
+function pineLayers(y0: number, y1: number, r0: number, r1: number, first: ColorKey, second: ColorKey): ColoredSolid[] {
+    const n = Math.max(1, Math.round((y1 - y0) / 1.2));
+    const radius = (y: number) => r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+    const slices: ColoredSolid[] = [];
+    for (let i = 0; i < n; i++) {
+        const a = y0 + ((y1 - y0) * i) / n;
+        const b = y0 + ((y1 - y0) * (i + 1)) / n;
+        slices.push(pineTier(i % 2 === 0 ? first : second, a, b, radius(a), radius(b)));
+    }
+    return slices;
+}
+
 /** A tall, broad pine on the near bank that stands between the user and the broken span. */
-const PINE: ColoredSolid[] = [
-    pineTier("grass", 0, 5.0, 5.2, 5.0),
-    pineTier("grassTop", 5.0, 8.6, 5.1, 4.9),
-    pineTier("grass", 8.6, 11.6, 4.9, 4.4),
-    pineTier("grassTop", 11.6, 14.0, 4.2, 0.2),
-];
+const PINE: ColoredSolid[] = [].concat(
+    pineLayers(0, 5.0, 5.2, 5.0, "grass", "grassTop"),
+    pineLayers(5.0, 8.6, 5.1, 4.9, "grassTop", "grass"),
+    pineLayers(8.6, 11.6, 4.9, 4.4, "grass", "grassTop"),
+    pineLayers(11.6, 14.0, 4.2, 0.2, "grassTop", "grass")
+);
 
 /** Where the red saboteur kneels: under the right span, just behind and beside the snapped support. */
 const SABOTEUR_X = 3.1;
@@ -265,7 +286,7 @@ const ROUND_2: RoundSet = {
 // -------------------------------------------- Round 3: rock on the hill ----
 
 /** Height of the hill's flat top; everything on the hill stands on it. */
-const HILL_TOP = 1.1;
+export const HILL_TOP = 1.1;
 
 /** Eight-sided footprint, [x, z]. */
 const HILL_BASE: number[][] = [
