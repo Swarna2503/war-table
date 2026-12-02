@@ -59,10 +59,16 @@ function configureText(
   text.depthTest = true
 }
 
-function addRoundedRect(host: SceneObject, width: number, height: number, fill: vec4): RoundedRectangle {
+function addRoundedRect(
+  host: SceneObject,
+  width: number,
+  height: number,
+  fill: vec4,
+  corner: number = PLATE_CORNER_CM
+): RoundedRectangle {
   const rect = host.createComponent(RoundedRectangle.getTypeName()) as RoundedRectangle
   rect.size = new vec2(width, height)
-  rect.cornerRadius = PLATE_CORNER_CM
+  rect.cornerRadius = corner
   rect.blendMode = RoundedRectBlendMode.Normal
   rect.backgroundColor = fill
   rect.initialize()
@@ -94,6 +100,8 @@ export class Plate {
   public readonly host: SceneObject
   private readonly background: RoundedRectangle
   private readonly texts: Text[] = []
+  private tail: SceneObject | null = null
+  private readonly tailRects: RoundedRectangle[] = []
 
   public constructor(
     root: SceneObject,
@@ -127,9 +135,34 @@ export class Plate {
     return text
   }
 
+  /**
+   * Adds a speech-bubble tail under the bottom edge: a stack of narrowing steps, so the plate's own
+   * fill is never doubled. `length` is its total reach below the plate; move it with setTailX.
+   */
+  public addTail(length: number, baseWidth: number): void {
+    const tail = createChildSceneObjectWithParentLayer(this.id + "Tail", this.host)
+    const steps = Math.max(4, Math.round(length / 0.6))
+    const stepHeight = length / steps
+    for (let i = 0; i < steps; i++) {
+      const step = createChildSceneObjectWithParentLayer(this.id + "TailStep" + i, tail)
+      step.getTransform().setLocalPosition(new vec3(0, -this.height / 2 - stepHeight * (i + 0.5), CONTENT_Z * 0.5))
+      const width = Math.max(0.4, baseWidth * (1 - i / steps))
+      this.tailRects.push(addRoundedRect(step, width, stepHeight, PLATE_FILL, 0.1))
+    }
+    this.tail = tail
+  }
+
+  /** Slides the tail sideways along the bottom edge (cm from the plate's centre). */
+  public setTailX(x: number): void {
+    if (this.tail) {
+      this.tail.getTransform().setLocalPosition(new vec3(x, 0, 0))
+    }
+  }
+
   /** Draws over the board, for surfaces that can sit behind the table in depth. */
   public drawOnTop(order: number): void {
     rectOnTop(this.background, order)
+    this.tailRects.forEach((rect) => rectOnTop(rect, order))
     this.texts.forEach((text) => textOnTop(text, order + 2))
   }
 

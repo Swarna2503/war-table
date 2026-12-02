@@ -31,6 +31,10 @@ const TOAST_TEXT_SIZE = 96
 /** The one-time hint is two lines, so its plate is taller. */
 const HINT_WIDTH_CM = 26
 const HINT_HEIGHT_CM = 5.4
+const RECENTER_WIDTH_CM = 9.5
+const RECENTER_HEIGHT_CM = 4
+const RECENTER_TEXT_SIZE = 78
+const RECENTER_LABEL = "Recenter"
 const CONFIRM_WIDTH_CM = 20
 const CONFIRM_HEIGHT_CM = 6
 const CONFIRM_TEXT_SIZE = 90
@@ -42,6 +46,7 @@ export class WarTablePromptUI implements PromptView {
   readonly claimNextRoot: SceneObject
   readonly resultNextRoot: SceneObject
   readonly toastRoot: SceneObject
+  readonly recenterRoot: SceneObject
   readonly confirmProceedRoot: SceneObject
   readonly confirmBackRoot: SceneObject
 
@@ -51,6 +56,9 @@ export class WarTablePromptUI implements PromptView {
   public readonly onClaimNext: PublicApi<void> = this.claimNextEvent.publicApi()
   private readonly resultNextEvent = new Event<void>()
   public readonly onResultNext: PublicApi<void> = this.resultNextEvent.publicApi()
+  private readonly recenterEvent = new Event<void>()
+  /** The small Recenter button beside Begin and beside Play again. */
+  public readonly onRecenter: PublicApi<void> = this.recenterEvent.publicApi()
   private readonly confirmEvent = new Event<boolean>()
   /** true: the warning's "go ahead" button; false: its "go back" button. */
   public readonly onConfirm: PublicApi<boolean> = this.confirmEvent.publicApi()
@@ -64,6 +72,7 @@ export class WarTablePromptUI implements PromptView {
   private readonly resultNextButton: PinchButton
   private readonly toastPlate: Plate
   private readonly toastText: Text
+  private readonly recenterButton: PinchButton
   private readonly confirmProceedButton: PinchButton
   private readonly confirmBackButton: PinchButton
 
@@ -75,6 +84,7 @@ export class WarTablePromptUI implements PromptView {
     this.claimNextRoot = createChildSceneObjectWithParentLayer("claimNextSurface", parent)
     this.resultNextRoot = createChildSceneObjectWithParentLayer("resultNextSurface", parent)
     this.toastRoot = createChildSceneObjectWithParentLayer("toastSurface", parent)
+    this.recenterRoot = createChildSceneObjectWithParentLayer("recenterSurface", parent)
     this.confirmProceedRoot = createChildSceneObjectWithParentLayer("confirmProceedSurface", parent)
     this.confirmBackRoot = createChildSceneObjectWithParentLayer("confirmBackSurface", parent)
 
@@ -101,6 +111,7 @@ export class WarTablePromptUI implements PromptView {
       this.setStartPage(false)
       this.storyNextButton.hide()
       this.beginButton.show()
+      this.recenterButton.show()
     })
     this.claimNextButton = button(
       this.claimNextRoot,
@@ -118,6 +129,12 @@ export class WarTablePromptUI implements PromptView {
       NEXT_LABEL,
       () => this.resultNextEvent.invoke()
     )
+    this.recenterButton = new PinchButton(
+      this.recenterRoot, "recenterButton", RECENTER_WIDTH_CM, RECENTER_HEIGHT_CM, RECENTER_TEXT_SIZE, TEXT_LIGHT,
+      () => this.recenterEvent.invoke()
+    )
+    this.recenterButton.setText(RECENTER_LABEL)
+    this.recenterButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     // The start screen and the result button appear in front of the view, over the board.
     this.confirmProceedButton = new PinchButton(
       this.confirmProceedRoot, "confirmProceedButton", CONFIRM_WIDTH_CM, CONFIRM_HEIGHT_CM, CONFIRM_TEXT_SIZE, TEXT_LIGHT,
@@ -133,6 +150,7 @@ export class WarTablePromptUI implements PromptView {
     this.beginButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.storyNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.resultNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.claimNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.hideAll()
   }
 
@@ -147,7 +165,18 @@ export class WarTablePromptUI implements PromptView {
     this.setStartPage(true)
     this.startPanel.setVisible(true)
     this.beginButton.hide()
+    this.recenterButton.hide()
     this.storyNextButton.show()
+  }
+
+  /** The Recenter button beside "Play again". */
+  public showRecenter(): void {
+    this.recenterButton.show()
+  }
+
+  /** After the board has been moved, the button reports the next pinch. */
+  public rearmRecenter(): void {
+    this.recenterButton.rearm()
   }
 
   public showClaimNext(): void {
@@ -182,6 +211,7 @@ export class WarTablePromptUI implements PromptView {
     this.storyNextButton.hide()
     this.claimNextButton.hide()
     this.resultNextButton.hide()
+    this.recenterButton.hide()
     this.confirmProceedButton.hide()
     this.confirmBackButton.hide()
   }
@@ -193,6 +223,7 @@ export class WarTablePromptUI implements PromptView {
       this.storyNextButton.view(),
       this.claimNextButton.view(),
       this.resultNextButton.view(),
+      this.recenterButton.view(),
       this.confirmProceedButton.view(),
       this.confirmBackButton.view(),
       this.toastPlate.view(this.toastText.text)

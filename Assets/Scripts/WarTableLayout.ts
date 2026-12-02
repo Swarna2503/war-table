@@ -352,15 +352,41 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 /** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
     narration: point(0, 24, -17.5),
-    claim: point(0, 22.4, -17.5),
     raoOrder: point(-14, 15.7, -17.5),
     meeraOrder: point(14, 15.7, -17.5),
-    /** The top line, above the claims and the order prompt. */
-    status: point(0, 29.2, -17.5),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
     toast: point(0, 7.9, -17.5),
-    /** Below a claim, in the banner row's empty middle. */
-    claimNext: point(0, 14.4, -17.5),
+};
+
+/**
+ * A claim or reaction is a speech bubble over the speaking general, with a tail pointing down at
+ * the figure and its Next button just under the bubble, on the side toward the middle (the tail
+ * is on the other side). The bubble is 24 cm wide and stays inside the +-16 degree view at 90 cm.
+ * It is high enough that the button clears the top of the tent, pine and boulder (about 14.4 cm)
+ * seen from the start and from 30 cm to either side, and far above every clue (all under 6 cm).
+ */
+export const BUBBLE = {
+    widthCm: 24,
+    heightCm: 10.4,
+    /** Distance the tail reaches below the bubble's lower edge. */
+    tailCm: 8.4,
+    slots: {
+        rao: { bubble: point(-12.6, 24.2, -10), next: point(-6.6, 16, -10), tailX: -9.4 },
+        meera: { bubble: point(12.6, 24.2, -10), next: point(6.6, 16, -10), tailX: 9.4 },
+    },
+};
+
+/** The status line rides at the top edge of the view; the angles keep it inside the view while it lags. */
+export const STATUS_FOLLOW = {
+    distanceCm: 100,
+    /** Centre height as a fraction of the half view, measured to the top of the line. */
+    topFraction: 0.88,
+    /** Smoothing rate per second. */
+    rate: 7,
+    /** It may trail the ideal spot by at most this much (degrees) so it is never clipped. */
+    maxLagDeg: 6,
+    widthCm: 26,
+    heightCm: 2,
 };
 
 /**
@@ -373,6 +399,9 @@ export const VIEW_SLOTS = {
     result: point(0, 2.8, 0),
     resultNext: point(0, -2.8, 0),
     recenter: point(0, 0, 0),
+    /** The small Recenter button beside Begin, and beside Play again. */
+    recenterStart: point(15.5, -6.6, 0),
+    recenterEnd: point(19, -6.2, 0),
     question: point(0, 4.8, 0),
     accuseRao: point(-14, -2.8, 0),
     accuseMeera: point(14, -2.8, 0),
@@ -412,8 +441,8 @@ export const VIEW_FOLLOW = {
     distanceCm: 100,
     /** Clear space left between the board's skyline and the bottom of a group. */
     boardGapDeg: 1,
-    /** A group is placed no higher than this fraction of the half view, so all of it shows. */
-    topFraction: 0.96,
+    /** A group is placed no higher than this fraction of the half view, so all of it shows and the status line keeps the top edge. */
+    topFraction: 0.88,
     /** Following starts after this much head turn away from the group... */
     turnDeg: 15,
     /** ...and stops this close to centred and facing the user. */
@@ -448,7 +477,9 @@ export const PLACEMENT = {
     stableFrames: 10,
     positionToleranceCm: 0.5,
     headingToleranceDeg: 1,
-    uiYawClampDeg: 35,
+    uiYawClampDeg: 80,
+    /** Smoothing rate per second of the surfaces that turn toward the user. */
+    uiYawRate: 6,
 };
 
 // ------------------------------------------------------------- Army routes ----

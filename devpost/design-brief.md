@@ -26,17 +26,19 @@ I am a king commanding a tiny battlefield on my table. General Rao says "The ene
 - Terrain and soldiers: simple shapes. My soldiers white (default), enemy soldiers red (default). Enemy soldiers have the same body shape as mine.
 - Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right, each on a small stand so soldiers and panels never cover them from the starting view. Figures must not cover banners or clues (default).  No labels under the figures.
 
-Fixed on the table, above or along the far edge. This text is upright, turns to face me, and is large enough to read from the starting position (letters about 2 cm tall (default); the round label is smaller):
-- Round label and claims: centered above the far edge, below the top line, with the whole claim panel inside the starting view. Each claim sentence is on two short lines under the name.
-- "Next" under a claim: centered, below the claim panel.
+Fixed in the world, above or along the far edge. All of it is upright and turns smoothly (yaw only, never tilted) to face me as I move, but never changes position. It is large enough to read from the starting position (letters about 2 cm tall (default); the round label and the status line are smaller):
+- Round label: centered above the far edge, below the top line.
+- Claims and reactions: a speech bubble above the speaking general's figure (Rao left, Meera right), 24 cm wide, with a small tail pointing down at the figure. Name in the general's colour, then the sentence on two short lines. The bubble sits high enough that it, its tail and its Next button never cover a clue from the starting zone or from 30 cm to either side (the button also clears the tops of the tent, pine and boulder), and it stays inside the starting view.
+- "Next" under a claim: just under the bubble, on the side toward the middle (the tail is on the other side).
 - Order prompt: centered above the order banners, below the top line, on two short lines.
-- Order banners: large and upright, centered 14 cm left and right of the middle, each under 18 cm wide, about 9 cm tall (default). Rao is always left, Meera always right. Two short lines each: general's name only ("Rao" / "Meera"), then the order, in the general's colour. They stay fixed on the table.
-- Top line: one small line centered above the claims and the order prompt, inside the starting view. Reads "Soldiers 12 · Evidence 0 · Score 0". Shown from the round label to the accusation; not on the start screen or the ending.
+- Order banners: large and upright, centered 14 cm left and right of the middle, each under 18 cm wide, about 9 cm tall (default). Rao is always left, Meera always right. Two short lines each: general's name only ("Rao" / "Meera"), then the order, in the general's colour. They stay where they are and only turn.
 - "Clue secured!" (or "Saboteur found!" / "Bonus points!"): a small note centered low on the far edge, clear of every clue, shown for about 1.5 seconds, with a small tick above the clue.
 - No hint toast in round 1: the start instructions cover it.
 
+Top line (the status line): one small line, "Soldiers 12 · Evidence 0 · Score 0", shown from the round label to the accusation; not on the start screen or the ending. It follows my view at the top edge, upright and facing me. It glides rather than jitters, and may trail my head by only a few degrees, so it is never clipped. It is smaller than the other text (about 26 cm wide at 1 m).
+
 In front of my current view: the start screen with "Begin", "Move back to the center.", each result with "Next", the accusation question and buttons, the score screen and the recap pages with "Next", and the last screen with "Play again".
-- Each appears about 1 m away, facing me, in the upper part of my view and just above the board, so it covers no part of the board, generals or top line, and is fully visible when it appears. It is drawn over the board.
+- Each appears about 1 m away, facing me, in the upper part of my view and just above the board, so it covers no part of the board, generals or top line (the top line keeps the top edge of the view, so these panels stay a little lower than it), and is fully visible when it appears. It is drawn over the board.
 - It stays still for small head movements. It follows smoothly once I have turned about 15 degrees to either side, or raised my view that far. After a raise, it comes back down when I do.
 - It never moves while I am aiming at it.
 - Looking down at the board never pulls it down over the board, so it can leave the top of my view. If it has to appear while I am looking down, it is kept in view, and lifts clear of the board once there is room.
@@ -51,7 +53,8 @@ In front of my current view: the start screen with "Begin", "Move back to the ce
 - Give an order: pinch one banner once. It highlights, the other disappears, and the choice is final. If this round's main clue has not been pinched, a warning shows first: "No evidence found yet." / "Give the order anyway?" with "Order" (goes ahead) and "Look again" (back to investigating, both banners available again). Shown every round.
 - Accuse: pinch "Rao" or "Meera". Any 2 pieces of evidence count as proof (the saboteur does not count). Both buttons are dimmed with fewer than 2 clues, but an accusation is never blocked: pinching one shows "Your evidence is incomplete." / "Accuse without proof?" with "Accuse anyway" (proceeds) and "Choose again" (back to the accusation). A correct accusation with fewer than 2 clues earns +100 instead of +300.
 - Restart: pinch "Play again" on the last screen.
-- Every pinch target (Begin, Next, banners, clues, accusation buttons, Play again) works by distance targeting and pinch, without reaching to touch it.
+- Recenter: a small "Recenter" button sits beside "Begin" on the start instructions page and beside "Play again" on the last screen, and nowhere else, so never during a round. Pinching it puts the board 80 cm in front of my current head position and 20 cm below eye level, facing me, and makes that spot the new starting zone. The pieces and panels move with it. It can be pinched again.
+- Every pinch target (Begin, Recenter, Next, banners, clues, accusation buttons, Play again) works by distance targeting and pinch, without reaching to touch it.
 - Targets are big and highlight when aimed at. Each acts once each time it appears (a clue once per game).
 - Voice: none.
 
@@ -72,7 +75,7 @@ In front of my current view: the start screen with "Begin", "Move back to the ce
 ## When things show
 - Start screen, at launch and after "Play again". It stays until I pinch "Begin":
   - Page 1 (story, with "Next"): "War stands at your gates." / "Rao and Meera command your armies." / "One secretly serves the enemy."
-  - Page 2 (with "Begin"): "Lean around objects to inspect." / "Pinch clues to collect evidence." / "Two clues help prove betrayal." / "Good orders and clues earn points."
+  - Page 2 (with "Begin" and the small "Recenter"): "Lean around objects to inspect." / "Pinch clues to collect evidence." / "Two clues help prove betrayal." / "Good orders and clues earn points."
   - Smaller, under them: "Red soldiers are enemies."
 
 Then, each round. Only the round label and the soldiers' movement are timed; everything else waits for me.
@@ -81,7 +84,7 @@ Then, each round. Only the round label and the soldiers' movement are timed; eve
 2. Rounds 2 and 3 only: two short reactions, each with "Next". First the general followed last round says one short line about being trusted, then the other about being ignored. They never say whether the last order was right. Rao sounds slightly too eager.
    - Round 2: Rao trusted "Your trust honors me, sire." Rao ignored "You chose another, sire. / I await orders." Meera trusted "Thank you, my king. / I remain watchful." Meera ignored "As you wish, sire. / I hope I'm wrong."
    - Round 3 reactions depend on the round 2 order, Meera first, then Rao, each with Next. Followed Rao: Meera "Rao was right. / I missed the snapped post." Rao "Trust me again, sire. / I won't fail you." Followed Meera: Meera "I misjudged the bridge. / Forgive me, sire." Rao "Meera nearly drowned / your army, sire."
-3. First claim: name and sentence, with "Next". It stays until I pinch "Next". Then the second claim, the same way. Claims cannot be replayed.
+3. First claim: a speech bubble over its speaker with name and sentence, and "Next" under it. It stays until I pinch "Next". Then the second claim, the same way. Claims cannot be replayed.
 4. Investigation: the two banners, the top line and "Look behind things. Then choose an order." This shows in every round while both banners are up. No timer; I can lean and move as long as I want.
 5. After the pinch: the chosen banner stays, the other banner and the prompt disappear, and the soldiers walk the chosen route for about 3 seconds, ending at the destination. The route shows the choice, since the result will not explain it:
    - Round 1, "Wait here": the soldiers stay put. "March in": they walk to the front corners of the tent.
@@ -97,7 +100,7 @@ Then, each round. Only the round label and the soldiers' movement are timed; eve
    - Verdict, with "Next". Win (accusing Rao): "Rao is caught. The enemy paid him. Your city stands." Lose (accusing Meera): "Meera is jailed. Rao opens the gates. Your city falls."
    - Score screen: "You win!" or "You lose.", the final score and the rank (under 400 "Recruit", 400-749 "Captain", 750 and over "Master Strategist"), then a rank line: Recruit "You are learning the art of war." / Captain "You lead with skill and courage." / Master Strategist "You saw through the enemy's plan.", with "Next".
    - Recap: one page per round , each titled by round ("The Hidden Soldier", "The Broken Bridge", "The Hill Ambush") and explaining that round's clue and who lied, each with "Next".
-   - Last screen: the win or loss, the score and the rank again, with "Play again", which returns to the start screen and a new game with 12 soldiers and no score or evidence (default).
+   - Last screen: the win or loss, the score and the rank again, with "Play again" (which returns to the start screen and a new game with 12 soldiers and no score or evidence (default)) and the small "Recenter".
 
 Result lines (only the outcome):
 
@@ -125,6 +128,8 @@ Each one can be checked in Lens Studio's preview.
 5. Each clue and the saboteur can be pinched once when visible and not when hidden, an accusation needs any 2 clues, and the top line and final score follow the point values above.
 6. I can play from start to finish three times in a row, using "Play again", choosing differently, with no errors, stuck states, or soldier counts or scores that look wrong.
 
+7. From the starting position and from 30 cm to the left and right (looking at the claim), every speech bubble, Next button, banner, prompt and the top line is readable, faces me and is not clipped, and none of them covers a clue. Pinching "Recenter" on the start instructions or the last screen puts the board 80 cm ahead and 20 cm below my head, facing me; it is not offered during a round.
+
 ## Stretch goal (only after all done criteria pass)
 - One optional hint, unlocked by choosing 1 of 3 real-life tasks and pinching Done. Honor system: no detection, no points.
 - The three tasks, the hint text and when it is offered are not decided. Do not build this until the learner supplies them.
@@ -139,6 +144,8 @@ Each one can be checked in Lens Studio's preview.
 - Accepted: the near corners and part of the near sides of the tabletop are outside the starting view. Keep them empty and the playing area inside the view.
 - Claims have no replay. After "Next", a player only has the order on the banner.
 - The panels in front of the view are wide, so a head turn of a few degrees can cut off an edge before they follow. Looking far down, or walking without turning, can leave one partly out of view.
+- The preview camera sees only about 32 degrees across (a 36.6 degree vertical view at aspect 0.88), so the bubbles are only 24 cm wide with smaller text (about 1.7 cm letters) to stay inside it. From 30 cm to the side the claim is fully visible when I look toward it, not when I keep looking at the middle of the board.
+- Looking steeply down at the board can leave a panel in front of the view close to the status line, which waits in the top 6 degrees. It never clips; it can briefly overlap while moving.
 - Feel unproven without glasses: text readability, pinching targets about 1 m away, comfort while leaning and moving, panels drawn over the board.
 
 ## Build notes for CLAD

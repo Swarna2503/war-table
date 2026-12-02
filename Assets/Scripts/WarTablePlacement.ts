@@ -1,12 +1,13 @@
 /**
  * WarTablePlacement
- * Owns: placing the board once per launch after the camera pose settles (from
- *   camera position and yaw only; world-fixed afterwards) and the yaw-only,
- *   clamped billboard of the upright UI surfaces.
+ * Owns: placing the board after the camera pose settles (from camera position and
+ *   yaw only; world-fixed afterwards), re-placing it on request (recenter), and the
+ *   smooth yaw-only billboard of the upright UI surfaces.
  * Inputs: none.
- * Must not: show or hide content, follow the user, or move anything after
- *   placement (only surface rotation keeps changing; restore() puts a borrowed
- *   surface back on its table position).
+ * Must not: show or hide content, follow the user, decide when to recenter, or move
+ *   anything between placements (only surface rotation keeps changing; restore()
+ *   puts a borrowed surface back on its table position, moveSurface() gives a
+ *   surface a new table position, for example under another speaker).
  */
 import { LOG_PREFIX, Vec3Like } from "./WarTableContracts";
 import { PLACEMENT } from "./WarTableLayout";
@@ -30,6 +31,8 @@ export class WarTablePlacement {
     private lastPosition: vec3 | null = null;
     private lastBack: vec3 | null = null;
     private placed = false;
+    /** Current yaw of each surface in root-local radians, eased toward the user. */
+    private yaws: number[] = [];
 
     constructor(
         root: SceneObject,
@@ -66,39 +69,86 @@ export class WarTablePlacement {
         return true;
     }
 
+    /**
+     * Places the board again from the current head position and heading: 80 cm ahead, 20 cm below
+     * the eyes, facing the user. Returns false when looking too far up or down to tell the heading.
+     */
+    recenter(): boolean {
+        const back = this.horizontalBack();
+        if (!this.placed || back === null) {
+            return false;
+        }
+        this.place(this.cameraTransform.getWorldPosition(), back, true);
+        return true;
+    }
+
     isPlaced(): boolean {
         return this.placed;
     }
 
     /** Puts a surface back at its table position after something else moved it. */
     restore(object: SceneObject): void {
-        if (!this.placed) {
+        const index = this.indexOf(object);
+        if (!this.placed || index < 0) {
             return;
         }
-        for (let i = 0; i < this.surfaces.length; i++) {
-            if (this.surfaces[i].object === object) {
-                this.moveToSlot(this.surfaces[i]);
-                this.faceUser();
-            }
+        this.moveToSlot(this.surfaces[index]);
+        this.turn(index, 0, true);
+    }
+
+    /** Gives a surface a new table position (root-local cm); it appears already facing the user. */
+    moveSurface(object: SceneObject, local: Vec3Like): void {
+        const index = this.indexOf(object);
+        if (index < 0) {
+            return;
+        }
+        this.surfaces[index].local = local;
+        if (this.placed) {
+            this.moveToSlot(this.surfaces[index]);
+            this.turn(index, 0, true);
         }
     }
 
-    /** Turns each surface toward the user around the vertical axis. */
-    faceUser(): void {
+    /**
+     * Eases each surface's yaw toward the user, around the vertical axis only. Positions never
+     * change here. `snap` turns them at once.
+     */
+    faceUser(dt: number = 0, snap: boolean = false): void {
         if (!this.placed) {
             return;
         }
-        const cameraLocal = this.cameraInRootSpace(this.cameraTransform.getWorldPosition());
-        const rootRotation = this.rootTransform.getWorldRotation();
-        const limit = PLACEMENT.uiYawClampDeg * DEG_TO_RAD;
         for (let i = 0; i < this.surfaces.length; i++) {
-            const surface = this.surfaces[i];
-            const yaw = Math.atan2(cameraLocal.x - surface.local.x, cameraLocal.z - surface.local.z);
-            const clamped = Math.max(-limit, Math.min(limit, yaw));
-            surface.object
-                .getTransform()
-                .setWorldRotation(rootRotation.multiply(quat.angleAxis(clamped, vec3.up())));
+            this.turn(i, dt, snap);
         }
+    }
+
+    private indexOf(object: SceneObject): number {
+        for (let i = 0; i < this.surfaces.length; i++) {
+            if (this.surfaces[i].object === object) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private turn(index: number, dt: number, snap: boolean): void {
+        const surface = this.surfaces[index];
+        const cameraLocal = this.cameraInRootSpace(this.cameraTransform.getWorldPosition());
+        const limit = PLACEMENT.uiYawClampDeg * DEG_TO_RAD;
+        const target = Math.max(
+            -limit,
+            Math.min(limit, Math.atan2(cameraLocal.x - surface.local.x, cameraLocal.z - surface.local.z))
+        );
+        const current = this.yaws[index];
+        if (snap || current === undefined) {
+            this.yaws[index] = target;
+        } else {
+            const gap = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+            this.yaws[index] = current + gap * (1 - Math.exp(-PLACEMENT.uiYawRate * dt));
+        }
+        surface.object
+            .getTransform()
+            .setWorldRotation(this.rootTransform.getWorldRotation().multiply(quat.angleAxis(this.yaws[index], vec3.up())));
     }
 
     /**
@@ -139,7 +189,7 @@ export class WarTablePlacement {
         }
 
         this.placed = true;
-        this.faceUser();
+        this.faceUser(0, true);
         this.logPlacement(cameraPosition, settled);
     }
 

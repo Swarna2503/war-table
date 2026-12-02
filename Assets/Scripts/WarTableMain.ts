@@ -7,10 +7,12 @@
  *   roots, soldier counts and the two timings.
  * Must not: decide game rules, build geometry or create text and controls.
  */
-import { ClueVisibility, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts";
+import { ClueVisibility, GeneralId, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts";
 import {
     ARMY_SLOTS,
     BOARD_SKYLINE,
+    BUBBLE,
+    STATUS_FOLLOW,
     ROUND_SKYLINE,
     box,
     EYES,
@@ -29,6 +31,7 @@ import { WarTableArmyController } from "./WarTableArmyController";
 import { WarTableFlow } from "./WarTableFlow";
 import { PlacedSurface, WarTablePlacement } from "./WarTablePlacement";
 import { ViewMember, WarTableViewFollow } from "./WarTableViewFollow";
+import { WarTableStatusFollow } from "./WarTableStatusFollow";
 import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
@@ -36,6 +39,7 @@ import { WarTablePromptUI } from "./WarTablePromptUI";
 
 /** A pinch marks evidence only when at least this much of the clue is in sight. */
 const EVIDENCE_MIN_VISIBLE = 0.25;
+
 
 /** Names of the authored viewpoints in WarTableLayout.EYES. */
 export type EyeName = "start" | "revealRight" | "revealLeft";
@@ -118,6 +122,9 @@ export class WarTableMain extends BaseScriptComponent {
     private flow: WarTableFlow;
     private placement: WarTablePlacement;
     private viewFollow: WarTableViewFollow;
+    private statusFollow: WarTableStatusFollow;
+    /** Whose bubble the claim surfaces currently sit over. */
+    private bubbleSpeaker: GeneralId = "rao";
     private viewPhase: Phase = "placing";
     private promptUI: WarTablePromptUI;
     private started: boolean = false;
@@ -299,6 +306,15 @@ export class WarTableMain extends BaseScriptComponent {
                 this.flow.markSaboteur();
             }
         };
+        this.statusFollow = new WarTableStatusFollow(this.mainCamera, this.counterRoot, STATUS_FOLLOW.heightCm / 2);
+        // Recentering is offered only on the start instructions and on the last screen, never in a round.
+        this.promptUI.onRecenter.add(() => {
+            const phase = this.flow.getPhase();
+            if ((phase === "opening" || phase === "final") && this.placement.recenter()) {
+                print(LOG_PREFIX + " recentered");
+            }
+            this.promptUI.rearmRecenter();
+        });
         this.endUI.onPlayAgain.add(() => {
             this.flow.playAgain();
         });
@@ -337,9 +353,23 @@ export class WarTableMain extends BaseScriptComponent {
 
     private onLateUpdate(): void {
         if (this.started) {
-            this.placement.faceUser();
-            this.updateViewSurfaces(getDeltaTime());
+            const dt = getDeltaTime();
+            this.placement.faceUser(dt);
+            this.placeBubble();
+            this.statusFollow.update(dt);
+            this.updateViewSurfaces(dt);
         }
+    }
+
+    /** Moves the claim bubble and its Next button over whoever speaks; they then stay put. */
+    private placeBubble(): void {
+        const speaker = this.narrationUI.getClaimGeneral();
+        if (speaker === this.bubbleSpeaker || !this.placement.isPlaced()) {
+            return;
+        }
+        this.bubbleSpeaker = speaker;
+        this.placement.moveSurface(this.claimRoot, BUBBLE.slots[speaker].bubble);
+        this.placement.moveSurface(this.promptUI.claimNextRoot, BUBBLE.slots[speaker].next);
     }
 
     /** What panels in front of the view must clear: the tall round pieces only while a round's set is up. */
@@ -380,6 +410,9 @@ export class WarTableMain extends BaseScriptComponent {
             // The narration line is borrowed from the table for results and the question.
             this.placement.restore(this.narrationRoot);
             this.viewFollow.show(this.viewMembers(phase), this.viewExtent(phase));
+            if (phase === "final") {
+                this.promptUI.showRecenter();
+            }
         }
         this.viewFollow.update(dt);
     }
@@ -412,6 +445,7 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.promptUI.startRoot, offset: VIEW_SLOTS.start },
                     { object: this.promptUI.beginRoot, offset: VIEW_SLOTS.begin },
                     { object: this.promptUI.storyNextRoot, offset: VIEW_SLOTS.begin },
+                    { object: this.promptUI.recenterRoot, offset: VIEW_SLOTS.recenterStart },
                 ];
             case "recenter":
                 return [{ object: this.narrationRoot, offset: VIEW_SLOTS.recenter }];
@@ -444,6 +478,7 @@ export class WarTableMain extends BaseScriptComponent {
                 return [
                     { object: this.endRoot, offset: VIEW_SLOTS.end },
                     { object: this.playAgainRoot, offset: VIEW_SLOTS.playAgain },
+                    { object: this.promptUI.recenterRoot, offset: VIEW_SLOTS.recenterEnd },
                 ];
             default:
                 return [];
@@ -453,9 +488,8 @@ export class WarTableMain extends BaseScriptComponent {
     private tableSurfaces(): PlacedSurface[] {
         return [
             { object: this.narrationRoot, local: UI_SLOTS.narration },
-            { object: this.claimRoot, local: UI_SLOTS.claim },
-            { object: this.promptUI.claimNextRoot, local: UI_SLOTS.claimNext },
-            { object: this.counterRoot, local: UI_SLOTS.status },
+            { object: this.claimRoot, local: BUBBLE.slots.rao.bubble },
+            { object: this.promptUI.claimNextRoot, local: BUBBLE.slots.rao.next },
             { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },

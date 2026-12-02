@@ -8,7 +8,7 @@
 
 import {ElementView, GeneralId, LOG_PREFIX} from "./WarTableContracts"
 import {MEERA_BLUE, Plate, RAO_YELLOW, TEXT_LIGHT, resolveColor, resolveSize} from "./UIKitHelpers"
-import {VIEW_FOLLOW} from "./WarTableLayout"
+import {BUBBLE, STATUS_FOLLOW, VIEW_FOLLOW} from "./WarTableLayout"
 import {statusLine} from "./WarTableRules"
 
 type Message = "none" | "narration" | "roundLabel" | "claim"
@@ -21,19 +21,25 @@ const MESSAGE_TEXT_WIDTH_CM = 49
 const TWO_LINE_WIDTH_CM = 32
 const TWO_LINE_TEXT_WIDTH_CM = 31
 const TWO_LINE_NARRATION_HEIGHT_CM = 6.6
-const CLAIM_HEIGHT_CM = 10.4
-const CLAIM_NAME_ROW_CM = 3.4
-const CLAIM_SENTENCE_ROW_CM = 6.8
+/** The claim is a speech bubble: narrow enough for the +-16 degree view, so its text is a little smaller. */
+const CLAIM_WIDTH_CM = BUBBLE.widthCm
+const CLAIM_TEXT_WIDTH_CM = BUBBLE.widthCm - 1.2
+const CLAIM_HEIGHT_CM = BUBBLE.heightCm
+const CLAIM_NAME_ROW_CM = 3.2
+const CLAIM_SENTENCE_ROW_CM = 6.6
+const CLAIM_TEXT_SIZE = 92
+const TAIL_BASE_WIDTH_CM = 4
 const SHORT_NARRATION_HEIGHT_CM = 4.6
 const SHORT_NARRATION_MAX_CHARS = 40
 const ROUND_LABEL_WIDTH_CM = 17
 const ROUND_LABEL_HEIGHT_CM = 3
 const ROUND_LABEL_TEXT_SIZE = 68
-const COUNTER_WIDTH_CM = 40
-const COUNTER_HEIGHT_CM = 2.4
-const COUNTER_TEXT_WIDTH_CM = 39.4
+const COUNTER_WIDTH_CM = STATUS_FOLLOW.widthCm
+const COUNTER_HEIGHT_CM = STATUS_FOLLOW.heightCm
+const COUNTER_TEXT_WIDTH_CM = STATUS_FOLLOW.widthCm - 0.6
 /** Taller than the plate so vertical shrink never reduces the single centred line. */
-const COUNTER_TEXT_HEIGHT_CM = 3.0
+const COUNTER_TEXT_HEIGHT_CM = 2.6
+const COUNTER_TEXT_SIZE = 76
 
 @component
 export class WarTableNarrationUI extends BaseScriptComponent {
@@ -61,7 +67,7 @@ export class WarTableNarrationUI extends BaseScriptComponent {
   narrationTextSize: number = 108
 
   @input
-  counterTextSize: number = 108
+  counterTextSize: number = COUNTER_TEXT_SIZE
 
   private message: Message = "none"
   private narration: string = ""
@@ -108,6 +114,11 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     this.claimSentence = sentence
     this.hasClaim = true
     this.render()
+  }
+
+  /** Who is speaking in the bubble (the last claim shown). */
+  public getClaimGeneral(): GeneralId {
+    return this.claimGeneral
   }
 
   /** Hides narration, round label and claim; the counter is left as it is. */
@@ -165,7 +176,7 @@ export class WarTableNarrationUI extends BaseScriptComponent {
     }
 
     const messageSize = resolveSize(this.narrationTextSize, 108)
-    const counterSize = resolveSize(this.counterTextSize, 108)
+    const counterSize = resolveSize(this.counterTextSize, COUNTER_TEXT_SIZE)
 
     this.narrationPlate = new Plate(this.narrationRoot, "narrationPanel", MESSAGE_WIDTH_CM, MESSAGE_HEIGHT_CM)
     this.narrationLabel = this.narrationPlate.addText(MESSAGE_TEXT_WIDTH_CM, 9.2, messageSize, TEXT_LIGHT, {
@@ -182,16 +193,19 @@ export class WarTableNarrationUI extends BaseScriptComponent {
       TEXT_LIGHT
     )
 
-    this.claimPlate = new Plate(this.claimRoot, "claimPanel", TWO_LINE_WIDTH_CM, CLAIM_HEIGHT_CM)
+    this.claimPlate = new Plate(this.claimRoot, "claimPanel", CLAIM_WIDTH_CM, CLAIM_HEIGHT_CM)
+    const claimSize = Math.min(messageSize, CLAIM_TEXT_SIZE)
     const claimRows = this.claimPlate.addTextColumn(
-      TWO_LINE_TEXT_WIDTH_CM,
+      CLAIM_TEXT_WIDTH_CM,
       [
         // The name colour is replaced by the speaking general's colour on each render.
-        {height: CLAIM_NAME_ROW_CM, size: messageSize, color: resolveColor(this.raoColor, RAO_YELLOW)},
-        {height: CLAIM_SENTENCE_ROW_CM, size: messageSize, color: TEXT_LIGHT, wrap: true}
+        {height: CLAIM_NAME_ROW_CM, size: claimSize, color: resolveColor(this.raoColor, RAO_YELLOW)},
+        {height: CLAIM_SENTENCE_ROW_CM, size: claimSize, color: TEXT_LIGHT, wrap: true}
       ],
       0
     )
+    this.claimPlate.addTail(BUBBLE.tailCm, TAIL_BASE_WIDTH_CM)
+    this.claimPlate.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.claimNameLabel = claimRows[0]
     this.claimSentenceLabel = claimRows[1]
 
@@ -202,6 +216,8 @@ export class WarTableNarrationUI extends BaseScriptComponent {
       counterSize,
       TEXT_LIGHT
     )
+    // It rides at the top edge of the view, over the board.
+    this.counterPlate.drawOnTop(VIEW_FOLLOW.renderOrder)
 
     this.built = true
     this.render()
@@ -233,6 +249,7 @@ export class WarTableNarrationUI extends BaseScriptComponent {
           : resolveColor(this.meeraColor, MEERA_BLUE)
       this.claimNameLabel.text = this.generalName(this.claimGeneral)
       this.claimSentenceLabel.text = this.claimSentence
+      this.claimPlate.setTailX(BUBBLE.slots[this.claimGeneral].tailX)
     }
     this.claimPlate.setVisible(this.message === "claim")
 

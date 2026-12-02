@@ -62,4 +62,4 @@
     - '// @input vec4 raoColor = "{1.0, 0.84, 0.2, 1.0}" {"widget":"color"}'
     - '// @input vec4 meeraColor = "{0.58, 0.82, 1.0, 1.0}" {"widget":"color"}'
     - // @input float narrationTextSize = 108
-    - // @input float counterTextSize = 108
+    - // @input float counterTextSize
