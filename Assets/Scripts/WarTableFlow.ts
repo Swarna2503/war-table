@@ -358,7 +358,7 @@ export class WarTableFlow {
 
         this.lastChoice = general;
         print(`${LOG_PREFIX} order accepted: ${general} (${good ? "good" : "bad"}, losses ${losses})`);
-        // The user may have leaned to find the clue: re-place the board in front of them, then animate.
+        // Re-place the board in front of the user (shared placement), then animate.
         this.recenterThen("movement", () => {
             this.orders.lockOrder(general);
             const durationSeconds = this.settings.timings.movement;

@@ -1,7 +1,7 @@
 /**
  * WarTablePlacement
  * Owns: placing the board after the camera pose settles (from camera position and
- *   yaw only; world-fixed afterwards), re-placing it on request (recenter), and the
+ *   yaw only; world-fixed afterwards), re-placing it on request (recenter, the only placement), and the
  *   smooth yaw-only billboard of the upright UI surfaces.
  * Inputs: none.
  * Must not: show or hide content, follow the user, decide when to recenter, or move
@@ -22,9 +22,6 @@ const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 /** Below this horizontal length of the unit view axis, yaw is unreliable. */
 const MIN_HORIZONTAL_LENGTH = 0.1;
-/** A single-frame change beyond these is a camera reset, not a head movement. */
-const JUMP_CM = 15;
-const JUMP_DEG = 25;
 
 export class WarTablePlacement {
     private readonly rootTransform: Transform;
@@ -33,9 +30,8 @@ export class WarTablePlacement {
     private lastPosition: vec3 | null = null;
     private lastBack: vec3 | null = null;
     private placed = false;
-    private jump = false;
-    private placedPosition: vec3 | null = null;
-    private placedBack: vec3 | null = null;
+    /** Last readable horizontal heading, used when the head points almost straight up or down. */
+    private lastHeading: vec3 | null = null;
     /** Current yaw of each surface in root-local radians, eased toward the user. */
     private yaws: number[] = [];
 
@@ -52,7 +48,6 @@ export class WarTablePlacement {
     sample(): void {
         const position = this.cameraTransform.getWorldPosition();
         const back = this.horizontalBack();
-        this.jump = false;
         if (back === null) {
             this.stableFrames = 0;
             this.lastPosition = null;
@@ -62,54 +57,27 @@ export class WarTablePlacement {
         this.trackStability(position, back);
     }
 
-    /** True when the camera pose changed in one frame by far more than a head can move (a preview reset). */
-    jumped(): boolean {
-        return this.jump;
-    }
-
     /** True once the camera has held still (position and heading) for a few frames. */
     isSteady(): boolean {
         return this.stableFrames >= PLACEMENT.stableFrames;
     }
 
     /**
-     * Before Begin only: after a preview reset the camera pose is applied a moment after the
-     * lens starts, so the first placement can use a stale pose and leave the board off to one
-     * side. Once the camera is steady again and differs from the pose the board was placed for,
-     * the caller should place it again (with a fade). Returns true when it should.
-     */
-    needsReplace(): boolean {
-        if (!this.placed) {
-            return false;
-        }
-        const position = this.cameraTransform.getWorldPosition();
-        const back = this.horizontalBack();
-        if (back === null || !this.isSteady()) {
-            return false;
-        }
-        if (this.placedPosition === null || this.placedBack === null) {
-            return false;
-        }
-        const off = position.distance(this.placedPosition);
-        const turned = Math.acos(Math.max(-1, Math.min(1, back.dot(this.placedBack)))) * RAD_TO_DEG;
-        if (off < 2 && turned < 2) {
-            return false;
-        }
-        return true;
-    }
-
-    /**
      * THE one placement: reads the camera pose now, puts the board 80 cm ahead of it (yaw only, level)
      * and 20 cm below the eyes, facing the user, and moves every surface tied to the board with it.
-     * Used by Begin, every round start, Play again and the first placement after a reset. Returns
-     * false when looking too far up or down to tell the heading.
+     * Used by Begin / Play again, after an order banner, at rounds 2 and 3, and before the accusation
+     * (plus once at lens start so there is a board to show). Pitch and roll are ignored. Returns false
+     * only if no heading has ever been readable.
      */
     recenter(): boolean {
-        const back = this.horizontalBack();
+        const back = this.horizontalBack() || this.lastHeading;
         if (back === null) {
             return false;
         }
-        this.place(this.cameraTransform.getWorldPosition(), back, this.isSteady());
+        const eye = this.cameraTransform.getWorldPosition();
+        this.setRoot(this.rootFor(eye, back), back);
+        this.placed = true;
+        this.logPlacement(eye, this.isSteady());
         return true;
     }
 
@@ -192,7 +160,8 @@ export class WarTablePlacement {
         if (flat.length < MIN_HORIZONTAL_LENGTH) {
             return null;
         }
-        return flat.normalize();
+        this.lastHeading = flat.normalize();
+        return this.lastHeading;
     }
 
     private trackStability(position: vec3, back: vec3): void {
@@ -200,7 +169,6 @@ export class WarTablePlacement {
             const moved = position.distance(this.lastPosition);
             const cosine = Math.max(-1, Math.min(1, back.dot(this.lastBack)));
             const turnedDeg = Math.acos(cosine) * RAD_TO_DEG;
-            this.jump = moved > JUMP_CM || turnedDeg > JUMP_DEG;
             const still =
                 moved < PLACEMENT.positionToleranceCm && turnedDeg < PLACEMENT.headingToleranceDeg;
             this.stableFrames = still ? this.stableFrames + 1 : 0;
@@ -209,22 +177,17 @@ export class WarTablePlacement {
         this.lastBack = back;
     }
 
-    private place(cameraPosition: vec3, back: vec3, settled: boolean): void {
-        const rootPosition = cameraPosition
-            .sub(back.uniformScale(PLACEMENT.distanceCm))
-            .add(new vec3(0, -PLACEMENT.dropCm, 0));
+    private rootFor(cameraPosition: vec3, back: vec3): vec3 {
+        return cameraPosition.sub(back.uniformScale(PLACEMENT.distanceCm)).add(new vec3(0, -PLACEMENT.dropCm, 0));
+    }
+
+    private setRoot(rootPosition: vec3, back: vec3): void {
         this.rootTransform.setWorldPosition(rootPosition);
         this.rootTransform.setWorldRotation(quat.lookAt(back, vec3.up()));
-
         for (let i = 0; i < this.surfaces.length; i++) {
             this.moveToSlot(this.surfaces[i]);
         }
-
-        this.placed = true;
-        this.placedPosition = cameraPosition;
-        this.placedBack = back;
         this.faceUser(0, true);
-        this.logPlacement(cameraPosition, settled);
     }
 
     private moveToSlot(surface: PlacedSurface): void {

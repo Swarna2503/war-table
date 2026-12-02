@@ -408,20 +408,9 @@ export class WarTableMain extends BaseScriptComponent {
                 this.flow.start();
             });
         }
-        // A preview reset on the start screen: hide the board at once, show it only after it re-placed.
-        if (this.flow.getPhase() === "opening" && this.placement.isPlaced() && this.placement.jumped() && this.fadeStage !== "wait") {
-            this.sceneBuilder.setFade(0);
-            this.beginPlacement(() => undefined);
-        }
         this.updateFade(dt);
         if (!this.placement.isPlaced()) {
             return;
-        }
-        // Before Begin the user may still move or the preview camera may be reset: place again, the same way.
-        // Before Begin only: a camera pose that arrives late (a preview reset) is placed for once it settles.
-        // After Begin the board stays fixed in the world until Play again.
-        if (this.flow.getPhase() === "opening" && this.fadeStage === "none" && this.placement.needsReplace()) {
-            this.startRecenter(() => undefined);
         }
         this.flow.update(dt);
         this.army.update(dt);

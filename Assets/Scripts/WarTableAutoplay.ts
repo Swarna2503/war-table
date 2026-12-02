@@ -40,6 +40,8 @@ export class WarTableAutoplay {
     private posed = false;
     private offsetRight = 0;
     private offsetUp = 0;
+    private yawDeg = 0;
+    private pitchDeg = 0;
     private lastPhase: Phase = "placing";
     private shots = 0;
 
@@ -74,10 +76,13 @@ export class WarTableAutoplay {
             print(`${TAG} SHOT start screen`);
             await this.sleep(1);
         }
-        const clues = game === "A" || game === "B" || game === "C";
+        const clues = game === "C";
         // B: lean 30 cm left, C: 30 cm right and 20 cm up, after pinching the clue and before choosing an order.
-        const leanRight = game === "B" ? -30 : game === "C" ? 30 : 0;
-        const leanUp = game === "C" ? 20 : 0;
+        // A: 30 cm right + turned 40 deg left; B: the same, head tilted down 20 deg and 20 cm up; C: lean right + up.
+        const leanRight = game === "A" || game === "B" || game === "C" ? 30 : 0;
+        const leanUp = game === "B" || game === "C" ? 20 : 0;
+        this.yawDeg = game === "A" || game === "B" ? 40 : 0;
+        this.pitchDeg = game === "B" ? -20 : 0;
         const moveBeforeNext = 0;
         const up = 0;
         const accused: GeneralId = game === "C" ? "meera" : "rao";
@@ -198,7 +203,11 @@ export class WarTableAutoplay {
         t.setWorldPosition(
             this.basePosition.add(rightAxis.uniformScale(this.offsetRight)).add(new vec3(0, this.offsetUp, 0))
         );
-        t.setWorldRotation(this.baseRotation);
+        t.setWorldRotation(
+            this.baseRotation
+                .multiply(quat.angleAxis(this.yawDeg * Math.PI / 180, vec3.up()))
+                .multiply(quat.angleAxis(this.pitchDeg * Math.PI / 180, vec3.right()))
+        );
     }
 
     private tick(): void {
