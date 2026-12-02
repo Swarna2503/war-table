@@ -305,6 +305,9 @@ export class WarTableMain extends BaseScriptComponent {
         this.promptUI.onBegin.add(() => {
             this.flow.begin();
         });
+        this.promptUI.onConfirm.add((proceed) => {
+            this.flow.confirmWarning(proceed);
+        });
         this.promptUI.onClaimNext.add(() => {
             this.flow.nextClaim();
         });
@@ -328,7 +331,6 @@ export class WarTableMain extends BaseScriptComponent {
         }
         if (this.placement.update(dt)) {
             this.sceneBuilder.setContentVisible(true);
-            this.promptUI.setLabelsVisible(true);
             this.flow.start();
         }
     }
@@ -343,7 +345,7 @@ export class WarTableMain extends BaseScriptComponent {
     /** What panels in front of the view must clear: the tall round pieces only while a round's set is up. */
     private skyline() {
         const phase = this.viewPhase;
-        return phase === "result" || phase === "accusation" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
+        return phase === "result" || phase === "accusation" || phase === "orderWarn" || phase === "accuseWarn" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
     }
 
     /** True when the user can see enough of the round's evidence clue from the current eye. */
@@ -389,6 +391,8 @@ export class WarTableMain extends BaseScriptComponent {
             case "recenter":
                 return VIEW_EXTENTS.recenter;
             case "accusation":
+            case "orderWarn":
+            case "accuseWarn":
                 return VIEW_EXTENTS.accusation;
             case "verdict":
             case "end":
@@ -422,6 +426,13 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.accuseRaoRoot, offset: VIEW_SLOTS.accuseRao },
                     { object: this.accuseMeeraRoot, offset: VIEW_SLOTS.accuseMeera },
                 ];
+            case "orderWarn":
+            case "accuseWarn":
+                return [
+                    { object: this.narrationRoot, offset: VIEW_SLOTS.question },
+                    { object: this.promptUI.confirmProceedRoot, offset: VIEW_SLOTS.accuseRao },
+                    { object: this.promptUI.confirmBackRoot, offset: VIEW_SLOTS.accuseMeera },
+                ];
             case "verdict":
             case "end":
             case "recap":
@@ -446,8 +457,6 @@ export class WarTableMain extends BaseScriptComponent {
             { object: this.promptUI.claimNextRoot, local: UI_SLOTS.claimNext },
             { object: this.counterRoot, local: UI_SLOTS.status },
             { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },
-            { object: this.promptUI.raoLabelRoot, local: UI_SLOTS.raoLabel },
-            { object: this.promptUI.meeraLabelRoot, local: UI_SLOTS.meeraLabel },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },
         ];

@@ -21,6 +21,7 @@ import {
   PROMPT_LINE,
   QUESTION_LINE,
   reactionsAfter,
+  RECAP_TITLES,
   RECENTER_LINE,
   VERDICT,
   ROUNDS,
@@ -71,6 +72,10 @@ function expectedElements(snapshot: Snapshot, lens: WarTableLens): string[] {
       return ["narrationPanel", "resultNextButton", "statusLine"]
     case "accusation":
       return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel", "statusLine"]
+    case "orderWarn":
+      return ["confirmBackButton", "confirmProceedButton", "narrationPanel", "statusLine"]
+    case "accuseWarn":
+      return ["confirmBackButton", "confirmProceedButton", "narrationPanel", "statusLine"]
     case "verdict":
     case "end":
     case "recap":
@@ -202,7 +207,7 @@ export class WarTableDriver {
       case "reaction1":
       case "reaction2":
         if (this.previousOrder) {
-          expectText("claimPanel", reactionsAfter(this.previousOrder)[snapshot.phase === "reaction1" ? 0 : 1])
+          expectText("claimPanel", reactionsAfter(this.previousOrder, snapshot.round)[snapshot.phase === "reaction1" ? 0 : 1])
         }
         expectText("claimNextButton", NEXT_LABEL)
         break
@@ -340,7 +345,7 @@ export class WarTableDriver {
       await this.choose("resultNextButton", hand)
       await this.waitPhase("recap", 3, 5000)
       const text = this.lens.liveText("endDialog")
-      this.checks.equal(text, `Recap ${page + 1} of 3|${ROUNDS[page].recap}`, `recap page ${page + 1}`)
+      this.checks.equal(text, `${RECAP_TITLES[page]}|${ROUNDS[page].recap}`, `recap page ${page + 1}`)
       this.checks.equal(this.lens.liveText("resultNextButton"), NEXT_LABEL, `recap page ${page + 1} has Next`)
       if (page < ROUNDS.length - 1) continue
     }

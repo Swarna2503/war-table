@@ -24,7 +24,7 @@ I am a king commanding a tiny battlefield on my table. General Rao says "The ene
 - Tabletop: 50 cm wide, 35 cm deep. Center 80 cm away horizontally and 20 cm below eye level, centered in front of the user at start, then fixed in the world.
 - Keep important clues, text and pinch targets away from the near corners.
 - Terrain and soldiers: simple shapes. My soldiers white (default), enemy soldiers red (default). Enemy soldiers have the same body shape as mine.
-- Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right, each on a small stand so soldiers and panels never cover them from the starting view. Figures must not cover banners or clues (default). A small label under each figure for the whole game: Rao "Bold veteran", Meera "Careful strategist".
+- Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right, each on a small stand so soldiers and panels never cover them from the starting view. Figures must not cover banners or clues (default).  No labels under the figures.
 
 Fixed on the table, above or along the far edge. This text is upright, turns to face me, and is large enough to read from the starting position (letters about 2 cm tall (default); the round label is smaller):
 - Round label and claims: centered above the far edge, below the top line, with the whole claim panel inside the starting view. Each claim sentence is on two short lines under the name.
@@ -32,8 +32,8 @@ Fixed on the table, above or along the far edge. This text is upright, turns to 
 - Order prompt: centered above the order banners, below the top line, on two short lines.
 - Order banners: large and upright, centered 14 cm left and right of the middle, each under 18 cm wide, about 9 cm tall (default). Rao is always left, Meera always right. Two short lines each: general's name only ("Rao" / "Meera"), then the order, in the general's colour. They stay fixed on the table.
 - Top line: one small line centered above the claims and the order prompt, inside the starting view. Reads "Soldiers 12 · Evidence 0 · Score 0". Shown from the round label to the accusation; not on the start screen or the ending.
-- "Evidence found" (or "Saboteur found!"): a small note centered low on the far edge, clear of every clue, shown for about 1.5 seconds, with a small tick above the clue.
-- Hint, round 1 only, once per game, when the banners appear: "See something suspicious?" / "Pinch it." in the same spot, for about 4 seconds.
+- "Clue secured!" (or "Saboteur found!" / "Bonus points!"): a small note centered low on the far edge, clear of every clue, shown for about 1.5 seconds, with a small tick above the clue.
+- No hint toast in round 1: the start instructions cover it.
 
 In front of my current view: the start screen with "Begin", "Move back to the center.", each result with "Next", the accusation question and buttons, the score screen and the recap pages with "Next", and the last screen with "Play again".
 - Each appears about 1 m away, facing me, in the upper part of my view and just above the board, so it covers no part of the board, generals or top line, and is fully visible when it appears. It is drawn over the board.
@@ -48,20 +48,20 @@ In front of my current view: the start screen with "Begin", "Move back to the ce
 - Mark evidence: pinch the round's clue (the red soldier, the snapped support, Rao's man) from a spot where it can be seen. Clues never glow or highlight and have a generous pinch area, but a pinch counts only when the clue is actually visible, not through the tent, bridge or rock. Pinching it from the starting view, where it is hidden, does nothing. Each clue counts once.
 - Bonus: the round 2 saboteur is pinched the same way. +100, not evidence.
 - Move on: pinch "Next" after each claim, each result, the score screen and each recap page.
-- Give an order: pinch one banner once. It highlights, the other disappears, and the choice is final.
-- Accuse: pinch "Rao" or "Meera". Any 2 pieces of evidence are enough (the saboteur does not count). Both buttons are dimmed until then; pinching one before that shows "The council needs 2 pieces of evidence." (two short lines) and does nothing else.
+- Give an order: pinch one banner once. It highlights, the other disappears, and the choice is final. If this round's main clue has not been pinched, a warning shows first: "No evidence found yet." / "Give the order anyway?" with "Order" (goes ahead) and "Look again" (back to investigating, both banners available again). Shown every round.
+- Accuse: pinch "Rao" or "Meera". Any 2 pieces of evidence count as proof (the saboteur does not count). Both buttons are dimmed with fewer than 2 clues, but an accusation is never blocked: pinching one shows "Your evidence is incomplete." / "Accuse without proof?" with "Accuse anyway" (proceeds) and "Choose again" (back to the accusation). A correct accusation with fewer than 2 clues earns +100 instead of +300.
 - Restart: pinch "Play again" on the last screen.
 - Every pinch target (Begin, Next, banners, clues, accusation buttons, Play again) works by distance targeting and pinch, without reaching to touch it.
-- Targets are big and highlight when aimed at. Each acts once each time it appears (a clue once per game; an accusation button again after "The council needs proof.").
+- Targets are big and highlight when aimed at. Each acts once each time it appears (a clue once per game).
 - Voice: none.
 
 ## Rounds
 
 | Round | Claims, in speaking order (default order) | Banners | Clue on the board | False claim | Correct order |
 |---|---|---|---|---|---|
-| 1 | Rao: "The enemy left. March in." / Meera: "It's too quiet. Wait here." | "March in" (Rao, left) / "Wait here" (Meera, right) | A crouching red soldier with a spear behind a large, tall tent, beside a clear fire. Evidence: the red soldier | Rao | Wait here |
-| 2 | Meera: "The bridge is safe. Use it." / Rao: "Walk through the river instead." | "Walk in river" (Rao, left) / "Use bridge" (Meera, right) | A simple flat bridge with a clear gap and its fallen support, behind a large, tall pine tree. Evidence: the snapped support. Bonus: a red enemy saboteur with an axe kneeling under the bridge beside the snapped support (+100, not evidence) | Meera (honest mistake) | Walk in river |
-| 3 | Rao: "My man holds the hill. Go up." / Meera: "Go through the valley." | "Go uphill" (Rao, left) / "Use valley" (Meera, right) | Behind a large, tall boulder at the front of the hill, three red soldiers with spears hiding, and Rao's man in yellow pointing them toward the path. Evidence: Rao's man | Rao (deliberate) | Use valley |
+| 1 | Rao: "The enemy left the camp. March in." / Meera: "It is too quiet. Wait here." | "March In" (Rao, left) / "Wait Here" (Meera, right) | A crouching red soldier with a spear behind a large, tall tent, beside a clear fire. Evidence: the red soldier | Rao | Wait here |
+| 2 | Meera: "The bridge is safe. Use it." / Rao: "Walk through the river instead." | "Cross River" (Rao, left) / "Use Bridge" (Meera, right) | A simple flat bridge with a clear gap and its fallen support, behind a large, tall pine tree. Evidence: the snapped support. Bonus: a small red enemy saboteur (about soldier-sized, crouched) with an axe, mostly hidden in the shadow under the bridge deck beside the snapped support (+100, not evidence) | Meera (honest mistake) | Walk in river |
+| 3 | Rao: "My man holds the hill. Go up." / Meera: "Go through the valley." | "Take Hill" (Rao, left) / "Take Valley" (Meera, right) | Behind a large, tall boulder at the front of the hill, three red soldiers with spears hiding, and Rao's man in yellow pointing them toward the path. Evidence: Rao's man | Rao (deliberate) | Use valley |
 
 - Rao is the secret traitor.
 - Only the current round's clue is on the board. It is there from the start of the round, with no highlight or marker.
@@ -71,18 +71,18 @@ In front of my current view: the start screen with "Begin", "Move back to the ce
 
 ## When things show
 - Start screen, at launch and after "Play again". It stays until I pinch "Begin":
-  - Page 1 (story, with "Next"): "The enemy marches on your city." / "Your generals, Rao and Meera, disagree on every move." / "One of them is secretly working for the enemy."
-  - Page 2 (with "Begin"): "Move to look behind things." / "Pinch clues to collect evidence." / "Find 2 clues to accuse the traitor."
+  - Page 1 (story, with "Next"): "War stands at your gates." / "Rao and Meera command your armies." / "One secretly serves the enemy."
+  - Page 2 (with "Begin"): "Lean around objects to inspect." / "Pinch clues to collect evidence." / "Two clues help prove betrayal." / "Good orders and clues earn points."
   - Smaller, under them: "Red soldiers are enemies."
 
 Then, each round. Only the round label and the soldiers' movement are timed; everything else waits for me.
 - At the start of rounds 2 and 3, if I am more than about 8 cm from the starting viewing position, that round's board objects stay hidden and "Move back to the center." shows. The round appears once I am back. The camera is never moved, and leaning afterwards does not hide it.
 1. "Round 1 of 3" (2 of 3, 3 of 3): small label, smaller than other text, for 1 second.
 2. Rounds 2 and 3 only: two short reactions, each with "Next". First the general followed last round says one short line about being trusted, then the other about being ignored. They never say whether the last order was right. Rao sounds slightly too eager.
-   - Rao trusted: "You chose me, my king! / I am ready for more!" Rao ignored: "You passed me by, sire? / I am still yours!"
-   - Meera trusted: "Thank you, my king. / I will stay careful." Meera ignored: "As you wish, my king. / I will keep watching."
+   - Round 2: Rao trusted "Your trust honors me, sire." Rao ignored "You chose another, sire. / I await orders." Meera trusted "Thank you, my king. / I remain watchful." Meera ignored "As you wish, sire. / I hope I'm wrong."
+   - Round 3 reactions depend on the round 2 order, Meera first, then Rao, each with Next. Followed Rao: Meera "Rao was right. / I missed the snapped post." Rao "Trust me again, sire. / I won't fail you." Followed Meera: Meera "I misjudged the bridge. / Forgive me, sire." Rao "Meera nearly drowned / your army, sire."
 3. First claim: name and sentence, with "Next". It stays until I pinch "Next". Then the second claim, the same way. Claims cannot be replayed.
-4. Investigation: the two banners, the top line and "Check both sides. Then pick an order." This shows in every round while both banners are up. No timer; I can lean and move as long as I want.
+4. Investigation: the two banners, the top line and "Look behind things. Then choose an order." This shows in every round while both banners are up. No timer; I can lean and move as long as I want.
 5. After the pinch: the chosen banner stays, the other banner and the prompt disappear, and the soldiers walk the chosen route for about 3 seconds, ending at the destination. The route shows the choice, since the result will not explain it:
    - Round 1, "Wait here": the soldiers stay put. "March in": they walk to the front corners of the tent.
    - Round 2, "Walk in river": the soldiers walk straight across the river, visibly in the water and partly sunk, and end on the far bank (the two sides swap banks, in separate lanes). Not sideways along the land. The pine is hidden while they cross, so the crossing can be seen, and comes back with the result. "Use bridge": three soldiers walk onto the bridge, and the bridge visibly collapses into the river with them; the others stay put.
@@ -90,13 +90,13 @@ Then, each round. Only the round label and the soldiers' movement are timed; eve
    - Good order: no losses. Bad order in rounds 1 and 3: red enemies step out at the place concerned (beside the tent, on the front of the hill) while the army arrives, and 3 soldiers (default) fall flat and fade. Bad order in round 2: see above; the bridge stays down until the next round. Round 2 shows no enemies, whichever order I give.
 6. The top line updates, and the result shows only the outcome, with "Next". It stays until I pinch "Next", which starts the next round (after round 3, the accusation). The board stays as the movement left it. No explanation: the recap explains each clue at the end.
 7. A wrong choice costs soldiers but never ends the game early.
-8. Evidence: a clue can be pinched once it is visible, in any step from the round label to the accusation (round 3's clue stays on the board until I accuse). "Evidence found" and a small tick above the clue show briefly and the top line updates. The saboteur works the same way: "Saboteur found!", +100, the evidence count stays.
-9. After round 3: "Who is the traitor?" (default) with "Rao" and "Meera", dimmed until any 2 clues are marked ("The council needs 2 pieces of evidence." if pinched before). The round 3 clue stays on the board until I pinch (default).
-10. Score: +100 per safe order, +50 per evidence marked, +100 for the saboteur, +300 for a correct accusation. Best possible: 850.
+8. Evidence: a clue can be pinched once it is visible, in any step from the round label to the accusation (round 3's clue stays on the board until I accuse). "Clue secured!" and a small tick above the clue show briefly and the top line updates. The saboteur works the same way: "Saboteur found!" / "Bonus points!", +100, the evidence count stays.
+9. After round 3: "Three battles tested your trust." / "Who betrayed your kingdom?" with "Rao" and "Meera", dimmed until any 2 clues are marked (pinching earlier shows the "Accuse without proof?" warning). The round 3 clue stays on the board until I pinch (default).
+10. Score: +100 per safe order, +50 per evidence marked, +100 for the saboteur, +300 for a correct accusation (+100 if made with fewer than 2 clues). Best possible: 850.
 11. Ending, four parts, each waiting for a pinch:
-   - Verdict, with "Next". Win (accusing Rao): "Rao is caught. He was paid by the enemy. Your city is safe." Lose (accusing Meera): "Meera is jailed. Rao opens the gates. Your city falls."
-   - Score screen: "You win!" or "You lose.", the final score and the rank (under 400 "Recruit", 400-749 "Captain", 750 and over "Master Strategist"), with "Next".
-   - Recap: one page per round ("Recap 1 of 3" to "Recap 3 of 3"), each explaining that round's clue and who lied, each with "Next".
+   - Verdict, with "Next". Win (accusing Rao): "Rao is caught. The enemy paid him. Your city stands." Lose (accusing Meera): "Meera is jailed. Rao opens the gates. Your city falls."
+   - Score screen: "You win!" or "You lose.", the final score and the rank (under 400 "Recruit", 400-749 "Captain", 750 and over "Master Strategist"), then a rank line: Recruit "You are learning the art of war." / Captain "You lead with skill and courage." / Master Strategist "You saw through the enemy's plan.", with "Next".
+   - Recap: one page per round , each titled by round ("The Hidden Soldier", "The Broken Bridge", "The Hill Ambush") and explaining that round's clue and who lied, each with "Next".
    - Last screen: the win or loss, the score and the rank again, with "Play again", which returns to the start screen and a new game with 12 soldiers and no score or evidence (default).
 
 Result lines (only the outcome):
@@ -104,13 +104,13 @@ Result lines (only the outcome):
 | Round | Good order | Bad order |
 |---|---|---|
 | 1 | "Your army is safe." | "Ambush! 3 soldiers lost." |
-| 2 | "Your army is safe." | "The bridge fell! 3 soldiers lost." |
+| 2 | "Your army is safe." | "The bridge falls! 3 soldiers lost." |
 | 3 | "Your army is safe." | "Ambush! 3 soldiers lost." |
 
 Recap pages:
-- Round 1: "An enemy hid behind the tent. Rao said the enemy had left. That was a lie."
-- Round 2: "A support snapped. Meera was mistaken: the river was safe. A saboteur hid under the bridge."
-- Round 3: "Rao's man pointed red soldiers up the hill. Rao planned the ambush: he is the traitor."
+- Round 1, "The Hidden Soldier": "An enemy hid behind the tent." / "Rao's claim was false." / "Meera was right to wait."
+- Round 2, "The Broken Bridge": "A saboteur snapped the bridge." / "Meera missed it, honestly." / "Rao's river route was safe."
+- Round 3, "The Hill Ambush": "Rao's man signaled the enemy." / "They hid behind the rock." / "Rao planned the ambush."
 
 Note: the best possible score is 850 (3 safe orders, 3 clues, the saboteur, the correct accusation), so "Master Strategist" (750) can be reached.
 

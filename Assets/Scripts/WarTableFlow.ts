@@ -21,14 +21,20 @@ import {
 } from "./WarTableContracts";
 import {
     ACCUSATION_QUESTION,
+    ACCUSE_ANYWAY,
+    ACCUSE_WARNING,
+    CHOOSE_AGAIN,
+    LOOK_AGAIN,
+    ORDER_ANYWAY,
+    ORDER_WARNING,
+    POINTS_ACCUSATION_UNPROVEN,
+    ROUND3_REACTIONS,
     END_LOSE_TITLE,
     END_WIN_TITLE,
     EVIDENCE_FOUND,
-    EVIDENCE_HINT,
     EVIDENCE_NEEDED,
     finalLines,
     lostLine,
-    NEED_PROOF,
     ORDER_PROMPT,
     POINTS_ACCUSATION,
     POINTS_EVIDENCE,
@@ -49,8 +55,6 @@ import {
 
 /** How long the proof message and "Evidence found" stay up. */
 const NOTE_SECONDS = 1.6;
-/** How long the one-time hint stays up. */
-const HINT_SECONDS = 4;
 
 export class WarTableFlow {
     private phase: Phase = "placing";
@@ -65,8 +69,9 @@ export class WarTableFlow {
     private score: number = 0;
     /** Whether the bonus saboteur of round 2 was found this game; he is not evidence. */
     private saboteurFound: boolean = false;
-    /** The hint is shown once per game. */
-    private hintShown: boolean = false;
+    /** The order or accusation waiting behind a warning. */
+    private pendingOrder: GeneralId | null = null;
+    private pendingAccused: GeneralId | null = null;
     /** 0-based page of the recap while in "recap". */
     private recapPage: number = 0;
     private toastRemaining: number = 0;
@@ -165,6 +170,8 @@ export class WarTableFlow {
                 this.phase === "investigation" ||
                 this.phase === "movement" ||
                 this.phase === "result" ||
+                this.phase === "orderWarn" ||
+                this.phase === "accuseWarn" ||
                 this.phase === "accusation")
         );
     }
@@ -203,7 +210,7 @@ export class WarTableFlow {
         print(`${LOG_PREFIX} saboteur found (score ${this.score})`);
         this.refreshStatus();
         this.board.showSaboteurTick(this.roundIndex);
-        this.prompts.showToast(SABOTEUR_FOUND);
+        this.prompts.showToast(SABOTEUR_FOUND, true);
         this.toastRemaining = NOTE_SECONDS;
         return true;
     }
@@ -227,23 +234,62 @@ export class WarTableFlow {
         return true;
     }
 
-    /** Accepts one accusation after the last round, once its clue is marked; returns whether it was accepted. */
+    /**
+     * Takes an accusation after the last round. With fewer than 2 clues it first shows a
+     * warning (see confirmWarning); returns whether it was accepted.
+     */
     accuse(general: GeneralId): boolean {
         if (this.phase !== "accusation") {
             return false;
         }
         if (!this.hasProof()) {
-            this.narration.showNarration(NEED_PROOF);
-            this.startTimer(NOTE_SECONDS, () => this.narration.showNarration(ACCUSATION_QUESTION));
-            return false;
+            this.enterPhase("accuseWarn");
+            this.pendingAccused = general;
+            this.orders.hideAll();
+            this.narration.showNarration(ACCUSE_WARNING);
+            this.prompts.showConfirm(ACCUSE_ANYWAY, CHOOSE_AGAIN);
+            return true;
         }
-        // Leave "accusation" before any view call so a second pinch is rejected.
+        this.finishAccusation(general);
+        return true;
+    }
+
+    /**
+     * The warning's buttons: `proceed` is "Accuse anyway" / "Order", otherwise "Choose again" /
+     * "Look again", which returns to the accusation or the investigation with everything available.
+     */
+    confirmWarning(proceed: boolean): boolean {
+        if (this.phase === "accuseWarn" && this.pendingAccused) {
+            const general = this.pendingAccused;
+            this.pendingAccused = null;
+            if (proceed) {
+                this.finishAccusation(general);
+            } else {
+                this.enterAccusation();
+            }
+            return true;
+        }
+        if (this.phase === "orderWarn" && this.pendingOrder) {
+            const general = this.pendingOrder;
+            this.pendingOrder = null;
+            if (proceed) {
+                this.applyOrder(general);
+            } else {
+                this.enterInvestigation();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private finishAccusation(general: GeneralId): void {
+        // Leave the accusation before any view call so a second pinch is rejected.
         this.enterPhase("verdict");
         const won = general === TRAITOR;
         this.lastChoice = general;
         this.won = won;
         if (won) {
-            this.score += POINTS_ACCUSATION;
+            this.score += this.hasProof() ? POINTS_ACCUSATION : POINTS_ACCUSATION_UNPROVEN;
         }
         print(`${LOG_PREFIX} accused ${general}: ${won ? "win" : "loss"} (score ${this.score})`);
         this.orders.hideAll();
@@ -253,7 +299,6 @@ export class WarTableFlow {
         const verdict = won ? VERDICT_WIN : VERDICT_LOSE;
         this.endScreen.showEnd(verdict.title, verdict.body, false);
         this.prompts.showResultNext();
-        return true;
     }
 
     /** Starts a waiting round once the user is back, or advances the phase timer (one transition per call). */
@@ -282,11 +327,27 @@ export class WarTableFlow {
         next();
     }
 
-    /** Accepts an order only during the investigation; returns whether it was accepted. */
+    /**
+     * Accepts an order only during the investigation; returns whether it was accepted.
+     * Without this round's clue marked it first shows a warning (see confirmWarning).
+     */
     chooseOrder(general: GeneralId): boolean {
         if (this.phase !== "investigation") {
             return false;
         }
+        if (!this.marked[this.roundIndex]) {
+            this.enterPhase("orderWarn");
+            this.pendingOrder = general;
+            this.orders.hideAll();
+            this.narration.showNarration(ORDER_WARNING);
+            this.prompts.showConfirm(ORDER_ANYWAY, LOOK_AGAIN);
+            return true;
+        }
+        this.applyOrder(general);
+        return true;
+    }
+
+    private applyOrder(general: GeneralId): void {
         const rules = this.currentRound();
         const good = general === rules.correct;
         const losses = good ? 0 : Math.min(this.settings.lossPerBadOrder, this.soldiers);
@@ -308,7 +369,6 @@ export class WarTableFlow {
             durationSeconds: durationSeconds,
         });
         this.startTimer(durationSeconds, () => this.enterResult(good, losses));
-        return true;
     }
 
     getPhase(): Phase {
@@ -351,7 +411,8 @@ export class WarTableFlow {
         this.marked = [false, false, false];
         this.score = 0;
         this.saboteurFound = false;
-        this.hintShown = false;
+        this.pendingOrder = null;
+        this.pendingAccused = null;
         this.recapPage = 0;
         this.toastRemaining = 0;
         this.prompts.hideToast();
@@ -403,8 +464,13 @@ export class WarTableFlow {
      */
     private enterReaction(index: 0 | 1): void {
         const trusted: GeneralId = this.lastChoice as GeneralId;
-        const speaker: GeneralId = index === 0 ? trusted : trusted === "rao" ? "meera" : "rao";
-        const line = index === 0 ? REACTIONS[speaker].trusted : REACTIONS[speaker].ignored;
+        let speaker: GeneralId = index === 0 ? trusted : trusted === "rao" ? "meera" : "rao";
+        let line = index === 0 ? REACTIONS[speaker].trusted : REACTIONS[speaker].ignored;
+        if (this.roundIndex === 2) {
+            // Round 3 answers the bridge: Meera first, then Rao.
+            speaker = index === 0 ? "meera" : "rao";
+            line = ROUND3_REACTIONS[trusted][speaker];
+        }
         this.enterPhase(index === 0 ? "reaction1" : "reaction2");
         this.narration.showClaim(speaker, line);
         this.prompts.showClaimNext();
@@ -425,11 +491,6 @@ export class WarTableFlow {
         this.narration.showNarration(ORDER_PROMPT);
         this.showStatus();
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
-        if (this.roundIndex === 0 && !this.hintShown) {
-            this.hintShown = true;
-            this.prompts.showToast(EVIDENCE_HINT, true);
-            this.toastRemaining = HINT_SECONDS;
-        }
     }
 
     private enterResult(good: boolean, losses: number): void {

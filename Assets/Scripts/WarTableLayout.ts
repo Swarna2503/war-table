@@ -359,9 +359,6 @@ export const UI_SLOTS = {
     status: point(0, 29.2, -17.5),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
     toast: point(0, 7.9, -17.5),
-    /** Small labels in front of each general's stand. */
-    raoLabel: point(-21.2, 1.3, -6.4),
-    meeraLabel: point(21.2, 1.3, -6.4),
     /** Below a claim, in the banner row's empty middle. */
     claimNext: point(0, 14.4, -17.5),
 };

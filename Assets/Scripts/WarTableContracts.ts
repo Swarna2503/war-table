@@ -25,6 +25,10 @@ export type Phase =
     | "movement"
     | "result"
     | "accusation"
+    /** A warning with two buttons: an order before this round's clue is marked. */
+    | "orderWarn"
+    /** A warning with two buttons: an accusation with fewer than 2 clues. */
+    | "accuseWarn"
     /** What happened to the accused, before the score; Next leads to the score. */
     | "verdict"
     /** Final score and rank; Next leads to the recap. */
@@ -103,6 +107,8 @@ export interface PromptView {
     showStart(): void;
     showClaimNext(): void;
     showResultNext(): void;
+    /** The warning's two buttons: the first goes ahead, the second goes back. */
+    showConfirm(proceedLabel: string, backLabel: string): void;
     /** A short note over the board; stays until hideToast. Survives hideAll. */
     showToast(text: string, big?: boolean): void;
     hideToast(): void;

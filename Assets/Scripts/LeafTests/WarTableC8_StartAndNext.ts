@@ -46,11 +46,11 @@ export class WarTableC8_StartAndNext extends Scenario {
       await waits("opening", 0)
       const sizes = textsUnder(lens.object("startPanel")!).map((t) => t.size)
       checks.that(
-        sizes.length === 4 && sizes[3] < Math.min(sizes[0], sizes[1], sizes[2]),
-        `three start lines with a smaller note under them (sizes ${sizes.join(", ")})`
+        sizes.length === 5 && sizes[4] < Math.min(sizes[0], sizes[1], sizes[2], sizes[3]),
+        `four start lines with a smaller note under them (sizes ${sizes.join(", ")})`
       )
       const heights = textsUnder(lens.object("startPanel")!).map((t) => t.getSceneObject().getTransform().getWorldPosition().y)
-      checks.that(heights[3] < heights[2] && heights[2] < heights[1] && heights[1] < heights[0], "lines are in order")
+      checks.that(heights[4] < heights[3] && heights[3] < heights[2] && heights[2] < heights[1] && heights[1] < heights[0], "lines are in order")
       await driver.choose("beginButton", "left")
 
       const orders: General[] = ["meera", "meera", "rao"]
@@ -59,10 +59,10 @@ export class WarTableC8_StartAndNext extends Scenario {
           // Before the claims, each general reacts once to last round's order: followed first, then passed over.
           driver.previousOrder = orders[round - 2]
           await waits("reaction1", round)
-          checks.equal(lens.liveText("claimPanel"), reactionsAfter(orders[round - 2])[0], `round ${round}: the general followed last reacts`)
+          checks.equal(lens.liveText("claimPanel"), reactionsAfter(orders[round - 2], round)[0], `round ${round}: the general followed last reacts`)
           await driver.choose("claimNextButton", "right")
           await waits("reaction2", round)
-          checks.equal(lens.liveText("claimPanel"), reactionsAfter(orders[round - 2])[1], `round ${round}: the other general reacts`)
+          checks.equal(lens.liveText("claimPanel"), reactionsAfter(orders[round - 2], round)[1], `round ${round}: the other general reacts`)
           await driver.choose("claimNextButton", "left")
         } else {
           checks.that(!lens.isShown("evidenceToast"), "no hint before the banners")
@@ -78,6 +78,8 @@ export class WarTableC8_StartAndNext extends Scenario {
           `round ${round}: the prompt shows with both banners`
         )
         checks.equal(driver.cluesBehindUI(), [], `round ${round}: nothing covers a clue while choosing`)
+        // The clue is marked first: an order without one shows a warning (checked in C9).
+        await driver.markEvidence(round)
         await driver.choose(bannerName(orders[round - 1]), "right")
         checks.that(!lens.isShown("narrationPanel"), `round ${round}: the prompt leaves with the choice`)
         // Round 2: the user is looking down at the board when the result appears.

@@ -7,18 +7,18 @@
  */
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
-import {MEERA_BLUE, PinchButton, Plate, RAO_YELLOW, TEXT_LIGHT} from "./UIKitHelpers"
+import {PinchButton, Plate, TEXT_LIGHT} from "./UIKitHelpers"
 import {ElementView, PromptView} from "./WarTableContracts"
 import {VIEW_FOLLOW} from "./WarTableLayout"
-import {BEGIN_LABEL, GENERAL_LABELS, NEXT_LABEL, START_LINES, START_NOTE, STORY_LINES} from "./WarTableRules"
+import {BEGIN_LABEL, NEXT_LABEL, START_LINES, START_NOTE, STORY_LINES} from "./WarTableRules"
 
 const START_WIDTH_CM = 44
-const START_HEIGHT_CM = 12.6
+const START_HEIGHT_CM = 14.6
 const START_TEXT_WIDTH_CM = 42
-const LINE_ROW_CM = 3.1
-const LINE_SIZE = 96
-const NOTE_ROW_CM = 2.4
-const NOTE_SIZE = 72
+const LINE_ROW_CM = 2.6
+const LINE_SIZE = 88
+const NOTE_ROW_CM = 2.2
+const NOTE_SIZE = 64
 const ROW_GAP_CM = 0.2
 const BEGIN_WIDTH_CM = 16
 const NEXT_WIDTH_CM = 10
@@ -31,9 +31,9 @@ const TOAST_TEXT_SIZE = 96
 /** The one-time hint is two lines, so its plate is taller. */
 const HINT_WIDTH_CM = 26
 const HINT_HEIGHT_CM = 5.4
-const LABEL_WIDTH_CM = 11
-const LABEL_HEIGHT_CM = 2.4
-const LABEL_TEXT_SIZE = 56
+const CONFIRM_WIDTH_CM = 20
+const CONFIRM_HEIGHT_CM = 6
+const CONFIRM_TEXT_SIZE = 90
 
 export class WarTablePromptUI implements PromptView {
   readonly startRoot: SceneObject
@@ -42,8 +42,8 @@ export class WarTablePromptUI implements PromptView {
   readonly claimNextRoot: SceneObject
   readonly resultNextRoot: SceneObject
   readonly toastRoot: SceneObject
-  readonly raoLabelRoot: SceneObject
-  readonly meeraLabelRoot: SceneObject
+  readonly confirmProceedRoot: SceneObject
+  readonly confirmBackRoot: SceneObject
 
   private readonly beginEvent = new Event<void>()
   public readonly onBegin: PublicApi<void> = this.beginEvent.publicApi()
@@ -51,6 +51,9 @@ export class WarTablePromptUI implements PromptView {
   public readonly onClaimNext: PublicApi<void> = this.claimNextEvent.publicApi()
   private readonly resultNextEvent = new Event<void>()
   public readonly onResultNext: PublicApi<void> = this.resultNextEvent.publicApi()
+  private readonly confirmEvent = new Event<boolean>()
+  /** true: the warning's "go ahead" button; false: its "go back" button. */
+  public readonly onConfirm: PublicApi<boolean> = this.confirmEvent.publicApi()
 
   private readonly startPanel: Plate
   private readonly beginButton: PinchButton
@@ -61,8 +64,8 @@ export class WarTablePromptUI implements PromptView {
   private readonly resultNextButton: PinchButton
   private readonly toastPlate: Plate
   private readonly toastText: Text
-  private readonly raoLabel: Plate
-  private readonly meeraLabel: Plate
+  private readonly confirmProceedButton: PinchButton
+  private readonly confirmBackButton: PinchButton
 
   /** Call no earlier than OnStartEvent. Everything starts hidden. */
   constructor(parent: SceneObject) {
@@ -72,23 +75,12 @@ export class WarTablePromptUI implements PromptView {
     this.claimNextRoot = createChildSceneObjectWithParentLayer("claimNextSurface", parent)
     this.resultNextRoot = createChildSceneObjectWithParentLayer("resultNextSurface", parent)
     this.toastRoot = createChildSceneObjectWithParentLayer("toastSurface", parent)
-    this.raoLabelRoot = createChildSceneObjectWithParentLayer("raoLabelSurface", parent)
-    this.meeraLabelRoot = createChildSceneObjectWithParentLayer("meeraLabelSurface", parent)
+    this.confirmProceedRoot = createChildSceneObjectWithParentLayer("confirmProceedSurface", parent)
+    this.confirmBackRoot = createChildSceneObjectWithParentLayer("confirmBackSurface", parent)
 
     this.toastPlate = new Plate(this.toastRoot, "evidenceToast", TOAST_WIDTH_CM, TOAST_HEIGHT_CM)
     this.toastText = this.toastPlate.addText(HINT_WIDTH_CM - 0.8, HINT_HEIGHT_CM + 0.6, TOAST_TEXT_SIZE, TEXT_LIGHT)
     this.toastPlate.setVisible(false)
-
-    const label = (root: SceneObject, id: string, text: string, color: vec4) => {
-      const plate = new Plate(root, id, LABEL_WIDTH_CM, LABEL_HEIGHT_CM)
-      plate.addText(LABEL_WIDTH_CM - 0.6, LABEL_HEIGHT_CM + 0.4, LABEL_TEXT_SIZE, color).text = text
-      // Small and low on the table: drawn over the board so no soldier ever hides it.
-      plate.drawOnTop(VIEW_FOLLOW.renderOrder - 50)
-      plate.setVisible(false)
-      return plate
-    }
-    this.raoLabel = label(this.raoLabelRoot, "raoLabel", GENERAL_LABELS.rao, RAO_YELLOW)
-    this.meeraLabel = label(this.meeraLabelRoot, "meeraLabel", GENERAL_LABELS.meera, MEERA_BLUE)
 
     this.startPanel = new Plate(this.startRoot, "startPanel", START_WIDTH_CM, START_HEIGHT_CM)
     const rows = START_LINES.map(() => ({height: LINE_ROW_CM, size: LINE_SIZE, color: TEXT_LIGHT}))
@@ -127,6 +119,16 @@ export class WarTablePromptUI implements PromptView {
       () => this.resultNextEvent.invoke()
     )
     // The start screen and the result button appear in front of the view, over the board.
+    this.confirmProceedButton = new PinchButton(
+      this.confirmProceedRoot, "confirmProceedButton", CONFIRM_WIDTH_CM, CONFIRM_HEIGHT_CM, CONFIRM_TEXT_SIZE, TEXT_LIGHT,
+      () => this.confirmEvent.invoke(true)
+    )
+    this.confirmBackButton = new PinchButton(
+      this.confirmBackRoot, "confirmBackButton", CONFIRM_WIDTH_CM, CONFIRM_HEIGHT_CM, CONFIRM_TEXT_SIZE, TEXT_LIGHT,
+      () => this.confirmEvent.invoke(false)
+    )
+    this.confirmProceedButton.drawOnTop(VIEW_FOLLOW.renderOrder)
+    this.confirmBackButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.startPanel.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.beginButton.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.storyNextButton.drawOnTop(VIEW_FOLLOW.renderOrder)
@@ -137,7 +139,7 @@ export class WarTablePromptUI implements PromptView {
   /** Story page (Next) first, then the instructions page (Begin). */
   private setStartPage(story: boolean): void {
     this.storyPage = story
-    const lines = story ? STORY_LINES.concat([""]) : START_LINES.concat([START_NOTE])
+    const lines = story ? STORY_LINES.concat(["", ""]) : START_LINES.concat([START_NOTE])
     lines.forEach((line, i) => (this.startTexts[i].text = line))
   }
 
@@ -163,10 +165,11 @@ export class WarTablePromptUI implements PromptView {
     this.toastPlate.setVisible(true)
   }
 
-  /** The small labels under the general figures: shown for the whole game once the board is placed. */
-  public setLabelsVisible(visible: boolean): void {
-    this.raoLabel.setVisible(visible)
-    this.meeraLabel.setVisible(visible)
+  public showConfirm(proceedLabel: string, backLabel: string): void {
+    this.confirmProceedButton.setText(proceedLabel)
+    this.confirmBackButton.setText(backLabel)
+    this.confirmProceedButton.show()
+    this.confirmBackButton.show()
   }
 
   public hideToast(): void {
@@ -179,6 +182,8 @@ export class WarTablePromptUI implements PromptView {
     this.storyNextButton.hide()
     this.claimNextButton.hide()
     this.resultNextButton.hide()
+    this.confirmProceedButton.hide()
+    this.confirmBackButton.hide()
   }
 
   public getElementViews(): ElementView[] {
@@ -188,6 +193,8 @@ export class WarTablePromptUI implements PromptView {
       this.storyNextButton.view(),
       this.claimNextButton.view(),
       this.resultNextButton.view(),
+      this.confirmProceedButton.view(),
+      this.confirmBackButton.view(),
       this.toastPlate.view(this.toastText.text)
     ]
   }

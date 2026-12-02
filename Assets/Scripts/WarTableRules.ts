@@ -36,16 +36,14 @@ export interface RoundRules {
 export const TOTAL_ROUNDS = 3;
 
 /** The start screen, which waits for Begin. */
-export const STORY_LINES = ["The enemy marches on your city.", "Your generals, Rao and Meera, disagree on every move.", "One of them is secretly working for the enemy."];
-export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Find 2 clues to accuse the traitor."];
+export const STORY_LINES = ["War stands at your gates.", "Rao and Meera command your armies.", "One secretly serves the enemy."];
+export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to collect evidence.", "Two clues help prove betrayal.", "Good orders and clues earn points."];
 /** Smaller line under the start lines. */
 export const START_NOTE = "Red soldiers are enemies.";
-/** Small labels under the general figures, for the whole game. */
-export const GENERAL_LABELS: { [id in GeneralId]: string } = { rao: "Bold veteran", meera: "Careful strategist" };
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
 /** Shown in every round while both order banners are up. */
-export const ORDER_PROMPT = "Check both sides.\nThen pick an order.";
+export const ORDER_PROMPT = "Look behind things.\nThen choose an order.";
 /** Shown before round 2 or 3 while the user is away from the starting viewing position. */
 export const RECENTER_PROMPT = "Move back to the center.";
 
@@ -58,14 +56,21 @@ export function lostLine(lead: string, lost: number): string {
 export const POINTS_SAFE_ORDER = 100;
 export const POINTS_EVIDENCE = 50;
 export const POINTS_ACCUSATION = 300;
+/** A correct accusation made without 2 clues. */
+export const POINTS_ACCUSATION_UNPROVEN = 100;
 export const POINTS_SABOTEUR = 100;
-export const EVIDENCE_FOUND = "Evidence found";
-export const SABOTEUR_FOUND = "Saboteur found!";
-/** Shown once, in round 1, when the banners appear. */
-export const EVIDENCE_HINT = "See something suspicious?\nPinch it.";
+export const EVIDENCE_FOUND = "Clue secured!";
+export const SABOTEUR_FOUND = "Saboteur found!\nBonus points!";
 /** Pieces of evidence the council needs before an accusation; the saboteur does not count. */
 export const EVIDENCE_NEEDED = 2;
-export const NEED_PROOF = "The council needs 2\npieces of evidence.";
+/** Warning when the user accuses with fewer than 2 clues. */
+export const ACCUSE_WARNING = "Your evidence is incomplete.\nAccuse without proof?";
+export const ACCUSE_ANYWAY = "Accuse anyway";
+export const CHOOSE_AGAIN = "Choose again";
+/** Warning when the user gives an order before pinching the round's clue. */
+export const ORDER_WARNING = "No evidence found yet.\nGive the order anyway?";
+export const ORDER_ANYWAY = "Order";
+export const LOOK_AGAIN = "Look again";
 
 export function rankFor(score: number): string {
     return score >= 750 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit";
@@ -73,26 +78,38 @@ export function rankFor(score: number): string {
 export function statusLine(soldiers: number, evidence: number, score: number): string {
     return "Soldiers " + soldiers + " \u00b7 Evidence " + evidence + " \u00b7 Score " + score;
 }
+export const RANK_LINES: { [rank: string]: string } = {
+    Recruit: "You are learning the art of war.",
+    Captain: "You lead with skill and courage.",
+    "Master Strategist": "You saw through the enemy's plan.",
+};
 export function finalLines(score: number): string {
-    return "Final score " + score + "\nRank: " + rankFor(score);
+    return "Final score " + score + "\nRank: " + rankFor(score) + "\n" + RANK_LINES[rankFor(score)];
 }
 export function recapTitle(roundNumber: number): string {
-    return "Recap " + roundNumber + " of " + TOTAL_ROUNDS;
+    return RECAP_TITLES[roundNumber - 1];
 }
+export const RECAP_TITLES = ["The Hidden Soldier", "The Broken Bridge", "The Hill Ambush"];
 
-export const ACCUSATION_QUESTION = "Who is the traitor?";
+export const ACCUSATION_QUESTION = "Three battles tested your trust.\nWho betrayed your kingdom?";
 /** The general whose accusation wins. */
 export const TRAITOR: GeneralId = "rao";
 export const END_WIN_TITLE = "You win!";
 export const END_LOSE_TITLE = "You lose.";
 /** The verdict page before the score: first sentence as title, the rest as two short lines. */
-export const VERDICT_WIN = { title: "Rao is caught.", body: "He was paid by the enemy.\nYour city is safe." };
+export const VERDICT_WIN = { title: "Rao is caught.", body: "The enemy paid him.\nYour city stands." };
 export const VERDICT_LOSE = { title: "Meera is jailed.", body: "Rao opens the gates.\nYour city falls." };
 
 /** What a general says, from round 2, about being followed or ignored last round. Never about who was right. */
 export const REACTIONS: { [id in GeneralId]: { trusted: string; ignored: string } } = {
-    rao: { trusted: "You chose me, my king!\nI am ready for more!", ignored: "You passed me by, sire?\nI am still yours!" },
-    meera: { trusted: "Thank you, my king.\nI will stay careful.", ignored: "As you wish, my king.\nI will keep watching." },
+    rao: { trusted: "Your trust honors me, sire.", ignored: "You chose another, sire.\nI await orders." },
+    meera: { trusted: "Thank you, my king.\nI remain watchful.", ignored: "As you wish, sire.\nI hope I'm wrong." },
+};
+
+/** Round 3: Meera speaks first, then Rao, each about how the bridge order (round 2) went. Keyed by who was followed. */
+export const ROUND3_REACTIONS: { [followed in GeneralId]: { meera: string; rao: string } } = {
+    rao: { meera: "Rao was right.\nI missed the snapped post.", rao: "Trust me again, sire.\nI won't fail you." },
+    meera: { meera: "I misjudged the bridge.\nForgive me, sire.", rao: "Meera nearly drowned\nyour army, sire." },
 };
 
 export function roundLabel(roundNumber: number): string {
@@ -102,38 +119,38 @@ export function roundLabel(roundNumber: number): string {
 export const ROUNDS: RoundRules[] = [
     {
         claims: [
-            { general: "rao", sentence: "The enemy left.\nMarch in." },
-            { general: "meera", sentence: "It's too quiet.\nWait here." },
+            { general: "rao", sentence: "The enemy left the camp.\nMarch in." },
+            { general: "meera", sentence: "It is too quiet.\nWait here." },
         ],
-        orders: { rao: "March in", meera: "Wait here" },
+        orders: { rao: "March In", meera: "Wait Here" },
         falseClaim: "rao",
         correct: "meera",
         plans: { rao: "tent", meera: "stay" },
         badLead: "Ambush!",
-        recap: "An enemy hid behind the tent.\nRao said the enemy had left.\nThat was a lie.",
+        recap: "An enemy hid behind the tent.\nRao's claim was false.\nMeera was right to wait.",
     },
     {
         claims: [
             { general: "meera", sentence: "The bridge is safe.\nUse it." },
-            { general: "rao", sentence: "Walk through the\nriver instead." },
+            { general: "rao", sentence: "Walk through the river\ninstead." },
         ],
-        orders: { rao: "Walk in river", meera: "Use bridge" },
+        orders: { rao: "Cross River", meera: "Use Bridge" },
         falseClaim: "meera",
         correct: "rao",
         plans: { rao: "river", meera: "bridge" },
-        badLead: "The bridge fell!",
-        recap: "A support snapped. Meera was\nmistaken: the river was safe.\nA saboteur hid under the bridge.",
+        badLead: "The bridge falls!",
+        recap: "A saboteur snapped the bridge.\nMeera missed it, honestly.\nRao's river route was safe.",
     },
     {
         claims: [
             { general: "rao", sentence: "My man holds the hill.\nGo up." },
-            { general: "meera", sentence: "Go through\nthe valley." },
+            { general: "meera", sentence: "Go through the valley." },
         ],
-        orders: { rao: "Go uphill", meera: "Use valley" },
+        orders: { rao: "Take Hill", meera: "Take Valley" },
         falseClaim: "rao",
         correct: "meera",
         plans: { rao: "hill", meera: "valley" },
         badLead: "Ambush!",
-        recap: "Rao's man pointed red soldiers\nup the hill. Rao planned the\nambush: he is the traitor.",
+        recap: "Rao's man signaled the enemy.\nThey hid behind the rock.\nRao planned the ambush.",
     },
 ];

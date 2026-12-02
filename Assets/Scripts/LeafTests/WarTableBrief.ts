@@ -27,20 +27,21 @@ export interface BriefRound {
   enemies: boolean
 }
 
-export const STORY_LINES = ["The enemy marches on your city.", "Your generals, Rao and Meera, disagree on every move.", "One of them is secretly working for the enemy."]
-export const START_LINES = ["Move to look behind things.", "Pinch clues to collect evidence.", "Find 2 clues to accuse the traitor."]
+export const STORY_LINES = ["War stands at your gates.", "Rao and Meera command your armies.", "One secretly serves the enemy."]
+export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to collect evidence.", "Two clues help prove betrayal.", "Good orders and clues earn points."]
 export const START_NOTE = "Red soldiers are enemies."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
-export const PROMPT_LINE = "Check both sides.|Then pick an order."
+export const PROMPT_LINE = "Look behind things.|Then choose an order."
 export const RECENTER_LINE = "Move back to the center."
 /** How close to the starting eye counts as back in the center. */
 export const RECENTER_TOLERANCE_CM = 8
-export const QUESTION_LINE = "Who is the traitor?"
-export const EVIDENCE_TOAST = "Evidence found"
-export const PROOF_LINE = "The council needs 2|pieces of evidence."
+export const QUESTION_LINE = "Three battles tested your trust.|Who betrayed your kingdom?"
+export const EVIDENCE_TOAST = "Clue secured!"
+export const PROOF_LINE = "Your evidence is incomplete.|Accuse without proof?"
+export const ORDER_WARN_LINE = "No evidence found yet.|Give the order anyway?"
 export const HINT_LINE = "See something suspicious?|Pinch it."
-export const SABOTEUR_TOAST = "Saboteur found!"
+export const SABOTEUR_TOAST = "Saboteur found!|Bonus points!"
 export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300, saboteur: 100}
 /** Best possible score: 3 safe orders, 3 clues, the saboteur and the right accusation. */
 export const MAX_SCORE = 850
@@ -48,20 +49,29 @@ export const MAX_SCORE = 850
 export function rank(score: number): string {
   return score >= 750 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit"
 }
-/** Small labels under the general figures. */
-export const GENERAL_LABELS = {rao: "Bold veteran", meera: "Careful strategist"}
+export const RECAP_TITLES = ["The Hidden Soldier", "The Broken Bridge", "The Hill Ambush"]
+/** A correct accusation with fewer than 2 clues. */
+export const UNPROVEN_ACCUSATION_POINTS = 100
 /** Verdict page before the score, "title|body lines". */
 export const VERDICT = {
-  win: "Rao is caught.|He was paid by the enemy.|Your city is safe.",
+  win: "Rao is caught.|The enemy paid him.|Your city stands.",
   lose: "Meera is jailed.|Rao opens the gates.|Your city falls."
 }
-/** What a general says in rounds 2 and 3 about being followed (trusted) or passed over (ignored). */
+/** What a general says in round 2 about being followed (trusted) or passed over (ignored). */
 export const REACTIONS = {
-  rao: {trusted: "You chose me, my king!|I am ready for more!", ignored: "You passed me by, sire?|I am still yours!"},
-  meera: {trusted: "Thank you, my king.|I will stay careful.", ignored: "As you wish, my king.|I will keep watching."}
+  rao: {trusted: "Your trust honors me, sire.", ignored: "You chose another, sire.|I await orders."},
+  meera: {trusted: "Thank you, my king.|I remain watchful.", ignored: "As you wish, sire.|I hope I'm wrong."}
+}
+/** Round 3: Meera first, then Rao, depending on whom round 2 followed. */
+export const ROUND3_REACTIONS = {
+  rao: {meera: "Rao was right.|I missed the snapped post.", rao: "Trust me again, sire.|I won't fail you."},
+  meera: {meera: "I misjudged the bridge.|Forgive me, sire.", rao: "Meera nearly drowned|your army, sire."}
 }
 /** The reaction texts as "Name|line|line", in speaking order, after the given order last round. */
-export function reactionsAfter(followed: General): string[] {
+export function reactionsAfter(followed: General, round: number = 2): string[] {
+  if (round === 3) {
+    return [`Meera|${ROUND3_REACTIONS[followed].meera}`, `Rao|${ROUND3_REACTIONS[followed].rao}`]
+  }
   const other: General = followed === "rao" ? "meera" : "rao"
   const name = (g: General) => (g === "rao" ? "Rao" : "Meera")
   return [`${name(followed)}|${REACTIONS[followed].trusted}`, `${name(other)}|${REACTIONS[other].ignored}`]
@@ -69,7 +79,12 @@ export function reactionsAfter(followed: General): string[] {
 export const statusText = (soldiers: number, evidence: number, score: number) =>
   `Soldiers ${soldiers} \u00b7 Evidence ${evidence} \u00b7 Score ${score}`
 /** Score screen text, lines joined with "|". */
-export const finalText = (score: number) => `Final score ${score}|Rank: ${rank(score)}`
+const RANK_LINES: {[rank: string]: string} = {
+  Recruit: "You are learning the art of war.",
+  Captain: "You lead with skill and courage.",
+  "Master Strategist": "You saw through the enemy's plan."
+}
+export const finalText = (score: number) => `Final score ${score}|Rank: ${rank(score)}|${RANK_LINES[rank(score)]}`
 export const PLAY_AGAIN_LABEL = "Play again"
 export const START_SOLDIERS = 12
 export const LOSS_PER_BAD_ORDER = 3
@@ -85,37 +100,37 @@ export const SECONDS_TOLERANCE = 0.4
 
 export const ROUNDS: BriefRound[] = [
   {
-    claims: ["Rao|The enemy left.|March in.", "Meera|It's too quiet.|Wait here."],
-    banners: {rao: "Rao|March in", meera: "Meera|Wait here"},
+    claims: ["Rao|The enemy left the camp.|March in.", "Meera|It is too quiet.|Wait here."],
+    banners: {rao: "Rao|March In", meera: "Meera|Wait Here"},
     correct: "meera",
     goodLine: "Your army is safe.",
     badLine: "Ambush! 3 soldiers lost.",
     clueParts: ["r1_campSoldier", "r1_campFire"],
     evidence: "r1_campSoldier",
-    recap: "An enemy hid behind the tent.|Rao said the enemy had left.|That was a lie.",
+    recap: "An enemy hid behind the tent.|Rao's claim was false.|Meera was right to wait.",
     enemies: true
   },
   {
-    claims: ["Meera|The bridge is safe.|Use it.", "Rao|Walk through the|river instead."],
-    banners: {rao: "Rao|Walk in river", meera: "Meera|Use bridge"},
+    claims: ["Meera|The bridge is safe.|Use it.", "Rao|Walk through the river|instead."],
+    banners: {rao: "Rao|Cross River", meera: "Meera|Use Bridge"},
     correct: "rao",
     goodLine: "Your army is safe.",
-    badLine: "The bridge fell! 3 soldiers lost.",
+    badLine: "The bridge falls! 3 soldiers lost.",
     clueParts: ["r2_brokenEndLeft", "r2_brokenEndRight", "r2_fallenDeck", "r2_brokenSupport"],
     evidence: "r2_brokenSupport",
     bonus: "r2_saboteur",
-    recap: "A support snapped. Meera was|mistaken: the river was safe.|A saboteur hid under the bridge.",
+    recap: "A saboteur snapped the bridge.|Meera missed it, honestly.|Rao's river route was safe.",
     enemies: false
   },
   {
-    claims: ["Rao|My man holds the hill.|Go up.", "Meera|Go through|the valley."],
-    banners: {rao: "Rao|Go uphill", meera: "Meera|Use valley"},
+    claims: ["Rao|My man holds the hill.|Go up.", "Meera|Go through the valley."],
+    banners: {rao: "Rao|Take Hill", meera: "Meera|Take Valley"},
     correct: "meera",
     goodLine: "Your army is safe.",
     badLine: "Ambush! 3 soldiers lost.",
     clueParts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"],
     evidence: "r3_scout",
-    recap: "Rao's man pointed red soldiers|up the hill. Rao planned the|ambush: he is the traitor.",
+    recap: "Rao's man signaled the enemy.|They hid behind the rock.|Rao planned the ambush.",
     enemies: true
   }
 ]

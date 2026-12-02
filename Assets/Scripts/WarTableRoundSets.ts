@@ -186,16 +186,27 @@ const PINE: ColoredSolid[] = [
 const SABOTEUR_X = 3.1;
 const SABOTEUR_Z = -11.9;
 
-/** A red saboteur kneeling in the water under the bridge, an axe held on his left. */
+/**
+ * A red saboteur crouched under the right span, about a soldier's width and 2.6 cm tall
+ * (a soldier is 4 cm), tucked beneath the deck with an axe on his left.
+ */
+function crouchedSaboteur(cx: number, cz: number): ColoredSolid[] {
+    return [
+        block("enemy", cx - 0.7, cx - 0.1, 0, 0.5, cz - 0.55, cz + 0.55),
+        block("enemy", cx + 0.1, cx + 0.7, 0, 0.5, cz - 0.55, cz + 0.55),
+        block("enemy", cx - 0.75, cx + 0.75, 0.5, 1.85, cz - 0.55, cz + 0.55),
+        block("enemy", cx - 0.4, cx + 0.4, 1.85, 2.65, cz - 0.4, cz + 0.4),
+        // Axe: pale handle beside him and a broad head pointing away from the gap's edge.
+        block("plank", cx - 1.3, cx - 1.05, 0.1, 2.1, cz - 0.12, cz + 0.12),
+        slab("stone", cz - 0.18, cz + 0.18, [[cx - 1.3, 2.3], [cx - 1.95, 2.45], [cx - 1.95, 1.65], [cx - 1.3, 1.8]]),
+    ];
+}
+
 const SABOTEUR: CluePart = {
     id: "r2_saboteur",
-    bounds: box(SABOTEUR_X - 0.3, 1.7, SABOTEUR_Z, 3.4, 3.4, 1.8),
-    pinch: box(SABOTEUR_X + 0.2, 1.7, SABOTEUR_Z + 0.3, 2.4, 3.4, 2.6),
-    solids: figure("enemy", SABOTEUR_X, 0, SABOTEUR_Z, 0.3).concat([
-        // Axe: pale handle beside him and a broad head pointing away from the gap's edge.
-        block("plank", SABOTEUR_X - 1.35, SABOTEUR_X - 1.05, 0.1, 2.5, SABOTEUR_Z - 0.15, SABOTEUR_Z + 0.15),
-        slab("stone", SABOTEUR_Z - 0.2, SABOTEUR_Z + 0.2, [[SABOTEUR_X - 1.35, 2.7], [SABOTEUR_X - 2.15, 2.9], [SABOTEUR_X - 2.15, 1.9], [SABOTEUR_X - 1.35, 2.1]]),
-    ]),
+    bounds: box(SABOTEUR_X - 0.5, 1.3, SABOTEUR_Z, 2.8, 2.6, 1.6),
+    pinch: box(SABOTEUR_X - 0.2, 1.4, SABOTEUR_Z + 0.2, 2.6, 2.8, 2.4),
+    solids: crouchedSaboteur(SABOTEUR_X, SABOTEUR_Z),
 };
 
 const ROUND_2: RoundSet = {
