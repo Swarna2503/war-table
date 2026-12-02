@@ -82,6 +82,10 @@ export class WarTableFlow {
     /** Seconds left before timerNext runs; meaningful only while timerNext is set. */
     private timerRemaining: number = 0;
     private timerNext: (() => void) | null = null;
+    /** Counts every phase entry, so views can re-place themselves even when the phase name repeats (recap pages). */
+    private phaseSerial: number = 0;
+    /** Runs once the board has been re-placed and faded in (movement, accusation). Null for a round start. */
+    private afterRecenter: (() => void) | null = null;
 
     constructor(
         private readonly narration: NarrationView,
@@ -317,7 +321,13 @@ export class WarTableFlow {
         }
         if (this.phase === "recenter") {
             if (!this.viewer.isRecentering()) {
-                this.beginRound(this.roundIndex);
+                const next = this.afterRecenter;
+                this.afterRecenter = null;
+                if (next) {
+                    next();
+                } else {
+                    this.beginRound(this.roundIndex);
+                }
             }
             return;
         }
@@ -358,23 +368,39 @@ export class WarTableFlow {
         const good = general === rules.correct;
         const losses = good ? 0 : Math.min(this.settings.lossPerBadOrder, this.soldiers);
 
-        // Leave "investigation" before any view call so a second pinch is rejected.
-        this.enterPhase("movement");
-        this.narration.hideMessage();
         this.lastChoice = general;
         print(`${LOG_PREFIX} order accepted: ${general} (${good ? "good" : "bad"}, losses ${losses})`);
-
-        const durationSeconds = this.settings.timings.movement;
-        this.orders.lockOrder(general);
-        // The pine would hide the soldiers wading through the middle of the river.
-        this.board.setOccludersVisible(rules.plans[general] !== "river");
-        this.army.beginMove({
-            plan: rules.plans[general],
-            losses: losses,
-            ambush: !good,
-            durationSeconds: durationSeconds,
+        // The user may have leaned to find the clue: re-place the board in front of them, then animate.
+        this.recenterThen("movement", () => {
+            this.orders.lockOrder(general);
+            const durationSeconds = this.settings.timings.movement;
+            // The pine would hide the soldiers wading through the middle of the river.
+            this.board.setOccludersVisible(rules.plans[general] !== "river");
+            this.army.beginMove({
+                plan: rules.plans[general],
+                losses: losses,
+                ambush: !good,
+                durationSeconds: durationSeconds,
+            });
+            this.startTimer(durationSeconds, () => this.enterResult(good, losses));
         });
-        this.startTimer(durationSeconds, () => this.enterResult(good, losses));
+    }
+
+    /** Fades the board out, re-places it at the current eye, fades in, then runs `next` (still in `phase`). */
+    private recenterThen(phase: Phase, next: () => void): void {
+        // Leaving the current phase first, so a second pinch is rejected.
+        this.enterPhase("recenter");
+        this.orders.hideAll();
+        this.narration.hideMessage();
+        this.afterRecenter = () => {
+            this.enterPhase(phase);
+            next();
+        };
+        this.viewer.recenterBoard(() => undefined);
+    }
+
+    getPhaseSerial(): number {
+        return this.phaseSerial;
     }
 
     getPhase(): Phase {
@@ -521,7 +547,7 @@ export class WarTableFlow {
     private afterResult(): void {
         const nextIndex = this.roundIndex + 1;
         if (nextIndex >= ROUNDS.length) {
-            this.enterAccusation();
+            this.recenterThen("accusation", () => this.enterAccusation());
         } else {
             this.enterRecenter(nextIndex);
         }
@@ -574,6 +600,7 @@ export class WarTableFlow {
         this.narration.setStatusVisible(to === "investigation" || to === "result");
         const from = this.phase;
         this.phase = to;
+        this.phaseSerial++;
         print(`${LOG_PREFIX} phase ${from} -> ${to} (round ${this.getRoundNumber()}, soldiers ${this.soldiers})`);
     }
 

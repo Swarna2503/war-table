@@ -140,6 +140,7 @@ export class WarTableMain extends BaseScriptComponent {
     private audio!: WarTableAudio;
     /** The board re-placement at a round start: fade out, re-place, fade in. */
     private firstPlacementStarted = false;
+    private viewSerial = -1;
     private fadeStage: "none" | "out" | "wait" | "in" = "none";
     private fadeTime: number = 0;
     private onBoardHidden: (() => void) | null = null;
@@ -407,6 +408,11 @@ export class WarTableMain extends BaseScriptComponent {
                 this.flow.start();
             });
         }
+        // A preview reset on the start screen: hide the board at once, show it only after it re-placed.
+        if (this.flow.getPhase() === "opening" && this.placement.isPlaced() && this.placement.jumped() && this.fadeStage !== "wait") {
+            this.sceneBuilder.setFade(0);
+            this.beginPlacement(() => undefined);
+        }
         this.updateFade(dt);
         if (!this.placement.isPlaced()) {
             return;
@@ -530,8 +536,10 @@ export class WarTableMain extends BaseScriptComponent {
     /** The start screen, the move-back message, results, the accusation and the end screen appear in front of the current view. */
     private updateViewSurfaces(dt: number): void {
         const phase = this.flow.getPhase();
-        if (phase !== this.viewPhase) {
+        const serial = this.flow.getPhaseSerial();
+        if (phase !== this.viewPhase || serial !== this.viewSerial) {
             this.viewPhase = phase;
+            this.viewSerial = serial;
             // The narration line is borrowed from the table for results and the question.
             this.placement.restore(this.narrationRoot);
             this.viewFollow.show(this.viewMembers(phase), this.viewExtent(phase));

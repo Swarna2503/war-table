@@ -488,8 +488,8 @@ export const STATUS_FOLLOW = {
     rate: 7,
     /** It may trail the ideal spot by at most this much (degrees) so it is never clipped. */
     maxLagDeg: 6,
-    widthCm: 26,
-    heightCm: 2,
+    widthCm: 34,
+    heightCm: 2.6,
 };
 
 /**
@@ -498,9 +498,9 @@ export const STATUS_FOLLOW = {
  */
 export const VIEW_SLOTS = {
     start: point(0, 2.8, 0),
-    begin: point(0, -6.6, 0),
+    begin: point(0, -7.6, 0),
     result: point(0, 2.8, 0),
-    resultNext: point(0, -2.8, 0),
+    resultNext: point(0, -3.4, 0),
     recenter: point(0, 0, 0),
     /** The small Recenter button beside Begin, and beside Play again. */
     recenterStart: point(15.5, -6.6, 0),
@@ -510,13 +510,13 @@ export const VIEW_SLOTS = {
     accuseMeera: point(14, -2.8, 0),
     end: point(0, 4.7, 0),
     playAgain: point(0, -7.0, 0),
-    endNext: point(0, -7.2, 0),
+    endNext: point(0, -8.4, 0),
 };
 
 /** Half width and half height (cm) of each view group. */
 export const VIEW_EXTENTS = {
-    start: point(22, 9.1, 0),
-    result: point(25, 5.2, 0),
+    start: point(22, 9.8, 0),
+    result: point(25, 5.6, 0),
     recenter: point(25, 2.3, 0),
     accusation: point(25, 7.1, 0),
     end: point(22, 11.2, 0),

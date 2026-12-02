@@ -22,6 +22,9 @@ const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 /** Below this horizontal length of the unit view axis, yaw is unreliable. */
 const MIN_HORIZONTAL_LENGTH = 0.1;
+/** A single-frame change beyond these is a camera reset, not a head movement. */
+const JUMP_CM = 15;
+const JUMP_DEG = 25;
 
 export class WarTablePlacement {
     private readonly rootTransform: Transform;
@@ -30,6 +33,7 @@ export class WarTablePlacement {
     private lastPosition: vec3 | null = null;
     private lastBack: vec3 | null = null;
     private placed = false;
+    private jump = false;
     private placedPosition: vec3 | null = null;
     private placedBack: vec3 | null = null;
     /** Current yaw of each surface in root-local radians, eased toward the user. */
@@ -48,6 +52,7 @@ export class WarTablePlacement {
     sample(): void {
         const position = this.cameraTransform.getWorldPosition();
         const back = this.horizontalBack();
+        this.jump = false;
         if (back === null) {
             this.stableFrames = 0;
             this.lastPosition = null;
@@ -55,6 +60,11 @@ export class WarTablePlacement {
             return;
         }
         this.trackStability(position, back);
+    }
+
+    /** True when the camera pose changed in one frame by far more than a head can move (a preview reset). */
+    jumped(): boolean {
+        return this.jump;
     }
 
     /** True once the camera has held still (position and heading) for a few frames. */
@@ -190,6 +200,7 @@ export class WarTablePlacement {
             const moved = position.distance(this.lastPosition);
             const cosine = Math.max(-1, Math.min(1, back.dot(this.lastBack)));
             const turnedDeg = Math.acos(cosine) * RAD_TO_DEG;
+            this.jump = moved > JUMP_CM || turnedDeg > JUMP_DEG;
             const still =
                 moved < PLACEMENT.positionToleranceCm && turnedDeg < PLACEMENT.headingToleranceDeg;
             this.stableFrames = still ? this.stableFrames + 1 : 0;

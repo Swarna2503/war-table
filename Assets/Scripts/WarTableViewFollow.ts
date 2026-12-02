@@ -48,21 +48,18 @@ export class WarTableViewFollow {
 
     /**
      * Places a group; `extent` is its half width and half height in cm. An empty
-     * group clears it. A group that replaces one the user is still facing appears
-     * in the same direction, so a head turned toward a button does not drag it.
+     * group clears it. A group always appears centred in front of the camera's
+     * current position and view direction.
      */
     show(members: ViewMember[], extent: Vec3Like, force: boolean = false): void {
-        const keepBearing =
-            !force && this.members.length > 0 && members.length > 0 && Math.abs(this.turnFromGroup()) < VIEW_FOLLOW.turnDeg * DEG
-                ? this.bearingTo(this.centre)
-                : null;
         this.members = members;
         this.extent = extent;
         this.following = false;
         if (members.length === 0) {
             return;
         }
-        const bearing = keepBearing !== null ? keepBearing : this.viewBearing();
+        // Always centred on where the user is now and faces now, however they moved since the last group.
+        const bearing = this.viewBearing();
         // At appearance the whole group is kept inside the view.
         this.centre = this.slot(bearing, true);
         this.low = this.elevationOf(this.centre) < this.clearElevation(bearing) - VIEW_FOLLOW.arriveDeg * DEG;

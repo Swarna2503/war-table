@@ -69,15 +69,21 @@ export class WarTableAutoplay {
         if (game === "D") {
             await this.dwell("D start screen: reset the preview camera now", 16);
         } else {
+            await this.sleep(1.5);
+            this.report("start screen settled");
+            print(`${TAG} SHOT start screen`);
             await this.sleep(1);
         }
-        const clues = game === "A";
-        const moveBeforeNext = game === "B" ? -30 : game === "C" ? 30 : 0;
-        const up = game === "B" ? 20 : 0;
+        const clues = game === "A" || game === "B" || game === "C";
+        // B: lean 30 cm left, C: 30 cm right and 20 cm up, after pinching the clue and before choosing an order.
+        const leanRight = game === "B" ? -30 : game === "C" ? 30 : 0;
+        const leanUp = game === "C" ? 20 : 0;
+        const moveBeforeNext = 0;
+        const up = 0;
         const accused: GeneralId = game === "C" ? "meera" : "rao";
         this.flow.begin();
         for (let round = 1; round <= 3; round++) {
-            await this.playRound(round, game, clues);
+            await this.playRound(round, game, clues, leanRight, leanUp);
             if (game === "D" && round === 2) {
                 // Round 2 was dwelt on inside playRound.
             }
@@ -122,12 +128,12 @@ export class WarTableAutoplay {
             this.report("after Play again");
             await this.shot("start screen after Play again");
             this.flow.begin();
-            await this.playRound(1, game, false);
+            await this.playRound(1, game, false, 0, 0);
             await this.shot("result round 1 of the second game");
         }
     }
 
-    private async playRound(round: number, game: string, clues: boolean): Promise<void> {
+    private async playRound(round: number, game: string, clues: boolean, leanRight: number, leanUp: number): Promise<void> {
         await this.waitPhases(["reaction1", "claim1"]);
         await this.sleep(0.5);
         await this.shot("round " + round + " start");
@@ -137,6 +143,11 @@ export class WarTableAutoplay {
         }
         await this.waitPhase("investigation");
         this.report("investigation round " + round);
+        if ((leanRight !== 0 || leanUp !== 0) && (round === 1 || round === 3)) {
+            this.moveBy(leanRight - this.offsetRight, leanUp - this.offsetUp);
+            this.log(`LEAN: camera now ${this.offsetRight} cm right, ${this.offsetUp} cm up of the start`);
+            await this.sleep(0.4);
+        }
         if (clues) {
             const before = this.flow.getEvidenceCount();
             this.host.pressClue(round - 1);
@@ -160,6 +171,12 @@ export class WarTableAutoplay {
         if (this.flow.getPhase() === "orderWarn") {
             await this.shot("orderWarn round " + round);
             this.flow.confirmWarning(true);
+        }
+        if (leanRight !== 0 || leanUp !== 0) {
+            await this.waitPhase("movement");
+            await this.sleep(0.6);
+            this.report("MOVEMENT after lean, round " + round);
+            print(`${TAG} SHOT movement round ${round}`);
         }
         await this.waitPhase("result");
         await this.sleep(0.6);
@@ -209,7 +226,9 @@ export class WarTableAutoplay {
         this.shots++;
         this.report(label);
         print(`${TAG} SHOT ${this.shots} ${label}`);
-        await this.sleep(SHOT_DWELL_SECONDS);
+        await this.sleep(0.7);
+        this.report(label + " SETTLED");
+        await this.sleep(SHOT_DWELL_SECONDS - 0.7);
     }
 
     private async dwell(label: string, seconds: number): Promise<void> {

@@ -38,8 +38,8 @@ const COUNTER_WIDTH_CM = STATUS_FOLLOW.widthCm
 const COUNTER_HEIGHT_CM = STATUS_FOLLOW.heightCm
 const COUNTER_TEXT_WIDTH_CM = STATUS_FOLLOW.widthCm - 0.6
 /** Taller than the plate so vertical shrink never reduces the single centred line. */
-const COUNTER_TEXT_HEIGHT_CM = 2.6
-const COUNTER_TEXT_SIZE = 76
+const COUNTER_TEXT_HEIGHT_CM = 3.4
+const COUNTER_TEXT_SIZE = 99
 
 @component
 export class WarTableNarrationUI extends BaseScriptComponent {
