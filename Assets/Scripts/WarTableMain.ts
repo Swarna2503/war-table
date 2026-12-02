@@ -329,6 +329,7 @@ export class WarTableMain extends BaseScriptComponent {
             this.flow.playAgain();
         });
         this.promptUI.onBegin.add(() => {
+            this.saveHomeNext = true;
             this.flow.begin();
         });
         this.promptUI.onConfirm.add((proceed) => {
@@ -338,6 +339,7 @@ export class WarTableMain extends BaseScriptComponent {
             // Any phase after Begin (the button is only shown then); the same fade and shared placement as every other recenter.
             const ph = this.flow.getPhase();
             if (ph !== "placing" && ph !== "opening" && ph !== "recenter" && this.fadeStage === "none") {
+                this.restoreHomeNext = this.placement.hasHome();
                 this.startRecenter(() => undefined);
             }
         });
@@ -474,6 +476,10 @@ export class WarTableMain extends BaseScriptComponent {
      * a camera reset on the start screen): the board fades out,
      * reads the camera pose at that moment, places itself and everything tied to it, and fades in.
      */
+    /** Set by Begin: the next placement becomes the home placement. Set by the Recenter button: the next placement restores it. */
+    private saveHomeNext = false;
+    private restoreHomeNext = false;
+
     private startRecenter(onHidden: () => void): void {
         this.fadeStage = "out";
         this.fadeTime = 0;
@@ -516,7 +522,17 @@ export class WarTableMain extends BaseScriptComponent {
 
     /** Reads the camera pose now and places the board (and everything tied to it) from it, then fades in. */
     private placeBoardNow(): void {
-        const moved = this.placement.recenter();
+        let moved: boolean;
+        if (this.restoreHomeNext && this.placement.hasHome()) {
+            moved = this.placement.restoreHome();
+        } else {
+            moved = this.placement.recenter();
+            if (this.saveHomeNext && moved) {
+                this.placement.saveHome();
+            }
+        }
+        this.restoreHomeNext = false;
+        this.saveHomeNext = false;
         if (!moved && !this.placement.isPlaced()) {
             return; // looking straight up or down on the very first placement: keep waiting for a readable heading
         }

@@ -41,6 +41,8 @@ export class WarTablePlacement {
     /** Eye height at the last placement, for the lazy follow. */
     private placedEyeY = 0;
     /** Lazy-follow glide in progress (null when idle). */
+    /** The placement made at Begin, restored by the Recenter button. */
+    private home: { pos: vec3; rot: quat; eyeY: number } | null = null;
     private glide: { t: number; fromPos: vec3; toPos: vec3; fromRot: quat; toRot: quat } | null = null;
 
     constructor(
@@ -88,6 +90,37 @@ export class WarTablePlacement {
         this.placedEyeY = eye.y;
         this.glide = null;
         this.logPlacement(eye, this.isSteady());
+        return true;
+    }
+
+    /** Remembers the board's current placement (root position, heading, eye height) as the Begin placement. */
+    saveHome(): void {
+        const back = this.lastHeading;
+        if (!this.placed || back === null) {
+            return;
+        }
+        const rot = this.rootTransform.getWorldRotation();
+        this.home = { pos: this.rootTransform.getWorldPosition(), rot, eyeY: this.placedEyeY };
+    }
+
+    hasHome(): boolean {
+        return this.home !== null;
+    }
+
+    /** Puts the board (and everything tied to it) back exactly where the Begin placement left it. */
+    restoreHome(): boolean {
+        if (this.home === null) {
+            return false;
+        }
+        this.rootTransform.setWorldPosition(this.home.pos);
+        this.rootTransform.setWorldRotation(this.home.rot);
+        for (let i = 0; i < this.surfaces.length; i++) {
+            this.moveToSlot(this.surfaces[i]);
+        }
+        this.faceUser(0, true);
+        this.placed = true;
+        this.placedEyeY = this.home.eyeY;
+        this.glide = null;
         return true;
     }
 

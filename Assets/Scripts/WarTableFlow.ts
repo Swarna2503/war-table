@@ -490,11 +490,9 @@ export class WarTableFlow {
         this.enterPhase("investigation");
         this.narration.showNarration(ORDER_PROMPT);
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
-        if (this.roundIndex === 0) {
-            // Round 1 only: how the board behaves. Low on the far edge, clear of the banners and the top stack.
-            this.prompts.showToast(ROUND1_HINT, true);
-            this.toastRemaining = HINT_SECONDS;
-        }
+        // Rounds 1-3: how the board behaves. Low on the far edge, clear of the banners and the top stack.
+        this.prompts.showToast(ROUND1_HINT, true);
+        this.toastRemaining = HINT_SECONDS;
     }
 
     private enterResult(good: boolean, losses: number): void {
