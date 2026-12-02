@@ -64,6 +64,8 @@ export interface Snapshot {
     elements: ElementView[];
     visibleClueParts: string[];
     lastChoice: GeneralId | null;
+    /** Null until the first game starts. */
+    traitor: GeneralId | null;
     won: boolean | null;
 }
 
@@ -84,6 +86,8 @@ export interface FlowSettings {
     timings: FlowTimings;
     startingSoldiers: number;
     lossPerBadOrder: number;
+    /** Debugging: this general is the traitor every game; null draws one at random. */
+    forcedTraitor: GeneralId | null;
 }
 
 /** Subset of WarTableNarrationUI used by the flow. */
@@ -139,6 +143,8 @@ export interface ViewerPort {
 
 /** Round-specific terrain, occluders and clue on the board. */
 export interface BoardPort {
+    /** Dresses the traitor's man (round 3) in that general's colour. */
+    setTraitor(traitor: GeneralId): void;
     showRoundSet(roundIndex: number): void;
     hideRoundSet(): void;
     /** Shows or hides this round's big hiding pieces (tent, pine, boulder); the clue stays as it is. */

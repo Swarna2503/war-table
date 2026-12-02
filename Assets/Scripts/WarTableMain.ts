@@ -20,6 +20,7 @@ import {
     UI_SLOTS,
     UI_SCALE,
     AUTOPLAY,
+    DEBUG_TRAITOR,
     VIEW_EXTENTS,
     VIEW_SLOTS,
 } from "./WarTableLayout";
@@ -37,7 +38,6 @@ import { WarTableEndUI } from "./WarTableEndUI";
 import { WarTablePromptUI } from "./WarTablePromptUI";
 import { WarTableLiving } from "./WarTableLiving";
 import { WarTableAudio } from "./WarTableAudio";
-import { ROUNDS } from "./WarTableRules";
 
 /** Seconds for the board to fade out, and again to fade in, around a re-placement. */
 const RECENTER_FADE_SECONDS = 0.3;
@@ -167,6 +167,7 @@ export class WarTableMain extends BaseScriptComponent {
                 elements: [],
                 visibleClueParts: [],
                 lastChoice: null,
+                traitor: null,
                 won: null,
             };
         }
@@ -187,6 +188,7 @@ export class WarTableMain extends BaseScriptComponent {
                 ),
             visibleClueParts: this.sceneBuilder.getEnabledCluePartIds(),
             lastChoice: this.flow.getLastChoice(),
+            traitor: this.flow.getTraitor(),
             won: this.flow.getWon(),
         };
     }
@@ -273,6 +275,7 @@ export class WarTableMain extends BaseScriptComponent {
                 timings: { roundLabel: this.roundLabelSeconds, movement: this.movementSeconds },
                 startingSoldiers: soldiers,
                 lossPerBadOrder: this.lossPerBadOrder,
+                forcedTraitor: DEBUG_TRAITOR.force || null,
             }
         );
         this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.tableSurfaces());
@@ -348,7 +351,7 @@ export class WarTableMain extends BaseScriptComponent {
     /** Feeds the sound cues from the flow's state. */
     private updateAudio(dt: number): void {
         const phase = this.flow.getPhase();
-        const round = ROUNDS[this.flow.getRoundNumber() - 1];
+        const round = this.flow.getRoundRules();
         const choice = this.flow.getLastChoice();
         this.audio.update(dt, {
             placed: this.placement.isPlaced(),

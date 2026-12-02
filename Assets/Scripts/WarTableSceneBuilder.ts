@@ -9,7 +9,7 @@
  */
 import { TargetingMode } from "InteractionKit.lspkg/Core/Interactor/Interactor";
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable";
-import { BoardPort, HazardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
+import { GeneralId, BoardPort, HazardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
 import {
     AMBUSH_SLOTS,
     ARMY_SLOTS,
@@ -176,6 +176,8 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     private content: SceneObject | null = null;
     private roundGroups: SceneObject[] = [];
     private clueObjects: { id: string; object: SceneObject }[] = [];
+    /** One copy per general of each piece worn in the traitor's colour; only the traitor's is enabled. */
+    private traitorLooks: { general: GeneralId; object: SceneObject }[] = [];
     /** The tent, pine or boulder of each round, in round order. */
     private occluderObjects: SceneObject[][] = [];
     private allyUnits: UnitHandle[] = [];
@@ -256,6 +258,14 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         if (this.content) {
             this.content.enabled = visible;
         }
+    }
+
+    /** Dresses the traitor's man in that general's colour. */
+    setTraitor(traitor: GeneralId): void {
+        for (let i = 0; i < this.traitorLooks.length; i++) {
+            this.traitorLooks[i].object.enabled = this.traitorLooks[i].general === traitor;
+        }
+        print(LOG_PREFIX + " traitor's man wears " + traitor + "'s colour");
     }
 
     showRoundSet(roundIndex: number): void {
@@ -570,7 +580,17 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         materials: Map<string, Material>
     ): SceneObject {
         const object = this.createChild(name, parent);
-        this.addSolids(object, piece.solids, NEUTRAL_OWNER, materials);
+        if (!piece.traitorColors) {
+            this.addSolids(object, piece.solids, NEUTRAL_OWNER, materials);
+            return object;
+        }
+        for (let i = 0; i < GENERALS.length; i++) {
+            const general = GENERALS[i].id;
+            const look = this.createChild(general + "Colors", object);
+            this.addSolids(look, piece.solids, general, materials);
+            look.enabled = false;
+            this.traitorLooks.push({ general: general, object: look });
+        }
         return object;
     }
 

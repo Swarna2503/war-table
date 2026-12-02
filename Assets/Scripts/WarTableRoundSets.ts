@@ -366,12 +366,13 @@ const ROUND_3: RoundSet = {
     occluders: [{ id: "r3_rock", solids: ROCK }],
     clueParts: [
         {
-            // Rao's man, all in yellow, standing and pointing the others toward the path.
+            // The traitor's man, all in the traitor's colour, standing and pointing the others toward the path.
             id: "r3_scout",
+            traitorColors: true,
             bounds: box(-2.65, HILL_TOP + 2.15, HIDING_Z, 3.6, 4.3, 1.4),
-            solids: figure("rao", -3.55, HILL_TOP, HIDING_Z, 1.15).concat([
+            solids: figure("team", -3.55, HILL_TOP, HIDING_Z, 1.15).concat([
                 // Pointing arm, raised over the others toward the path.
-                slab("rao", HIDING_Z + 0.1, HIDING_Z + 0.6, [[-2.65, 3.4], [-1.0, 4.6], [-1.25, 5.05], [-2.65, 4.0]]),
+                slab("team", HIDING_Z + 0.1, HIDING_Z + 0.6, [[-2.65, 3.4], [-1.0, 4.6], [-1.25, 5.05], [-2.65, 4.0]]),
             ]),
         },
         hider("r3_enemy1", -1.2),

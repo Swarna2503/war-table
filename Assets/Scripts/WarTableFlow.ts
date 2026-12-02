@@ -24,7 +24,10 @@ import {
     POINTS_ACCUSATION_UNPROVEN,
     ROUND1_HINT,
     HINT_SECONDS,
-    ROUND3_REACTIONS,
+    gameScript,
+    GameScript,
+    pickTraitor,
+    TOTAL_ROUNDS,
     endTitle,
     ScoreParts,
     EVIDENCE_FOUND,
@@ -36,16 +39,11 @@ import {
     POINTS_EVIDENCE,
     POINTS_SABOTEUR,
     POINTS_SAFE_ORDER,
-    REACTIONS,
     recapTitle,
     RESULT_GOOD,
     roundLabel,
     RoundRules,
-    ROUNDS,
     SABOTEUR_FOUND,
-    TRAITOR,
-    VERDICT_LOSE,
-    VERDICT_WIN,
 } from "./WarTableRules";
 
 /** How long the proof message and "Evidence found" stay up. */
@@ -53,7 +51,9 @@ const NOTE_SECONDS = 1.6;
 
 export class WarTableFlow {
     private phase: Phase = "placing";
-    /** Index into ROUNDS; -1 before the first round. */
+    /** This game's story: who the traitor is and everything that follows from it. Re-drawn by newGame. */
+    private script!: GameScript;
+    /** Index into the script's rounds; -1 before the first round. */
     private roundIndex: number = -1;
     private soldiers: number;
     private lastChoice: GeneralId | null = null;
@@ -150,7 +150,7 @@ export class WarTableFlow {
             return true;
         }
         if (this.phase === "recap") {
-            if (this.recapPage + 1 < ROUNDS.length) {
+            if (this.recapPage + 1 < TOTAL_ROUNDS) {
                 this.enterRecap(this.recapPage + 1);
             } else {
                 this.enterFinal();
@@ -248,7 +248,7 @@ export class WarTableFlow {
     private finishAccusation(general: GeneralId): void {
         // Leave the accusation before any view call so a second pinch is rejected.
         this.enterPhase("verdict");
-        const won = general === TRAITOR;
+        const won = general === this.script.traitor;
         this.lastChoice = general;
         this.won = won;
         this.proven = this.hasProof();
@@ -260,7 +260,7 @@ export class WarTableFlow {
         this.narration.hideAll();
         this.prompts.hideToast();
         this.board.hideRoundSet();
-        const verdict = won ? VERDICT_WIN : VERDICT_LOSE;
+        const verdict = won ? this.script.verdictWin : this.script.verdictLose;
         this.endScreen.showEnd(verdict.title, verdict.body, false);
         this.prompts.showResultNext();
     }
@@ -376,9 +376,22 @@ export class WarTableFlow {
         return this.won;
     }
 
+    /** Null until the first game starts. */
+    getTraitor(): GeneralId | null {
+        return this.script ? this.script.traitor : null;
+    }
+
+    /** The rules of the round on screen; undefined before round 1. */
+    getRoundRules(): RoundRules | undefined {
+        return this.script ? this.script.rounds[this.roundIndex] : undefined;
+    }
+
     /** Clears every trace of the previous game, then shows the start screen. */
     private newGame(): void {
         this.clearTimer();
+        this.script = gameScript(pickTraitor(this.settings.forcedTraitor));
+        print(`${LOG_PREFIX} new game: traitor ${this.script.traitor}${this.settings.forcedTraitor ? " (forced)" : ""}`);
+        this.board.setTraitor(this.script.traitor);
         this.roundIndex = -1;
         this.soldiers = this.settings.startingSoldiers;
         this.lastChoice = null;
@@ -441,16 +454,9 @@ export class WarTableFlow {
      * other. Neither says whether that order was right. Untimed: waits for nextClaim.
      */
     private enterReaction(index: 0 | 1): void {
-        const trusted: GeneralId = this.lastChoice as GeneralId;
-        let speaker: GeneralId = index === 0 ? trusted : trusted === "rao" ? "meera" : "rao";
-        let line = index === 0 ? REACTIONS[speaker].trusted : REACTIONS[speaker].ignored;
-        if (this.roundIndex === 2) {
-            // Round 3 answers the bridge: Meera first, then Rao.
-            speaker = index === 0 ? "meera" : "rao";
-            line = ROUND3_REACTIONS[trusted][speaker];
-        }
+        const reaction = this.script.reactions(this.roundIndex, this.lastChoice as GeneralId)[index];
         this.enterPhase(index === 0 ? "reaction1" : "reaction2");
-        this.narration.showClaim(speaker, line);
+        this.narration.showClaim(reaction.general, reaction.sentence);
         this.prompts.showClaimNext();
     }
 
@@ -493,7 +499,7 @@ export class WarTableFlow {
 
     private afterResult(): void {
         const nextIndex = this.roundIndex + 1;
-        if (nextIndex >= ROUNDS.length) {
+        if (nextIndex >= TOTAL_ROUNDS) {
             this.recenterThen("accusation", () => this.enterAccusation());
         } else {
             this.enterRecenter(nextIndex);
@@ -513,7 +519,7 @@ export class WarTableFlow {
     private enterRecap(page: number): void {
         this.enterPhase("recap");
         this.recapPage = page;
-        this.endScreen.showEnd(recapTitle(page + 1), ROUNDS[page].recap, false);
+        this.endScreen.showEnd(recapTitle(page + 1), this.script.rounds[page].recap, false);
         this.prompts.showResultNext();
     }
 
@@ -532,7 +538,7 @@ export class WarTableFlow {
     }
 
     private currentRound(): RoundRules {
-        return ROUNDS[this.roundIndex];
+        return this.script.rounds[this.roundIndex];
     }
 
     /** The only place phase changes. Drops any pending timer and pinch prompt. */

@@ -139,13 +139,15 @@ export class WarTableAutoplay {
         await this.sleep(0.5);
         await this.shot("round " + round + " start");
         for (let i = 0; i < 4 && this.flow.getPhase() !== "investigation"; i++) {
+            this.report("speech " + this.flow.getPhase() + " round " + round);
             this.flow.nextClaim();
             await this.sleep(0.8);
         }
         await this.waitPhase("investigation");
         this.report("investigation round " + round);
         if ((leanRight !== 0 || leanUp !== 0) && (round === 1 || round === 3)) {
-            this.moveBy(leanRight - this.offsetRight, leanUp - this.offsetUp);
+            // Relative to the board, which re-centres on the camera at every round start.
+            this.moveBy(leanRight, leanUp);
             this.log(`LEAN: camera now ${this.offsetRight} cm right, ${this.offsetUp} cm up of the start`);
             await this.sleep(0.4);
         }
@@ -293,6 +295,7 @@ export class WarTableAutoplay {
         const rects: Rect[] = [];
         let status = "(not showing)";
         const shown: string[] = [];
+        const story: string[] = [];
         for (let i = 0; i < snap.elements.length; i++) {
             const el = snap.elements[i];
             if (!el.visible) {
@@ -303,12 +306,18 @@ export class WarTableAutoplay {
                 status = el.text;
             }
             const clipped = rect.behind || rect.x0 < 0 || rect.x1 > 1 || rect.y0 < 0 || rect.y1 > 1;
+            if (/claim|banner|accuse|endDialog|narration/i.test(el.id) && el.text) {
+                story.push(`${el.id}="${el.text.split("\n").join(" / ")}"`);
+            }
             shown.push(
                 `${el.id} [x ${rect.x0.toFixed(2)}..${rect.x1.toFixed(2)}, y ${rect.y0.toFixed(2)}..${rect.y1.toFixed(2)}]` +
                     (rect.behind ? " BEHIND-CAMERA" : "") +
                     (clipped ? " FLAG-CLIPPED" : "")
             );
             rects.push(rect);
+        }
+        if (story.length) {
+            this.log(`${label}: TEXT traitor ${snap.traitor}: ${story.join("; ")}`);
         }
         const overlaps: string[] = [];
         for (let i = 0; i < rects.length; i++) {

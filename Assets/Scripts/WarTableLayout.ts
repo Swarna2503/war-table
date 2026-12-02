@@ -125,6 +125,8 @@ export interface Piece {
     solids: ColoredSolid[];
     /** Set on pieces that give way in the round's collapse. */
     swing?: Swing;
+    /** Its "team" colour is the current traitor's. */
+    traitorColors?: boolean;
 }
 
 /**
@@ -561,6 +563,9 @@ export const EYES = {
  * "" (the default) is off. Must be "" in anything submitted or shipped.
  */
 export const AUTOPLAY = { game: "" };
+
+/** DEBUG ONLY: "rao" or "meera" forces the traitor every game; "" (ship this) draws one at random. */
+export const DEBUG_TRAITOR: { force: "" | "rao" | "meera" } = { force: "" };
 
 /** Every text panel, banner and button is drawn at this fraction of its authored size. */
 export const UI_SCALE = 0.75;
