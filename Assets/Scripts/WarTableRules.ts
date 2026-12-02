@@ -40,6 +40,8 @@ export const STORY_LINES = ["War stands at your gates.", "Rao and Meera command 
 export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to collect evidence.", "Two clues help prove betrayal.", "Good orders and clues earn points."];
 /** Smaller line under the start lines. */
 export const START_NOTE = "Red soldiers are enemies.";
+/** Last line of the instructions page. */
+export const START_TIP = "Tap Recenter if the board looks off.";
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
 export const RECENTER_LABEL = "Recenter";
@@ -63,10 +65,9 @@ export const EVIDENCE_FOUND = "Clue secured!";
 export const SABOTEUR_FOUND = "Saboteur found!\nBonus points!";
 /** Pieces of evidence the council needs before an accusation; the saboteur does not count. */
 export const EVIDENCE_NEEDED = 2;
-/** Warning when the user gives an order before pinching the round's clue. */
-export const ORDER_WARNING = "No clue found this round.\nGive the order anyway?";
-export const ORDER_ANYWAY = "Order";
-export const LOOK_AGAIN = "Look again";
+/** Round 1 only: shown when the investigation starts, for HINT_SECONDS. */
+export const ROUND1_HINT = "The board stays still.\nLean around it to find clues.";
+export const HINT_SECONDS = 4;
 
 /** Rank needs proof: "Master Strategist" takes 750+ points AND a correct accusation with 2+ clues; otherwise it caps at "Captain". */
 export function rankFor(score: number, provenWin: boolean = false): string {

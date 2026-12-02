@@ -454,8 +454,12 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 export const UI_SLOTS = {
     /** The investigation stack, top to bottom with clear gaps: status line, order prompt, banners. */
     status: point(0, 28.3, -26),
-    /** The Recenter button, just right of the status line (investigation only). */
-    recenter: point(18.6, 28.3, -26),
+    /**
+     * The Recenter button (every phase after Begin): below the tabletop's front edge, centred. Every panel
+     * sits above the board (table banners, bubbles, status) or above its skyline (view groups), so nothing
+     * shares this spot, and the table (top edge 17.7 degrees below the eye) does not hide it.
+     */
+    recenter: point(0, -3.2, 23),
     narration: point(0, 24.1, -26),
     raoOrder: point(-14, 17.2, -26),
     meeraOrder: point(14, 17.2, -26),

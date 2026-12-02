@@ -335,8 +335,9 @@ export class WarTableMain extends BaseScriptComponent {
             this.flow.confirmWarning(proceed);
         });
         this.promptUI.onRecenter.add(() => {
-            // Investigation only; the same fade and the same shared placement as every other recenter.
-            if (this.flow.getPhase() === "investigation" && this.fadeStage === "none") {
+            // Any phase after Begin (the button is only shown then); the same fade and shared placement as every other recenter.
+            const ph = this.flow.getPhase();
+            if (ph !== "placing" && ph !== "opening" && ph !== "recenter" && this.fadeStage === "none") {
                 this.startRecenter(() => undefined);
             }
         });
@@ -447,7 +448,7 @@ export class WarTableMain extends BaseScriptComponent {
     /** What panels in front of the view must clear: the tall round pieces only while a round's set is up. */
     private skyline() {
         const phase = this.viewPhase;
-        return phase === "result" || phase === "accusation" || phase === "orderWarn" || phase === "accuseWarn" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
+        return phase === "result" || phase === "accusation" || phase === "accuseWarn" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
     }
 
     /** True when the user can see enough of the round's evidence clue from the current eye. */
@@ -549,7 +550,6 @@ export class WarTableMain extends BaseScriptComponent {
             case "opening":
                 return VIEW_EXTENTS.start;
             case "accusation":
-            case "orderWarn":
             case "accuseWarn":
                 return VIEW_EXTENTS.accusation;
             case "verdict":
@@ -582,7 +582,6 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.accuseRaoRoot, offset: VIEW_SLOTS.accuseRao },
                     { object: this.accuseMeeraRoot, offset: VIEW_SLOTS.accuseMeera },
                 ];
-            case "orderWarn":
             case "accuseWarn":
                 return [
                     { object: this.narrationRoot, offset: VIEW_SLOTS.question },

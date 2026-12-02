@@ -203,12 +203,22 @@ const PINE: ColoredSolid[] = [].concat(
     pineLayers(11.6, 14.0, 4.2, 0.2, "grassTop", "grass")
 );
 
-/** Where the red saboteur kneels: under the right span, just behind and beside the snapped support. */
-const SABOTEUR_X = 3.1;
-const SABOTEUR_Z = -11.9;
+/** Where the red saboteur kneels: on Rao's (left) bank, behind the bush, well away from the broken span. */
+const SABOTEUR_X = -17.5;
+const SABOTEUR_Z = -13.5;
 
 /**
- * A red saboteur crouched under the right span: 70% of a soldier (a soldier is 1.8 x 4 x 1.4, so
+ * A bush near the left bank, 7 cm in front of the saboteur. It hides him from the whole start zone;
+ * from about 30 cm to the left the line of sight slips past its left side. Solid blocks (not occluders),
+ * so it stays on the board while the army wades.
+ */
+const BUSH: ColoredSolid[] = [
+    block("grass", -18.35, -14.95, 0, 4.8, -8.4, -5.6),
+    block("grassTop", -17.95, -15.35, 4.8, 6.4, -8.0, -6.0),
+];
+
+/**
+ * A red saboteur crouched behind the left-bank bush: 70% of a soldier (a soldier is 1.8 x 4 x 1.4, so
  * he is about 1.26 wide, 2.8 tall and 1 deep), in the soldiers' style - boots, belt, steel
  * shoulders, face and helmet - bent at the knees with his head forward and an axe at his left.
  */
@@ -245,6 +255,7 @@ const SABOTEUR: CluePart = {
 const ROUND_2: RoundSet = {
     terrain: [
         { id: "r2_river", solids: RIVER } as Piece,
+        { id: "r2_bush", solids: BUSH } as Piece,
     ].concat(BRIDGE_PIECES),
     occluders: [{ id: "r2_pine", solids: PINE }],
     clueParts: [
@@ -275,7 +286,6 @@ const ROUND_2: RoundSet = {
             // Snapped support: a stump in the water and the post lying beside it.
             id: "r2_brokenSupport",
             bounds: box(0.9, 1.0, -10, 3.4, 2.0, 3.2),
-            // Kept clear of the saboteur's box beside it.
             pinch: box(0.4, 1.5, -10, 3.0, 3.4, 4.2),
             solids: [
                 block("wood", 0.9, 2.1, 0, 1.2, -11.6, -10.4),
@@ -289,7 +299,7 @@ const ROUND_2: RoundSet = {
     evidenceId: "r2_brokenSupport",
     tick: point(0.9, 4.6, -10),
     bonus: SABOTEUR,
-    bonusTick: point(3.0, 5.7, -11.4),
+    bonusTick: point(SABOTEUR_X + 0.1, 7.6, SABOTEUR_Z + 0.5),
     ambushSpots: [],
     // Clear of the pine as far as the spans allow, so the fall is seen from the start.
     collapse: { riderX: [8.4, 6.2], deckY: 3.6, z: -11, endX: 13.8, left: LEFT_SPAN, right: RIGHT_SPAN },

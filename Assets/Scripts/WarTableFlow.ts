@@ -21,10 +21,9 @@ import {
 } from "./WarTableContracts";
 import {
     ACCUSATION_QUESTION,
-    LOOK_AGAIN,
-    ORDER_ANYWAY,
-    ORDER_WARNING,
     POINTS_ACCUSATION_UNPROVEN,
+    ROUND1_HINT,
+    HINT_SECONDS,
     ROUND3_REACTIONS,
     endTitle,
     ScoreParts,
@@ -68,8 +67,7 @@ export class WarTableFlow {
     private proven: boolean = false;
     /** Whether the bonus saboteur of round 2 was found this game; he is not evidence. */
     private saboteurFound: boolean = false;
-    /** The order or accusation waiting behind a warning. */
-    private pendingOrder: GeneralId | null = null;
+    /** The accusation waiting behind a warning. */
     private pendingAccused: GeneralId | null = null;
     /** 0-based page of the recap while in "recap". */
     private recapPage: number = 0;
@@ -137,6 +135,9 @@ export class WarTableFlow {
     /** Moves on from a result, the score screen or a recap page; returns whether it was accepted. */
     nextResult(): boolean {
         if (this.phase === "result") {
+            if (this.viewer.isRecentering()) {
+                return false;
+            }
             this.afterResult();
             return true;
         }
@@ -173,7 +174,6 @@ export class WarTableFlow {
                 this.phase === "investigation" ||
                 this.phase === "movement" ||
                 this.phase === "result" ||
-                this.phase === "orderWarn" ||
                 this.phase === "accuseWarn" ||
                 this.phase === "accusation")
         );
@@ -251,10 +251,7 @@ export class WarTableFlow {
         return true;
     }
 
-    /**
-     * The warning's buttons: `proceed` is "Accuse anyway" / "Order", otherwise "Choose again" /
-     * "Look again", which returns to the accusation or the investigation with everything available.
-     */
+    /** The accusation warning's buttons: `proceed` goes ahead, otherwise back to the accusation. */
     confirmWarning(proceed: boolean): boolean {
         if (this.phase === "accuseWarn" && this.pendingAccused) {
             const general = this.pendingAccused;
@@ -263,16 +260,6 @@ export class WarTableFlow {
                 this.finishAccusation(general);
             } else {
                 this.enterAccusation();
-            }
-            return true;
-        }
-        if (this.phase === "orderWarn" && this.pendingOrder) {
-            const general = this.pendingOrder;
-            this.pendingOrder = null;
-            if (proceed) {
-                this.applyOrder(general);
-            } else {
-                this.enterInvestigation();
             }
             return true;
         }
@@ -331,21 +318,10 @@ export class WarTableFlow {
         next();
     }
 
-    /**
-     * Accepts an order only during the investigation; returns whether it was accepted.
-     * Without this round's clue marked it first shows a warning (see confirmWarning).
-     */
+    /** Accepts an order only during the investigation, at once (no warning); returns whether it was accepted. */
     chooseOrder(general: GeneralId): boolean {
         if (this.phase !== "investigation") {
             return false;
-        }
-        if (!this.marked[this.roundIndex]) {
-            this.enterPhase("orderWarn");
-            this.pendingOrder = general;
-            this.orders.hideAll();
-            this.narration.showNarration(ORDER_WARNING);
-            this.prompts.showConfirm(ORDER_ANYWAY, LOOK_AGAIN);
-            return true;
         }
         this.applyOrder(general);
         return true;
@@ -433,7 +409,6 @@ export class WarTableFlow {
         this.safeOrders = 0;
         this.proven = false;
         this.saboteurFound = false;
-        this.pendingOrder = null;
         this.pendingAccused = null;
         this.recapPage = 0;
         this.toastRemaining = 0;
@@ -515,7 +490,11 @@ export class WarTableFlow {
         this.enterPhase("investigation");
         this.narration.showNarration(ORDER_PROMPT);
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
-        this.prompts.showRecenter();
+        if (this.roundIndex === 0) {
+            // Round 1 only: how the board behaves. Low on the far edge, clear of the banners and the top stack.
+            this.prompts.showToast(ROUND1_HINT, true);
+            this.toastRemaining = HINT_SECONDS;
+        }
     }
 
     private enterResult(good: boolean, losses: number): void {
@@ -531,6 +510,9 @@ export class WarTableFlow {
         this.orders.hideAll();
         this.narration.showNarration(good ? RESULT_GOOD : lostLine(rules.badLead, losses));
         this.prompts.showResultNext();
+        // The user may have turned during the movement: re-place the board (fade) for the current camera pose, so
+        // board and result are centred together. The result panel is re-anchored in front of the camera by the same step.
+        this.viewer.recenterBoard(() => undefined);
     }
 
     private afterResult(): void {
@@ -587,6 +569,10 @@ export class WarTableFlow {
         this.toastRemaining = 0;
         this.refreshStatus();
         this.narration.setStatusVisible(to === "investigation" || to === "result");
+        // Recenter is available in every phase after Begin, except while a re-placement is already under way.
+        if (to !== "placing" && to !== "opening" && to !== "recenter") {
+            this.prompts.showRecenter();
+        }
         const from = this.phase;
         this.phase = to;
         this.phaseSerial++;

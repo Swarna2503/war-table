@@ -25,8 +25,6 @@ export type Phase =
     | "movement"
     | "result"
     | "accusation"
-    /** A warning with two buttons: an order before this round's clue is marked. */
-    | "orderWarn"
     /** A warning with two buttons: an accusation with fewer than 2 clues. */
     | "accuseWarn"
     /** What happened to the accused, before the score; Next leads to the score. */
@@ -107,7 +105,7 @@ export interface PromptView {
     showStart(): void;
     showClaimNext(): void;
     showResultNext(): void;
-    /** The Recenter button beside the status line (investigation only). */
+    /** The Recenter button (every phase after Begin, except during a re-placement). */
     showRecenter(): void;
     /** The warning's two buttons: the first goes ahead, the second goes back. */
     showConfirm(proceedLabel: string, backLabel: string): void;

@@ -28,7 +28,7 @@ export async function accuse(script: BaseScriptComponent, checks: Checks, who: G
 
   await driver.playRounds(["meera", "rao", "meera"], ["right", "right", "right"], async (round) => {
     // Round 2's bonus: the saboteur under the bridge, seen from 30 cm to the side.
-    if (round === 2) checks.that(await driver.markSaboteur(), "the saboteur can be pinched from 30 cm to the side")
+    if (round === 2) checks.that(await driver.markSaboteur("left"), "the saboteur can be pinched from 30 cm to the left")
   })
   for (let i = 0; i < 5; i++) await nextFrame()
   for (const name of ["narrationPanel", "accuseRaoButton", "accuseMeeraButton"]) inView(name)

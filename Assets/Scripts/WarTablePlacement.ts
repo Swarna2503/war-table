@@ -23,7 +23,7 @@ const RAD_TO_DEG = 180 / Math.PI;
 /** Below this horizontal length of the unit view axis, yaw is unreliable. */
 const MIN_HORIZONTAL_LENGTH = 0.1;
 
-const FOLLOW_YAW_DEG = 15;
+const FOLLOW_YAW_DEG = 8;
 const FOLLOW_HEIGHT_CM = 10;
 const FOLLOW_SECONDS = 0.5;
 
@@ -92,7 +92,7 @@ export class WarTablePlacement {
     }
 
     /**
-     * Lazy follow, called every frame outside investigation: when the board centre is more than 15 degrees
+     * Lazy follow, called every frame outside investigation: when the board centre is more than 8 degrees
      * (yaw only) from the view centre, or the eye height changed by more than 10 cm, the board glides
      * (about 0.5 s) to the shared placement for the current camera pose. Surfaces tied to the board go with it.
      * Passing active=false (investigation, or a recenter fade) starts no new glide and leaves the board fixed; one already under way finishes.

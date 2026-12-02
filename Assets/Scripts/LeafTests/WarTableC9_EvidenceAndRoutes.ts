@@ -118,9 +118,8 @@ export class WarTableC9_EvidenceAndRoutes extends Scenario {
               }
             }
             checks.that(worst <= 0.001, `the saboteur is hidden from the whole start zone (worst ${worst.toFixed(4)})`)
-            for (const [label, eye] of [["right", REVEAL_RIGHT_EYE], ["left", REVEAL_LEFT_EYE]] as [string, vec3][]) {
-              checks.that(lens.main.queryBonusVisibility(eye) >= 0.25, `the saboteur shows from 30 cm ${label}`)
-            }
+            checks.that(lens.main.queryBonusVisibility(REVEAL_LEFT_EYE) >= 0.25, "the saboteur shows from 30 cm to the left")
+            checks.that(lens.main.queryBonusVisibility(REVEAL_RIGHT_EYE) <= 0.001, "the saboteur is hidden from 30 cm to the right")
             await driver.pinch("saboteurR2", "right")
             checks.equal(lens.snapshot().saboteurFound, false, "a pinch on the hidden saboteur does nothing")
             let toast = ""
@@ -130,13 +129,13 @@ export class WarTableC9_EvidenceAndRoutes extends Scenario {
                 await nextFrame()
               }
             })()
-            checks.that(await driver.markSaboteur("right"), "the saboteur is found from 30 cm to the right")
+            checks.that(await driver.markSaboteur("left"), "the saboteur is found from 30 cm to the left")
             await watcher
             checks.equal(toast, SABOTEUR_TOAST, "Saboteur found! shows briefly")
             checks.that(lens.isShown("saboteurTickR2"), "a tick shows above the saboteur")
             checks.equal(lens.snapshot().evidence, 1, "the saboteur is not a piece of evidence")
             checks.equal(lens.liveText("statusLine"), statusText(9, 1, 150), "status after the saboteur: +100, evidence unchanged")
-            checks.that(!(await driver.markSaboteur("right")), "the saboteur counts once")
+            checks.that(!(await driver.markSaboteur("left")), "the saboteur counts once")
           }
           walk = track(round === 1 ? "soldierR2" : "soldierL5")
         },

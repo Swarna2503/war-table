@@ -169,15 +169,20 @@ export class WarTableAutoplay {
         const order: GeneralId = round === 2 ? "meera" : "rao";
         this.flow.chooseOrder(order);
         await this.sleep(0.5);
-        if (this.flow.getPhase() === "orderWarn") {
-            await this.shot("orderWarn round " + round);
-            this.flow.confirmWarning(true);
-        }
         if (leanRight !== 0 || leanUp !== 0) {
             await this.waitPhase("movement");
             await this.sleep(0.6);
             this.report("MOVEMENT after lean, round " + round);
             print(`${TAG} SHOT movement round ${round}`);
+        }
+        if (game === "E" && round === 1) {
+            // Turn 30 degrees left while the army moves; the result must re-centre board and panel.
+            await this.waitPhase("movement");
+            await this.sleep(0.5);
+            this.report("E movement, before the turn");
+            this.yawDeg = 30;
+            this.moveBy(0, 0);
+            this.log("E: turned 30 deg left during the movement");
         }
         await this.waitPhase("result");
         await this.sleep(0.6);

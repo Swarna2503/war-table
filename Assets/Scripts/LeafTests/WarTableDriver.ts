@@ -28,6 +28,7 @@ import {
   START_LINES,
   STORY_LINES,
   START_NOTE,
+  START_TIP,
   START_SOLDIERS
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
@@ -72,8 +73,6 @@ function expectedElements(snapshot: Snapshot, lens: WarTableLens): string[] {
       return ["narrationPanel", "resultNextButton", "statusLine"]
     case "accusation":
       return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel", "statusLine"]
-    case "orderWarn":
-      return ["confirmBackButton", "confirmProceedButton", "narrationPanel", "statusLine"]
     case "accuseWarn":
       return ["confirmBackButton", "confirmProceedButton", "narrationPanel", "statusLine"]
     case "verdict":
@@ -191,10 +190,10 @@ export class WarTableDriver {
     switch (snapshot.phase) {
       case "opening":
         if (this.lens.isShown("storyNextButton")) {
-          expectText("startPanel", STORY_LINES.join("|") + "|")
+          expectText("startPanel", STORY_LINES.join("|") + "|||")
           expectText("storyNextButton", NEXT_LABEL)
         } else {
-          expectText("startPanel", START_LINES.concat([START_NOTE]).join("|"))
+          expectText("startPanel", START_LINES.concat([START_NOTE, START_TIP]).join("|"))
           expectText("beginButton", BEGIN_LABEL)
         }
         break

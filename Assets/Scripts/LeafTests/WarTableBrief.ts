@@ -30,6 +30,7 @@ export interface BriefRound {
 export const STORY_LINES = ["War stands at your gates.", "Rao and Meera command your armies.", "One secretly serves the enemy."]
 export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to collect evidence.", "Two clues help prove betrayal.", "Good orders and clues earn points."]
 export const START_NOTE = "Red soldiers are enemies."
+export const START_TIP = "Tap Recenter if the board looks off."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
 export const PROMPT_LINE = "Look behind things, then choose."
@@ -39,8 +40,7 @@ export const RECENTER_TOLERANCE_CM = 8
 export const QUESTION_LINE = "Three battles tested your trust.|Who betrayed your kingdom?"
 export const EVIDENCE_TOAST = "Clue secured!"
 export const PROOF_LINE = "Your evidence is incomplete.|Accuse without proof?"
-export const ORDER_WARN_LINE = "No evidence found yet.|Give the order anyway?"
-export const HINT_LINE = "See something suspicious?|Pinch it."
+export const HINT_LINE = "The board stays still.|Lean around it to find clues."
 export const SABOTEUR_TOAST = "Saboteur found!|Bonus points!"
 export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300, saboteur: 100}
 /** Best possible score: 3 safe orders, 3 clues, the saboteur and the right accusation. */

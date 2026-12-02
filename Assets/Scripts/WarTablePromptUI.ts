@@ -10,10 +10,10 @@ import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility
 import {PinchButton, Plate, TEXT_LIGHT} from "./UIKitHelpers"
 import {ElementView, PromptView} from "./WarTableContracts"
 import {VIEW_FOLLOW} from "./WarTableLayout"
-import {BEGIN_LABEL, NEXT_LABEL, RECENTER_LABEL, START_LINES, START_NOTE, STORY_LINES} from "./WarTableRules"
+import {BEGIN_LABEL, NEXT_LABEL, RECENTER_LABEL, START_LINES, START_NOTE, START_TIP, STORY_LINES} from "./WarTableRules"
 
 const START_WIDTH_CM = 44
-const START_HEIGHT_CM = 14.6
+const START_HEIGHT_CM = 17.0
 const START_TEXT_WIDTH_CM = 42
 const LINE_ROW_CM = 2.6
 const LINE_SIZE = 88
@@ -88,10 +88,12 @@ export class WarTablePromptUI implements PromptView {
 
     this.toastPlate = new Plate(this.toastRoot, "evidenceToast", TOAST_WIDTH_CM, TOAST_HEIGHT_CM)
     this.toastText = this.toastPlate.addText(HINT_WIDTH_CM - 0.8, HINT_HEIGHT_CM + 0.6, TOAST_TEXT_SIZE, TEXT_LIGHT)
+    this.toastPlate.drawOnTop(VIEW_FOLLOW.renderOrder)
     this.toastPlate.setVisible(false)
 
     this.startPanel = new Plate(this.startRoot, "startPanel", START_WIDTH_CM, START_HEIGHT_CM)
     const rows = START_LINES.map(() => ({height: LINE_ROW_CM, size: LINE_SIZE, color: TEXT_LIGHT}))
+    rows.push({height: NOTE_ROW_CM, size: NOTE_SIZE, color: TEXT_LIGHT})
     rows.push({height: NOTE_ROW_CM, size: NOTE_SIZE, color: TEXT_LIGHT})
     const texts = this.startPanel.addTextColumn(START_TEXT_WIDTH_CM, rows, ROW_GAP_CM)
     this.startTexts = texts
@@ -154,7 +156,7 @@ export class WarTablePromptUI implements PromptView {
   /** Story page (Next) first, then the instructions page (Begin). */
   private setStartPage(story: boolean): void {
     this.storyPage = story
-    const lines = story ? STORY_LINES.concat(["", ""]) : START_LINES.concat([START_NOTE])
+    const lines = story ? STORY_LINES.concat(["", "", ""]) : START_LINES.concat([START_NOTE, START_TIP])
     lines.forEach((line, i) => (this.startTexts[i].text = line))
   }
 
