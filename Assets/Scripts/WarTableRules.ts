@@ -71,8 +71,42 @@ export const ORDER_WARNING = "No clue found this round.\nGive the order anyway?"
 export const ORDER_ANYWAY = "Order";
 export const LOOK_AGAIN = "Look again";
 
-export function rankFor(score: number): string {
-    return score >= 750 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit";
+/** Rank needs proof: "Master Strategist" takes 750+ points AND a correct accusation with 2+ clues; otherwise it caps at "Captain". */
+export function rankFor(score: number, provenWin: boolean = false): string {
+    if (score >= 750 && provenWin) {
+        return "Master Strategist";
+    }
+    return score >= 400 ? "Captain" : "Recruit";
+}
+/** Ending title: proven win, unproven win, or loss. */
+export function endTitle(won: boolean, proven: boolean): string {
+    return won ? (proven ? "Victory!" : "Lucky guess") : "Defeat.";
+}
+export interface ScoreParts {
+    safeOrders: number;
+    clues: number;
+    saboteur: boolean;
+    won: boolean;
+    proven: boolean;
+}
+export function scoreTotal(p: ScoreParts): number {
+    return p.safeOrders * POINTS_SAFE_ORDER + p.clues * POINTS_EVIDENCE + (p.saboteur ? POINTS_SABOTEUR : 0) + verdictPoints(p.won, p.proven);
+}
+export function verdictPoints(won: boolean, proven: boolean): number {
+    return won ? (proven ? POINTS_ACCUSATION : POINTS_ACCUSATION_UNPROVEN) : 0;
+}
+/** The score screen: one short line per part, then the total and the rank line. */
+export function scoreBreakdown(p: ScoreParts): string {
+    const total = scoreTotal(p);
+    const rank = rankFor(total, p.won && p.proven);
+    const lines = ["Safe orders " + p.safeOrders + " x " + POINTS_SAFE_ORDER, "Clues " + p.clues + " x " + POINTS_EVIDENCE];
+    if (p.saboteur) {
+        lines.push("Saboteur +" + POINTS_SABOTEUR);
+    }
+    lines.push("Verdict +" + verdictPoints(p.won, p.proven));
+    lines.push("Total " + total);
+    lines.push("Rank: " + rank + "\n" + RANK_LINES[rank]);
+    return lines.join("\n");
 }
 export function statusLine(soldiers: number, evidence: number, score: number): string {
     return "Soldiers " + soldiers + " \u00b7 Evidence " + evidence + " \u00b7 Score " + score;
@@ -82,8 +116,9 @@ export const RANK_LINES: { [rank: string]: string } = {
     Captain: "You lead with skill and courage.",
     "Master Strategist": "You saw through the enemy's plan.",
 };
-export function finalLines(score: number): string {
-    return "Final score " + score + "\nRank: " + rankFor(score) + "\n" + RANK_LINES[rankFor(score)];
+export function finalLines(p: ScoreParts): string {
+    const total = scoreTotal(p);
+    return "Final score " + total + "\nRank: " + rankFor(total, p.won && p.proven);
 }
 export function recapTitle(roundNumber: number): string {
     return RECAP_TITLES[roundNumber - 1];
@@ -93,8 +128,6 @@ export const RECAP_TITLES = ["The Hidden Soldier", "The Broken Bridge", "The Hil
 export const ACCUSATION_QUESTION = "Three battles tested your trust.\nWho betrayed your kingdom?";
 /** The general whose accusation wins. */
 export const TRAITOR: GeneralId = "rao";
-export const END_WIN_TITLE = "You win!";
-export const END_LOSE_TITLE = "You lose.";
 /** The verdict page before the score: first sentence as title, the rest as two short lines. */
 export const VERDICT_WIN = { title: "Rao is caught.", body: "The enemy paid him.\nYour city stands." };
 export const VERDICT_LOSE = { title: "Meera is jailed.", body: "Rao opens the gates.\nYour city falls." };

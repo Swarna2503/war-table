@@ -31,6 +31,8 @@ export class WarTablePlacement {
     private lastPosition: vec3 | null = null;
     private lastBack: vec3 | null = null;
     private placed = false;
+    private placedPosition: vec3 | null = null;
+    private placedBack: vec3 | null = null;
     /** Current yaw of each surface in root-local radians, eased toward the user. */
     private yaws: number[] = [];
 
@@ -66,6 +68,36 @@ export class WarTablePlacement {
             return false;
         }
         this.place(position, back, settled);
+        return true;
+    }
+
+    /**
+     * Before Begin only: after a preview reset the camera pose is applied a moment after the
+     * lens starts, so the first placement can use a stale pose and leave the board off to one
+     * side. Once the camera is steady again and differs from the pose the board was placed for,
+     * the caller should place it again (with a fade). Returns true when it should.
+     */
+    needsReplace(): boolean {
+        if (!this.placed) {
+            return false;
+        }
+        const position = this.cameraTransform.getWorldPosition();
+        const back = this.horizontalBack();
+        if (back === null) {
+            this.stableFrames = 0;
+            this.lastPosition = null;
+            this.lastBack = null;
+            return false;
+        }
+        this.trackStability(position, back);
+        if (this.stableFrames < PLACEMENT.stableFrames || this.placedPosition === null || this.placedBack === null) {
+            return false;
+        }
+        const off = position.distance(this.placedPosition);
+        const turned = Math.acos(Math.max(-1, Math.min(1, back.dot(this.placedBack)))) * RAD_TO_DEG;
+        if (off < 2 && turned < 2) {
+            return false;
+        }
         return true;
     }
 
@@ -189,6 +221,8 @@ export class WarTablePlacement {
         }
 
         this.placed = true;
+        this.placedPosition = cameraPosition;
+        this.placedBack = back;
         this.faceUser(0, true);
         this.logPlacement(cameraPosition, settled);
     }

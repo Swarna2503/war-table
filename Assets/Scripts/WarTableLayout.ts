@@ -352,29 +352,72 @@ export const SOLDIER_PARTS: ColoredSolid[] = [
     { solid: box(0, 3.75, 0, 1.0, 0.4, 1.0), color: "steel" },
 ];
 
-/** Height of the stand that keeps each general clear of the soldiers in front. */
-const STAND = 3.4;
+/** A commander is 1.3 times a soldier, standing on a small round platform. */
+const COMMANDER_SCALE = 1.3;
+/** Height of the round platform under each commander. */
+const PLATFORM = 1.0;
 
-/** General solids relative to the table, stand included; fits 3 x 9.4 x 3. */
-export const GENERAL_SIZE: Vec3Like = point(3, STAND + 6, 3);
-/** Stand, torso, belt, shoulders and cape; the head turns on its own (see GENERAL_HEAD_PARTS). */
-export const GENERAL_BODY_PARTS: ColoredSolid[] = [
-    { solid: box(0, STAND / 2, 0, 3, STAND, 3), color: "stone" },
-    { solid: box(0, STAND + 0.3, 0, 3, 0.6, 3), color: "trim" },
-    { solid: prism("z", -1.0, 1.0, [[-1.4, STAND + 0.6], [1.4, STAND + 0.6], [1.2, STAND + 1.2], [-1.2, STAND + 1.2]]), color: "belt" },
-    { solid: prism("z", -1.0, 1.0, [[-1.2, STAND + 1.2], [1.2, STAND + 1.2], [0.9, STAND + 3.6], [-0.9, STAND + 3.6]]), color: "team" },
-    { solid: prism("z", -1.0, 1.0, [[-0.9, STAND + 3.6], [0.9, STAND + 3.6], [0.8, STAND + 4.0], [-0.8, STAND + 4.0]]), color: "steel" },
-    // A cape hanging from the shoulders down the back.
-    { solid: prism("z", -1.4, -1.0, [[-1.35, STAND + 0.6], [1.35, STAND + 0.6], [0.8, STAND + 3.9], [-0.8, STAND + 3.9]]), color: "teamDark" },
-];
+/** A solid scaled about the origin, then lifted by `dy` (boxes and z-axis prisms only). */
+function scaledLifted(c: ColoredSolid, k: number, dy: number): ColoredSolid {
+    const solid = c.solid;
+    if (solid.kind === "box") {
+        return { solid: box(solid.center.x * k, solid.center.y * k + dy, solid.center.z * k, solid.size.x * k, solid.size.y * k, solid.size.z * k), color: c.color };
+    }
+    const map = (profile: number[][]) => profile.map((p) => [p[0] * k, p[1] * k + dy]);
+    return { solid: prism("z", solid.from * k, solid.to * k, map(solid.profile), solid.endProfile ? map(solid.endProfile) : undefined), color: c.color };
+}
+
+/** Where a soldier's neck is (top of the steel shoulders), in the soldier's own units. */
+const SOLDIER_NECK = 3.05;
+/** Commander height above the table at the neck. */
+const NECK_Y = PLATFORM + SOLDIER_NECK * COMMANDER_SCALE;
+
+/** A round platform: an eight-sided stand with a pale rim. */
+function platform(): ColoredSolid[] {
+    const ring = (r: number) => {
+        const pts: number[][] = [];
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+            pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+        }
+        return pts;
+    };
+    return [
+        { solid: prism("y", 0, PLATFORM - 0.15, ring(2.1)), color: "stone" },
+        { solid: prism("y", PLATFORM - 0.15, PLATFORM, ring(1.85)), color: "trim" },
+    ];
+}
+
+/** General solids relative to the table, platform included; fits 3.6 x 9 x 2.5. */
+export const GENERAL_SIZE: Vec3Like = point(3.6, 9, 2.5);
+/**
+ * Everything but the head: platform, soldier-style boots, legs, belt, tunic, steel shoulders and chest shield
+ * (the soldier's parts, 1.3 times larger), a deeper-shade cape down the back and the raised sword arm.
+ */
+export const GENERAL_BODY_PARTS: ColoredSolid[] = [].concat(
+    platform(),
+    // The soldier's body below the face (face and helmet are the head).
+    SOLDIER_PARTS.slice(0, 9).map((c) => scaledLifted(c, COMMANDER_SCALE, PLATFORM)),
+    [
+        // A cape hanging from the shoulders down the back.
+        { solid: prism("z", -1.3, -0.95, [[-1.3, PLATFORM + 1.0], [1.3, PLATFORM + 1.0], [1.05, NECK_Y], [-1.05, NECK_Y]]), color: "teamDark" },
+        // Raised sword arm on the commander's right: upper arm, fist, guard and a long blade.
+        { solid: box(1.4, NECK_Y - 0.5, 0, 0.5, 1.2, 0.6), color: "team" },
+        { solid: box(1.5, NECK_Y + 0.5, 0.1, 0.55, 0.9, 0.55), color: "team" },
+        { solid: box(1.55, NECK_Y + 1.05, 0.1, 0.5, 0.4, 0.5), color: "skin" },
+        { solid: box(1.55, NECK_Y + 1.35, 0.1, 1.3, 0.22, 0.3), color: "belt" },
+        { solid: box(1.55, NECK_Y + 2.35, 0.1, 0.3, 2.5, 0.12), color: "steel" },
+        { solid: prism("z", 0.04, 0.16, [[1.4, NECK_Y + 3.6], [1.7, NECK_Y + 3.6], [1.55, NECK_Y + 4.0]]), color: "steel" },
+    ]
+);
 /** Where the head turns, relative to the general's feet. */
-export const GENERAL_HEAD_PIVOT: Vec3Like = point(0, STAND + 4.6, 0);
-/** Face, helmet and a crest plume, relative to the pivot. */
+export const GENERAL_HEAD_PIVOT: Vec3Like = point(0, NECK_Y, 0);
+/** Face, steel helmet and a crest plume, relative to the pivot. */
 export const GENERAL_HEAD_PARTS: ColoredSolid[] = [
-    { solid: box(0, -0.2, 0, 1.4, 0.8, 1.4), color: "skin" },
-    { solid: box(0, 0.4, 0, 1.4, 0.4, 1.4), color: "steel" },
-    // The plume runs front to back over the helmet.
-    { solid: prism("x", -0.2, 0.2, [[-0.9, 0.6], [0.9, 0.6], [0.6, 1.4], [-0.5, 1.2]]), color: "team" },
+    { solid: box(0, 0.33, 0, 1.3, 0.65, 1.3), color: "skin" },
+    { solid: box(0, 0.92, 0, 1.3, 0.52, 1.3), color: "steel" },
+    // The plume runs front to back over the helmet, tall and in the general's colour.
+    { solid: prism("x", -0.2, 0.2, [[-0.8, 1.15], [0.8, 1.15], [0.55, 1.95], [-0.55, 1.75]]), color: "team" },
 ];
 
 export const GENERALS: GeneralSlot[] = [
@@ -409,9 +452,9 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 
 /** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
-    narration: point(0, 23.6, -17.5),
-    raoOrder: point(-14, 15.7, -17.5),
-    meeraOrder: point(14, 15.7, -17.5),
+    narration: point(0, 31.6, -26),
+    raoOrder: point(-14, 23, -26),
+    meeraOrder: point(14, 23, -26),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
     toast: point(0, 7.9, -17.5),
 };
@@ -463,9 +506,9 @@ export const VIEW_SLOTS = {
     question: point(0, 4.8, 0),
     accuseRao: point(-14, -2.8, 0),
     accuseMeera: point(14, -2.8, 0),
-    end: point(0, 3.2, 0),
-    playAgain: point(0, -6.2, 0),
-    endNext: point(0, -6.7, 0),
+    end: point(0, 4.7, 0),
+    playAgain: point(0, -7.0, 0),
+    endNext: point(0, -7.2, 0),
 };
 
 /** Half width and half height (cm) of each view group. */
@@ -474,7 +517,7 @@ export const VIEW_EXTENTS = {
     result: point(25, 5.2, 0),
     recenter: point(25, 2.3, 0),
     accusation: point(25, 7.1, 0),
-    end: point(22, 9.4, 0),
+    end: point(22, 11.2, 0),
 };
 
 /** Highest points of the generals; view groups stay above them. */

@@ -10,10 +10,10 @@ import {ElementView} from "./WarTableContracts"
 import {VIEW_FOLLOW} from "./WarTableLayout"
 
 const DIALOG_WIDTH_CM = 46
-const DIALOG_HEIGHT_CM = 12.4
+const DIALOG_HEIGHT_CM = 15.4
 const COLUMN_WIDTH_CM = 44
 const TITLE_ROW_CM = 3.8
-const BODY_ROW_CM = 7.8
+const BODY_ROW_CM = 10.8
 const ROW_GAP_CM = 0.4
 const BUTTON_WIDTH_CM = 22
 const BUTTON_HEIGHT_CM = 6.4
@@ -43,6 +43,7 @@ export class WarTableEndUI extends BaseScriptComponent {
   public readonly onPlayAgain: PublicApi<void> = this.onPlayAgainEvent.publicApi()
 
   private shown: boolean = false
+  private bodySize: number = 108
   private title: string = ""
   private explanation: string = ""
   private withPlayAgain: boolean = false
@@ -93,6 +94,7 @@ export class WarTableEndUI extends BaseScriptComponent {
 
     const titleSize = resolveSize(this.titleTextSize, 125)
     const bodySize = resolveSize(this.bodyTextSize, 108)
+    this.bodySize = bodySize
     const buttonSize = resolveSize(this.buttonTextSize, 115)
 
     this.dialog = new Plate(this.endRoot, "endDialog", DIALOG_WIDTH_CM, DIALOG_HEIGHT_CM)
@@ -136,6 +138,9 @@ export class WarTableEndUI extends BaseScriptComponent {
     }
     this.titleText.text = this.title
     this.explanationText.text = this.explanation
+    // The score breakdown has up to 8 short lines: smaller letters keep it inside the panel.
+    const lines = this.explanation.split("\n").length
+    this.explanationText.size = Math.round(this.bodySize * (lines > 4 ? 5.4 / lines : 1))
     this.dialog.setVisible(true)
     if (this.withPlayAgain) {
       this.playAgainButton.show()

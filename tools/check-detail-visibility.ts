@@ -10,7 +10,7 @@ import { EYES } from "../Assets/Scripts/WarTableLayout";
 import type { Solid } from "../Assets/Scripts/WarTableLayout";
 import { ROUND_SETS } from "../Assets/Scripts/WarTableRoundSets";
 import { computeBonusVisibility, computeClueVisibility } from "../Assets/Scripts/WarTableVisibility";
-import { FIRE_FOOT, FLAME_TONGUES, ROUND_DECOR } from "../Assets/Scripts/WarTableDetail";
+import { backdrop, sideProps, FIRE_FOOT, FLAME_TONGUES, ROUND_DECOR } from "../Assets/Scripts/WarTableDetail";
 
 function shift(solid: Solid, dx: number, dy: number, dz: number): Solid {
     if (solid.kind === "box") {
@@ -37,6 +37,8 @@ for (let r = 0; r < ROUND_SETS.length; r++) {
     decor.ground.concat(decor.shadows).forEach((c) => extra.push(c.solid));
     // The dress plates lie 0.02 cm on the figures' own skin, so they are not blockers of their own figure.
     decor.pieces.filter((p) => p.id.indexOf("_dress_") < 0).forEach((p) => p.solids.forEach((c) => extra.push(c.solid)));
+    // The far-edge backdrop and the side props must not change any sight line either.
+    backdrop().concat(sideProps()).forEach((c) => extra.push(c.solid));
     if (r === 0) FLAME_TONGUES.forEach((t) => t.solids.forEach((c) => extra.push(shift(c.solid, FIRE_FOOT.x, FIRE_FOOT.y, FIRE_FOOT.z))));
     for (const eye of eyes) {
         const a = computeClueVisibility(eye, set, []);

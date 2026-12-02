@@ -53,6 +53,8 @@ import {
     SMOKE_START,
     SOLDIER_SHADOW,
     tableEdge,
+    backdrop,
+    sideProps,
 } from "./WarTableDetail";
 import { box } from "./WarTableLayout";
 
@@ -380,6 +382,8 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     /** Table edge, flags, ground detail, shadows and the animated pieces of each round. */
     private buildDecor(content: SceneObject, materials: Map<string, Material>): void {
         this.addSolids(this.createChild("TableEdge", content), tableEdge(), NEUTRAL_OWNER, materials);
+        this.addSolids(this.createChild("Backdrop", content), backdrop(), NEUTRAL_OWNER, materials);
+        this.addSolids(this.createChild("SideProps", content), sideProps(), NEUTRAL_OWNER, materials);
 
         for (let i = 0; i < FLAG_SLOTS.length; i++) {
             const slot = FLAG_SLOTS[i];

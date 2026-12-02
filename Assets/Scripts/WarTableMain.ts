@@ -368,6 +368,11 @@ export class WarTableMain extends BaseScriptComponent {
         this.living.update(dt);
         this.updateAudio(dt);
         if (this.placement.isPlaced()) {
+            if (this.flow.getPhase() === "opening" && this.fadeStage === "none") {
+                if (this.placement.needsReplace()) {
+                    this.startRecenter(() => undefined);
+                }
+            }
             this.updateFade(dt);
             this.flow.update(dt);
             this.army.update(dt);

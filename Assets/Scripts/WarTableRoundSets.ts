@@ -208,24 +208,36 @@ const SABOTEUR_X = 3.1;
 const SABOTEUR_Z = -11.9;
 
 /**
- * A red saboteur crouched under the right span, about a soldier's width and 2.6 cm tall
- * (a soldier is 4 cm), tucked beneath the deck with an axe on his left.
+ * A red saboteur crouched under the right span: 70% of a soldier (a soldier is 1.8 x 4 x 1.4, so
+ * he is about 1.26 wide, 2.8 tall and 1 deep), in the soldiers' style - boots, belt, steel
+ * shoulders, face and helmet - bent at the knees with his head forward and an axe at his left.
  */
 function crouchedSaboteur(cx: number, cz: number): ColoredSolid[] {
     return [
-        block("enemy", cx - 0.7, cx - 0.1, 0, 0.5, cz - 0.55, cz + 0.55),
-        block("enemy", cx + 0.1, cx + 0.7, 0, 0.5, cz - 0.55, cz + 0.55),
-        block("enemy", cx - 0.75, cx + 0.75, 0.5, 1.85, cz - 0.55, cz + 0.55),
-        block("enemy", cx - 0.4, cx + 0.4, 1.85, 2.65, cz - 0.4, cz + 0.4),
-        // Axe: pale handle beside him and a broad head pointing away from the gap's edge.
-        block("plank", cx - 1.3, cx - 1.05, 0.1, 2.1, cz - 0.12, cz + 0.12),
-        slab("stone", cz - 0.18, cz + 0.18, [[cx - 1.3, 2.3], [cx - 1.95, 2.45], [cx - 1.95, 1.65], [cx - 1.3, 1.8]]),
+        // Boots and bent legs, knees forward.
+        block("boot", cx - 0.58, cx - 0.04, 0, 0.28, cz - 0.4, cz + 0.4),
+        block("boot", cx + 0.04, cx + 0.58, 0, 0.28, cz - 0.4, cz + 0.4),
+        block("enemy", cx - 0.58, cx - 0.04, 0.28, 0.95, cz + 0.05, cz + 0.45),
+        block("enemy", cx + 0.04, cx + 0.58, 0.28, 0.95, cz + 0.05, cz + 0.45),
+        // Seat, belt, tunic and steel shoulders.
+        block("enemy", cx - 0.63, cx + 0.63, 0.7, 1.05, cz - 0.4, cz + 0.2),
+        block("belt", cx - 0.63, cx + 0.63, 1.05, 1.2, cz - 0.4, cz + 0.25),
+        block("enemy", cx - 0.63, cx + 0.63, 1.2, 1.95, cz - 0.4, cz + 0.3),
+        block("steel", cx - 0.63, cx + 0.63, 1.95, 2.02, cz - 0.4, cz + 0.3),
+        // Small round shield on the chest.
+        block("steel", cx - 0.28, cx + 0.28, 1.3, 1.85, cz + 0.3, cz + 0.36),
+        // Head forward: face and helmet.
+        block("skin", cx - 0.36, cx + 0.36, 2.02, 2.4, cz - 0.1, cz + 0.5),
+        block("steel", cx - 0.36, cx + 0.36, 2.4, 2.8, cz - 0.12, cz + 0.5),
+        // Axe on his left: pale handle and a broad stone head.
+        block("plank", cx - 1.05, cx - 0.85, 0.1, 2.0, cz - 0.1, cz + 0.1),
+        slab("stone", cz - 0.15, cz + 0.15, [[cx - 1.05, 2.2], [cx - 1.65, 2.3], [cx - 1.65, 1.6], [cx - 1.05, 1.7]]),
     ];
 }
 
 const SABOTEUR: CluePart = {
     id: "r2_saboteur",
-    bounds: box(SABOTEUR_X - 0.5, 1.3, SABOTEUR_Z, 2.8, 2.6, 1.6),
+    bounds: box(SABOTEUR_X - 0.5, 1.4, SABOTEUR_Z, 2.5, 2.8, 1.2),
     pinch: box(SABOTEUR_X - 0.2, 1.4, SABOTEUR_Z + 0.2, 2.6, 2.8, 2.4),
     solids: crouchedSaboteur(SABOTEUR_X, SABOTEUR_Z),
 };

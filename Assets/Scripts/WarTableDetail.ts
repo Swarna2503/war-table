@@ -684,3 +684,116 @@ function round3(): RoundDecor {
 
 /** Index = round index. */
 export const ROUND_DECOR: RoundDecor[] = [round1(), round2(), round3()];
+
+
+// ------------------------------------------------------------ Backdrop ----
+
+/** A pine: trunk and three tiers, base at (cx, base, cz). */
+function backdropPine(cx: number, cz: number, base: number, h: number, r: number): ColoredSolid[] {
+    return [
+        blk("woodDark", cx - 0.25, cx + 0.25, base, base + h * 0.25, cz - 0.25, cz + 0.25),
+        { solid: prism("y", base + h * 0.2, base + h * 0.55, octagon(cx, cz, r, r), octagon(cx, cz, r * 0.6, r * 0.6)), color: "grass" },
+        { solid: prism("y", base + h * 0.5, base + h * 0.8, octagon(cx, cz, r * 0.8, r * 0.8), octagon(cx, cz, r * 0.4, r * 0.4)), color: "grassTop" },
+        { solid: prism("y", base + h * 0.75, base + h, octagon(cx, cz, r * 0.55, r * 0.55), octagon(cx, cz, r * 0.08, r * 0.08)), color: "grass" },
+    ];
+}
+
+/** A low round hill: a darker foot and a lighter crown. */
+function backdropHill(cx: number, cz: number, rx: number, rz: number, h: number): ColoredSolid[] {
+    return [
+        { solid: prism("y", 0, h * 0.6, octagon(cx, cz, rx, rz), octagon(cx, cz, rx * 0.7, rz * 0.7)), color: "grass" },
+        { solid: prism("y", h * 0.6, h, octagon(cx, cz, rx * 0.7, rz * 0.7), octagon(cx, cz, rx * 0.3, rz * 0.3)), color: "grassTop" },
+    ];
+}
+
+/** A small tower with a red pyramid roof. */
+function backdropTower(cx: number, cz: number, w: number, h: number): ColoredSolid[] {
+    const r = w / 2;
+    return [
+        blk("stone", cx - r, cx + r, 0, h, cz - r, cz + r),
+        blk("rock", cx - r - 0.12, cx + r + 0.12, h - 0.35, h, cz - r - 0.12, cz + r + 0.12),
+        { solid: prism("y", h, h + 1.6, [[cx - r - 0.1, cz - r - 0.1], [cx + r + 0.1, cz - r - 0.1], [cx + r + 0.1, cz + r + 0.1], [cx - r - 0.1, cz + r + 0.1]], [[cx - 0.05, cz - 0.05], [cx + 0.05, cz - 0.05], [cx + 0.05, cz + 0.05], [cx - 0.05, cz + 0.05]]), color: "enemy" },
+        blk("woodDark", cx - 0.2, cx + 0.2, 0.5, 1.3, cz + r, cz + r + 0.05),
+    ];
+}
+
+/** A small enemy castle: four towers, walls with battlements, a gate and a keep with a red flag. */
+function backdropCastle(cx: number, cz: number): ColoredSolid[] {
+    const solids: ColoredSolid[] = [];
+    const halfW = 6.5;
+    const halfD = 3;
+    const wallH = 2.6;
+    // Four walls and their battlements.
+    solids.push(blk("stone", cx - halfW, cx + halfW, 0, wallH, cz + halfD - 0.4, cz + halfD));
+    solids.push(blk("stone", cx - halfW, cx + halfW, 0, wallH, cz - halfD, cz - halfD + 0.4));
+    solids.push(blk("stone", cx - halfW, cx - halfW + 0.4, 0, wallH, cz - halfD, cz + halfD));
+    solids.push(blk("stone", cx + halfW - 0.4, cx + halfW, 0, wallH, cz - halfD, cz + halfD));
+    for (let i = 0; i < 12; i++) {
+        const x = cx - halfW + 1.2 + i * ((2 * halfW - 2.4) / 11);
+        solids.push(blk("rock", x - 0.25, x + 0.25, wallH, wallH + 0.5, cz + halfD - 0.4, cz + halfD));
+    }
+    // A gate in the front wall, facing the table.
+    solids.push(blk("woodDark", cx - 0.9, cx + 0.9, 0, 1.8, cz + halfD - 0.02, cz + halfD + 0.06));
+    solids.push(blk("rock", cx - 1.2, cx + 1.2, 1.8, 2.2, cz + halfD - 0.1, cz + halfD + 0.1));
+    // Corner towers.
+    solids.push.apply(solids, backdropTower(cx - halfW, cz + halfD, 1.8, 4.4));
+    solids.push.apply(solids, backdropTower(cx + halfW, cz + halfD, 1.8, 4.4));
+    solids.push.apply(solids, backdropTower(cx - halfW, cz - halfD, 1.8, 4.4));
+    solids.push.apply(solids, backdropTower(cx + halfW, cz - halfD, 1.8, 4.4));
+    // The keep and its flag.
+    solids.push(blk("stone", cx - 1.7, cx + 1.7, 0, 5.2, cz - 1.2, cz + 1.2));
+    solids.push(blk("rock", cx - 1.9, cx + 1.9, 4.8, 5.2, cz - 1.4, cz + 1.4));
+    solids.push(blk("pole", cx - 0.07, cx + 0.07, 5.2, 7.4, cz - 0.07, cz + 0.07));
+    solids.push(blk("enemy", cx + 0.07, cx + 1.5, 6.4, 7.3, cz - 0.04, cz + 0.04));
+    return solids;
+}
+
+/**
+ * Depth beyond the far edge only: meadow ground, low hills, a small enemy castle and a row of
+ * trees. Everything lies behind the table's far edge (z < -17.5, nothing in front of it), so it
+ * stands behind every clue seen from the start zone and from 30 cm to either side, and it stays
+ * under 9.2 cm so the order banners (bottom edge 16) sit clear above it.
+ */
+export function backdrop(): ColoredSolid[] {
+    const solids: ColoredSolid[] = [];
+    solids.push(blk("meadow", -38, 38, -0.6, -0.02, -38, -17.6));
+    solids.push(blk("grassTop", -38, 38, -0.6, -0.02, -38, -37.6));
+    solids.push.apply(solids, backdropHill(-24, -30, 15, 6, 5.4));
+    solids.push.apply(solids, backdropHill(-4, -34, 17, 5, 4.2));
+    solids.push.apply(solids, backdropHill(27, -31, 14, 6, 6.0));
+    solids.push.apply(solids, backdropHill(10, -35, 12, 4, 3.4));
+    solids.push.apply(solids, backdropCastle(8, -26));
+    // A row of trees behind the table's far edge, leaving the castle's front clear.
+    const rnd = random(77);
+    for (let i = 0; i < 15; i++) {
+        const x = -34 + i * 4.9 + (rnd() - 0.5) * 1.2;
+        if (x > 0.5 && x < 16.5) {
+            continue;
+        }
+        const h = 4.2 + rnd() * 2.2;
+        solids.push.apply(solids, backdropPine(x, -20.6 - rnd() * 1.2, 0, h, 1.3 + rnd() * 0.4));
+    }
+    return solids;
+}
+
+/** Fence posts, rails and bushes along the table's two side edges (outside every clue's sight line). */
+export function sideProps(): ColoredSolid[] {
+    const solids: ColoredSolid[] = [];
+    for (let side = -1; side <= 1; side += 2) {
+        const x = side * 24.6;
+        for (let z = -14; z <= 9.01; z += 3) {
+            solids.push(blk("wood", x - 0.17, x + 0.17, 0.3, 1.6, z - 0.17, z + 0.17));
+            solids.push(blk("plank", x - 0.12, x + 0.12, 1.0, 1.15, z, z + 3));
+            solids.push(blk("plank", x - 0.12, x + 0.12, 0.6, 0.75, z, z + 3));
+        }
+        // Bushes, clear of the generals and flag poles.
+        const spots = [[-15.2, 1.0], [3.2, 1.2], [6.8, 0.9]]; 
+        for (let i = 0; i < spots.length; i++) {
+            const bx = side * 23.3;
+            const bz = spots[i][0];
+            const r = spots[i][1];
+            solids.push({ solid: prism("y", 0, r * 1.1, octagon(bx, bz, r, r), octagon(bx, bz, r * 0.55, r * 0.55)), color: i % 2 === 0 ? "grass" : "grassTop" });
+        }
+    }
+    return solids;
+}

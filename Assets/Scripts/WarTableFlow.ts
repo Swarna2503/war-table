@@ -29,8 +29,9 @@ import {
     ORDER_WARNING,
     POINTS_ACCUSATION_UNPROVEN,
     ROUND3_REACTIONS,
-    END_LOSE_TITLE,
-    END_WIN_TITLE,
+    endTitle,
+    scoreBreakdown,
+    ScoreParts,
     EVIDENCE_FOUND,
     EVIDENCE_NEEDED,
     finalLines,
@@ -66,6 +67,9 @@ export class WarTableFlow {
     /** Clues marked this game, one flag per round. */
     private marked: boolean[] = [false, false, false];
     private score: number = 0;
+    /** Safe orders given this game, and whether the accusation had 2+ clues behind it. */
+    private safeOrders: number = 0;
+    private proven: boolean = false;
     /** Whether the bonus saboteur of round 2 was found this game; he is not evidence. */
     private saboteurFound: boolean = false;
     /** The order or accusation waiting behind a warning. */
@@ -138,7 +142,7 @@ export class WarTableFlow {
         }
         if (this.phase === "verdict") {
             this.enterPhase("end");
-            this.endScreen.showEnd(this.won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), false);
+            this.endScreen.showEnd(endTitle(!!this.won, this.proven), scoreBreakdown(this.scoreParts()), false);
             this.prompts.showResultNext();
             return true;
         }
@@ -287,6 +291,7 @@ export class WarTableFlow {
         const won = general === TRAITOR;
         this.lastChoice = general;
         this.won = won;
+        this.proven = this.hasProof();
         if (won) {
             this.score += this.hasProof() ? POINTS_ACCUSATION : POINTS_ACCUSATION_UNPROVEN;
         }
@@ -409,6 +414,8 @@ export class WarTableFlow {
         this.won = null;
         this.marked = [false, false, false];
         this.score = 0;
+        this.safeOrders = 0;
+        this.proven = false;
         this.saboteurFound = false;
         this.pendingOrder = null;
         this.pendingAccused = null;
@@ -498,6 +505,7 @@ export class WarTableFlow {
         const rules = this.currentRound();
         this.soldiers = Math.max(0, this.soldiers - losses);
         if (good) {
+            this.safeOrders++;
             this.score += POINTS_SAFE_ORDER;
         }
         this.enterPhase("result");
@@ -537,7 +545,11 @@ export class WarTableFlow {
     /** The score again, with Play again. */
     private enterFinal(): void {
         this.enterPhase("final");
-        this.endScreen.showEnd(this.won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), true);
+        this.endScreen.showEnd(endTitle(!!this.won, this.proven), finalLines(this.scoreParts()), true);
+    }
+
+    private scoreParts(): ScoreParts {
+        return {safeOrders: this.safeOrders, clues: this.getEvidenceCount(), saboteur: this.saboteurFound, won: !!this.won, proven: this.proven};
     }
 
     private refreshStatus(): void {
