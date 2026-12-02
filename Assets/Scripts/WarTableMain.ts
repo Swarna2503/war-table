@@ -18,7 +18,6 @@ import {
     EYES,
     GENERALS,
     GENERAL_SIZE,
-    RECENTER_TOLERANCE_CM,
     Solid,
     UI_SLOTS,
     VIEW_EXTENTS,
@@ -36,6 +35,9 @@ import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
 import { WarTablePromptUI } from "./WarTablePromptUI";
+
+/** Seconds for the board to fade out, and again to fade in, around a re-placement. */
+const RECENTER_FADE_SECONDS = 0.3;
 
 /** A pinch marks evidence only when at least this much of the clue is in sight. */
 const EVIDENCE_MIN_VISIBLE = 0.25;
@@ -128,6 +130,10 @@ export class WarTableMain extends BaseScriptComponent {
     private viewPhase: Phase = "placing";
     private promptUI: WarTablePromptUI;
     private started: boolean = false;
+    /** The board re-placement at a round start: fade out, re-place, fade in. */
+    private fadeStage: "none" | "out" | "in" = "none";
+    private fadeTime: number = 0;
+    private onBoardHidden: (() => void) | null = null;
 
     onAwake(): void {
         const missing = this.findMissingInputs();
@@ -274,7 +280,10 @@ export class WarTableMain extends BaseScriptComponent {
             this.sceneBuilder,
             this.army,
             this.promptUI,
-            { isAtStartView: () => this.isAtStartView() },
+            {
+                recenterBoard: (onHidden) => this.startRecenter(onHidden),
+                isRecentering: () => this.fadeStage !== "none",
+            },
             {
                 timings: { roundLabel: this.roundLabelSeconds, movement: this.movementSeconds },
                 startingSoldiers: soldiers,
@@ -307,14 +316,6 @@ export class WarTableMain extends BaseScriptComponent {
             }
         };
         this.statusFollow = new WarTableStatusFollow(this.mainCamera, this.counterRoot, STATUS_FOLLOW.heightCm / 2);
-        // Recentering is offered only on the start instructions and on the last screen, never in a round.
-        this.promptUI.onRecenter.add(() => {
-            const phase = this.flow.getPhase();
-            if ((phase === "opening" || phase === "final") && this.placement.recenter()) {
-                print(LOG_PREFIX + " recentered");
-            }
-            this.promptUI.rearmRecenter();
-        });
         this.endUI.onPlayAgain.add(() => {
             this.flow.playAgain();
         });
@@ -341,6 +342,7 @@ export class WarTableMain extends BaseScriptComponent {
         }
         const dt = getDeltaTime();
         if (this.placement.isPlaced()) {
+            this.updateFade(dt);
             this.flow.update(dt);
             this.army.update(dt);
             return;
@@ -396,10 +398,38 @@ export class WarTableMain extends BaseScriptComponent {
         return this.queryBonusVisibility(eye) >= EVIDENCE_MIN_VISIBLE;
     }
 
-    /** Reads the camera only; nothing here ever moves it. */
-    private isAtStartView(): boolean {
-        const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
-        return eye.distance(this.getEyeLocal("start")) <= RECENTER_TOLERANCE_CM;
+    /** Begins the fade-out; the board is re-placed (once, between rounds) when it is gone. */
+    private startRecenter(onHidden: () => void): void {
+        this.fadeStage = "out";
+        this.fadeTime = 0;
+        this.onBoardHidden = onHidden;
+    }
+
+    private updateFade(dt: number): void {
+        if (this.fadeStage === "none") {
+            return;
+        }
+        this.fadeTime += dt;
+        const t = Math.min(1, this.fadeTime / RECENTER_FADE_SECONDS);
+        if (this.fadeStage === "out") {
+            this.sceneBuilder.setFade(1 - t);
+            if (t >= 1) {
+                // Camera heading too steep to read: the board simply stays where it was.
+                const moved = this.placement.recenter();
+                print(LOG_PREFIX + (moved ? " board re-placed in front of the head" : " board kept in place (steep view)"));
+                if (this.onBoardHidden) {
+                    this.onBoardHidden();
+                    this.onBoardHidden = null;
+                }
+                this.fadeStage = "in";
+                this.fadeTime = 0;
+            }
+        } else {
+            this.sceneBuilder.setFade(t);
+            if (t >= 1) {
+                this.fadeStage = "none";
+            }
+        }
     }
 
     /** The start screen, the move-back message, results, the accusation and the end screen appear in front of the current view. */
@@ -410,9 +440,6 @@ export class WarTableMain extends BaseScriptComponent {
             // The narration line is borrowed from the table for results and the question.
             this.placement.restore(this.narrationRoot);
             this.viewFollow.show(this.viewMembers(phase), this.viewExtent(phase));
-            if (phase === "final") {
-                this.promptUI.showRecenter();
-            }
         }
         this.viewFollow.update(dt);
     }
@@ -421,8 +448,6 @@ export class WarTableMain extends BaseScriptComponent {
         switch (phase) {
             case "opening":
                 return VIEW_EXTENTS.start;
-            case "recenter":
-                return VIEW_EXTENTS.recenter;
             case "accusation":
             case "orderWarn":
             case "accuseWarn":
@@ -445,10 +470,7 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.promptUI.startRoot, offset: VIEW_SLOTS.start },
                     { object: this.promptUI.beginRoot, offset: VIEW_SLOTS.begin },
                     { object: this.promptUI.storyNextRoot, offset: VIEW_SLOTS.begin },
-                    { object: this.promptUI.recenterRoot, offset: VIEW_SLOTS.recenterStart },
                 ];
-            case "recenter":
-                return [{ object: this.narrationRoot, offset: VIEW_SLOTS.recenter }];
             case "result":
                 return [
                     { object: this.narrationRoot, offset: VIEW_SLOTS.result },
@@ -478,7 +500,6 @@ export class WarTableMain extends BaseScriptComponent {
                 return [
                     { object: this.endRoot, offset: VIEW_SLOTS.end },
                     { object: this.playAgainRoot, offset: VIEW_SLOTS.playAgain },
-                    { object: this.promptUI.recenterRoot, offset: VIEW_SLOTS.recenterEnd },
                 ];
             default:
                 return [];

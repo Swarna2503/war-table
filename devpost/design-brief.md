@@ -21,7 +21,7 @@ I am a king commanding a tiny battlefield on my table. General Rao says "The ene
 
 ## Where things live
 - Where the user is looking during the main task: at the battlefield, leaning in and around it.
-- Tabletop: 50 cm wide, 35 cm deep. Center 80 cm away horizontally and 20 cm below eye level, centered in front of the user at start, then fixed in the world.
+- Tabletop: 50 cm wide, 35 cm deep. Center 80 cm away horizontally and 20 cm below eye level, centered in front of the user. It is re-placed there, facing the user, at Begin and at the start of every round (see "Auto-recenter"); never during a round.
 - Keep important clues, text and pinch targets away from the near corners.
 - Terrain and soldiers: simple shapes. My soldiers white (default), enemy soldiers red (default). Enemy soldiers have the same body shape as mine.
 - Generals: Rao (yellow) figure at the far left, Meera (blue) figure at the far right, each on a small stand so soldiers and panels never cover them from the starting view. Figures must not cover banners or clues (default).  No labels under the figures.
@@ -35,9 +35,9 @@ Fixed in the world, above or along the far edge. All of it is upright and turns 
 - "Clue secured!" (or "Saboteur found!" / "Bonus points!"): a small note centered low on the far edge, clear of every clue, shown for about 1.5 seconds, with a small tick above the clue.
 - No hint toast in round 1: the start instructions cover it.
 
-Top line (the status line): one small line, "Soldiers 12 · Evidence 0 · Score 0", shown from the round label to the accusation; not on the start screen or the ending. It follows my view at the top edge, upright and facing me. It glides rather than jitters, and may trail my head by only a few degrees, so it is never clipped. It is smaller than the other text (about 26 cm wide at 1 m).
+Top line (the status line): one small line, "Soldiers 12 · Evidence 0 · Score 0", shown only during the investigation, while the order banners are up. Hidden whenever a speech bubble, warning, result, accusation, verdict, ending or recap panel is showing, and during the round label, movement and start screen. It follows my view at the top edge, upright and facing me. It glides rather than jitters, and may trail my head by only a few degrees, so it is never clipped. It is smaller than the other text (about 26 cm wide at 1 m).
 
-In front of my current view: the start screen with "Begin", "Move back to the center.", each result with "Next", the accusation question and buttons, the score screen and the recap pages with "Next", and the last screen with "Play again".
+In front of my current view: the start screen with "Begin", each result with "Next", the accusation question and buttons, the score screen and the recap pages with "Next", and the last screen with "Play again".
 - Each appears about 1 m away, facing me, in the upper part of my view and just above the board, so it covers no part of the board, generals or top line (the top line keeps the top edge of the view, so these panels stay a little lower than it), and is fully visible when it appears. It is drawn over the board.
 - It stays still for small head movements. It follows smoothly once I have turned about 15 degrees to either side, or raised my view that far. After a raise, it comes back down when I do.
 - It never moves while I am aiming at it.
@@ -50,11 +50,11 @@ In front of my current view: the start screen with "Begin", "Move back to the ce
 - Mark evidence: pinch the round's clue (the red soldier, the snapped support, Rao's man) from a spot where it can be seen. Clues never glow or highlight and have a generous pinch area, but a pinch counts only when the clue is actually visible, not through the tent, bridge or rock. Pinching it from the starting view, where it is hidden, does nothing. Each clue counts once.
 - Bonus: the round 2 saboteur is pinched the same way. +100, not evidence.
 - Move on: pinch "Next" after each claim, each result, the score screen and each recap page.
-- Give an order: pinch one banner once. It highlights, the other disappears, and the choice is final. If this round's main clue has not been pinched, a warning shows first: "No evidence found yet." / "Give the order anyway?" with "Order" (goes ahead) and "Look again" (back to investigating, both banners available again). Shown every round.
+- Give an order: pinch one banner once. It highlights, the other disappears, and the choice is final. If this round's main clue has not been pinched, a warning shows first: "No clue found this round." / "Give the order anyway?" with "Order" (goes ahead) and "Look again" (back to investigating, both banners available again). Shown every round.
 - Accuse: pinch "Rao" or "Meera". Any 2 pieces of evidence count as proof (the saboteur does not count). Both buttons are dimmed with fewer than 2 clues, but an accusation is never blocked: pinching one shows "Your evidence is incomplete." / "Accuse without proof?" with "Accuse anyway" (proceeds) and "Choose again" (back to the accusation). A correct accusation with fewer than 2 clues earns +100 instead of +300.
 - Restart: pinch "Play again" on the last screen.
-- Recenter: a small "Recenter" button sits beside "Begin" on the start instructions page and beside "Play again" on the last screen, and nowhere else, so never during a round. Pinching it puts the board 80 cm in front of my current head position and 20 cm below eye level, facing me, and makes that spot the new starting zone. The pieces and panels move with it. It can be pinched again.
-- Every pinch target (Begin, Recenter, Next, banners, clues, accusation buttons, Play again) works by distance targeting and pinch, without reaching to touch it.
+- Auto-recenter (no button): at Begin and at the start of every round, the board fades out over 0.3 s, is re-placed 80 cm in front of my current head position and 20 cm below eye level, facing me, the start zone is reset there, and it fades in over 0.3 s (the new round's pieces appear during the fade-in). The board is never re-placed during a round. If I look too steeply up or down to tell my heading, it stays where it was.
+- Every pinch target (Begin, Next, banners, clues, accusation buttons, Play again) works by distance targeting and pinch, without reaching to touch it.
 - Targets are big and highlight when aimed at. Each acts once each time it appears (a clue once per game).
 - Voice: none.
 
@@ -75,11 +75,11 @@ In front of my current view: the start screen with "Begin", "Move back to the ce
 ## When things show
 - Start screen, at launch and after "Play again". It stays until I pinch "Begin":
   - Page 1 (story, with "Next"): "War stands at your gates." / "Rao and Meera command your armies." / "One secretly serves the enemy."
-  - Page 2 (with "Begin" and the small "Recenter"): "Lean around objects to inspect." / "Pinch clues to collect evidence." / "Two clues help prove betrayal." / "Good orders and clues earn points."
+  - Page 2 (with "Begin"): "Lean around objects to inspect." / "Pinch clues to collect evidence." / "Two clues help prove betrayal." / "Good orders and clues earn points."
   - Smaller, under them: "Red soldiers are enemies."
 
 Then, each round. Only the round label and the soldiers' movement are timed; everything else waits for me.
-- At the start of rounds 2 and 3, if I am more than about 8 cm from the starting viewing position, that round's board objects stay hidden and "Move back to the center." shows. The round appears once I am back. The camera is never moved, and leaning afterwards does not hide it.
+- Before Begin's round 1 and before rounds 2 and 3 the board is re-placed in front of me with a fade (Auto-recenter above); there is no "move back" message and the camera is never moved.
 1. "Round 1 of 3" (2 of 3, 3 of 3): small label, smaller than other text, for 1 second.
 2. Rounds 2 and 3 only: two short reactions, each with "Next". First the general followed last round says one short line about being trusted, then the other about being ignored. They never say whether the last order was right. Rao sounds slightly too eager.
    - Round 2: Rao trusted "Your trust honors me, sire." Rao ignored "You chose another, sire. / I await orders." Meera trusted "Thank you, my king. / I remain watchful." Meera ignored "As you wish, sire. / I hope I'm wrong."
@@ -100,7 +100,7 @@ Then, each round. Only the round label and the soldiers' movement are timed; eve
    - Verdict, with "Next". Win (accusing Rao): "Rao is caught. The enemy paid him. Your city stands." Lose (accusing Meera): "Meera is jailed. Rao opens the gates. Your city falls."
    - Score screen: "You win!" or "You lose.", the final score and the rank (under 400 "Recruit", 400-749 "Captain", 750 and over "Master Strategist"), then a rank line: Recruit "You are learning the art of war." / Captain "You lead with skill and courage." / Master Strategist "You saw through the enemy's plan.", with "Next".
    - Recap: one page per round , each titled by round ("The Hidden Soldier", "The Broken Bridge", "The Hill Ambush") and explaining that round's clue and who lied, each with "Next".
-   - Last screen: the win or loss, the score and the rank again, with "Play again" (which returns to the start screen and a new game with 12 soldiers and no score or evidence (default)) and the small "Recenter".
+   - Last screen: the win or loss, the score and the rank again, with "Play again" (which returns to the start screen and a new game with 12 soldiers and no score or evidence (default)) .
 
 Result lines (only the outcome):
 
@@ -128,7 +128,7 @@ Each one can be checked in Lens Studio's preview.
 5. Each clue and the saboteur can be pinched once when visible and not when hidden, an accusation needs any 2 clues, and the top line and final score follow the point values above.
 6. I can play from start to finish three times in a row, using "Play again", choosing differently, with no errors, stuck states, or soldier counts or scores that look wrong.
 
-7. From the starting position and from 30 cm to the left and right (looking at the claim), every speech bubble, Next button, banner, prompt and the top line is readable, faces me and is not clipped, and none of them covers a clue. Pinching "Recenter" on the start instructions or the last screen puts the board 80 cm ahead and 20 cm below my head, facing me; it is not offered during a round.
+7. From the starting position and from 30 cm to the left and right (looking at the claim), every speech bubble, Next button, banner, prompt and the top line is readable, faces me and is not clipped, and none of them covers a clue. At Begin and at each round start the board fades out, re-places itself 80 cm ahead and 20 cm below my head, facing me, and fades in; clues are hidden from the new start zone and visible from 30 cm to either side. There is no Recenter button, and the board never moves during a round. The status line shows only during the investigation and never overlaps a bubble, warning, result or the order prompt.
 
 ## Stretch goal (only after all done criteria pass)
 - One optional hint, unlocked by choosing 1 of 3 real-life tasks and pinching Done. Honor system: no detection, no points.

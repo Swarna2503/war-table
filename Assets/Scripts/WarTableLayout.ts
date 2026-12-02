@@ -351,7 +351,7 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 
 /** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
-    narration: point(0, 24, -17.5),
+    narration: point(0, 23.6, -17.5),
     raoOrder: point(-14, 15.7, -17.5),
     meeraOrder: point(14, 15.7, -17.5),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
@@ -380,7 +380,7 @@ export const BUBBLE = {
 export const STATUS_FOLLOW = {
     distanceCm: 100,
     /** Centre height as a fraction of the half view, measured to the top of the line. */
-    topFraction: 0.88,
+    topFraction: 0.95,
     /** Smoothing rate per second. */
     rate: 7,
     /** It may trail the ideal spot by at most this much (degrees) so it is never clipped. */

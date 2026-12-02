@@ -134,8 +134,13 @@ export interface EndView {
 
 /** Where the user stands, as far as the flow needs to know. */
 export interface ViewerPort {
-    /** True while the user is near the starting viewing position. */
-    isAtStartView(): boolean;
+    /**
+     * Fades the board out, re-places it in front of the user's current head (calling
+     * `onHidden` while it is invisible), then fades it in again.
+     */
+    recenterBoard(onHidden: () => void): void;
+    /** True from recenterBoard until the fade-in has finished. */
+    isRecentering(): boolean;
 }
 
 /** Round-specific terrain, occluders and clue on the board. */

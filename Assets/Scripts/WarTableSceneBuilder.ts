@@ -97,6 +97,7 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     /** The saboteur of each round that has one, and the ticks above the marked clues. */
     private saboteurObjects: (SceneObject | null)[] = [];
     private saboteurTargets: (SceneObject | null)[] = [];
+    private allMaterials: Material[] = [];
     private evidenceTicks: SceneObject[] = [];
     private saboteurTicks: (SceneObject | null)[] = [];
     /** Called with the round index when the player pinches that round's evidence clue. */
@@ -134,6 +135,11 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             return unit;
         });
         this.buildRoundSets(content, staticMaterials);
+    }
+
+    /** Fades every board piece together: 1 is fully solid, 0 fully gone. */
+    setFade(alpha: number): void {
+        this.applyAlpha(this.allMaterials, alpha);
     }
 
     setContentVisible(visible: boolean): void {
@@ -454,6 +460,7 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
 
     private createMaterial(rgb: number[]): Material {
         const material = this.baseMaterial.clone();
+        this.allMaterials.push(material);
         const pass = material.mainPass;
         pass.blendMode = BlendMode.Disabled;
         pass.depthTest = true;

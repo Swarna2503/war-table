@@ -45,7 +45,6 @@ export const NEXT_LABEL = "Next";
 /** Shown in every round while both order banners are up. */
 export const ORDER_PROMPT = "Look behind things.\nThen choose an order.";
 /** Shown before round 2 or 3 while the user is away from the starting viewing position. */
-export const RECENTER_PROMPT = "Move back to the center.";
 
 export const RESULT_GOOD = "Your army is safe.";
 /** "Ambush! 3 soldiers lost." */
@@ -68,7 +67,7 @@ export const ACCUSE_WARNING = "Your evidence is incomplete.\nAccuse without proo
 export const ACCUSE_ANYWAY = "Accuse anyway";
 export const CHOOSE_AGAIN = "Choose again";
 /** Warning when the user gives an order before pinching the round's clue. */
-export const ORDER_WARNING = "No evidence found yet.\nGive the order anyway?";
+export const ORDER_WARNING = "No clue found this round.\nGive the order anyway?";
 export const ORDER_ANYWAY = "Order";
 export const LOOK_AGAIN = "Look again";
 

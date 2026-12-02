@@ -42,7 +42,6 @@ import {
     POINTS_SAFE_ORDER,
     REACTIONS,
     recapTitle,
-    RECENTER_PROMPT,
     RESULT_GOOD,
     roundLabel,
     RoundRules,
@@ -106,7 +105,7 @@ export class WarTableFlow {
         if (this.phase !== "opening") {
             return false;
         }
-        this.beginRound(0);
+        this.enterRecenter(0);
         return true;
     }
 
@@ -310,7 +309,7 @@ export class WarTableFlow {
             }
         }
         if (this.phase === "recenter") {
-            if (this.viewer.isAtStartView()) {
+            if (!this.viewer.isRecentering()) {
                 this.beginRound(this.roundIndex);
             }
             return;
@@ -439,7 +438,6 @@ export class WarTableFlow {
         this.enterPhase("roundLabel");
         this.army.resetPositions();
         this.orders.hideAll();
-        this.showStatus();
         this.board.showRoundSet(index);
         this.narration.showRoundLabel(roundLabel(this.getRoundNumber()));
         this.startTimer(this.settings.timings.roundLabel, () =>
@@ -447,15 +445,19 @@ export class WarTableFlow {
         );
     }
 
-    /** Keeps this round's board hidden until the user is back. Untimed: update() watches for that. */
+    /**
+     * Start of every round (and Begin): the board fades out, is re-placed in front of the user's
+     * head and fades in with this round's set. Untimed: update() watches for the end of the fade.
+     */
     private enterRecenter(index: number): void {
         this.roundIndex = index;
         this.enterPhase("recenter");
-        this.army.resetPositions();
         this.orders.hideAll();
-        this.showStatus();
-        this.board.hideRoundSet();
-        this.narration.showNarration(RECENTER_PROMPT);
+        this.narration.hideMessage();
+        this.viewer.recenterBoard(() => {
+            this.army.resetPositions();
+            this.board.showRoundSet(index);
+        });
     }
 
     /**
@@ -489,7 +491,6 @@ export class WarTableFlow {
         const rules = this.currentRound();
         this.enterPhase("investigation");
         this.narration.showNarration(ORDER_PROMPT);
-        this.showStatus();
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
     }
 
@@ -503,7 +504,6 @@ export class WarTableFlow {
         this.board.setOccludersVisible(true);
         this.army.finishMove();
         this.orders.hideAll();
-        this.showStatus();
         this.narration.showNarration(good ? RESULT_GOOD : lostLine(rules.badLead, losses));
         this.prompts.showResultNext();
     }
@@ -512,8 +512,6 @@ export class WarTableFlow {
         const nextIndex = this.roundIndex + 1;
         if (nextIndex >= ROUNDS.length) {
             this.enterAccusation();
-        } else if (this.viewer.isAtStartView()) {
-            this.beginRound(nextIndex);
         } else {
             this.enterRecenter(nextIndex);
         }
@@ -523,7 +521,6 @@ export class WarTableFlow {
     private enterAccusation(): void {
         this.enterPhase("accusation");
         this.army.resetPositions();
-        this.showStatus();
         this.narration.showNarration(ACCUSATION_QUESTION);
         this.orders.showAccusation();
         this.orders.setAccusationEnabled(this.hasProof());
@@ -543,11 +540,6 @@ export class WarTableFlow {
         this.endScreen.showEnd(this.won ? END_WIN_TITLE : END_LOSE_TITLE, finalLines(this.score), true);
     }
 
-    private showStatus(): void {
-        this.refreshStatus();
-        this.narration.setStatusVisible(true);
-    }
-
     private refreshStatus(): void {
         this.narration.setStatus(this.soldiers, this.getEvidenceCount(), this.score);
     }
@@ -560,6 +552,12 @@ export class WarTableFlow {
     private enterPhase(to: Phase): void {
         this.clearTimer();
         this.prompts.hideAll();
+        // Nothing may share the screen with a bubble, warning, result or panel: the note and the
+        // top line (which belongs to the investigation alone) go with the old phase.
+        this.prompts.hideToast();
+        this.toastRemaining = 0;
+        this.refreshStatus();
+        this.narration.setStatusVisible(to === "investigation");
         const from = this.phase;
         this.phase = to;
         print(`${LOG_PREFIX} phase ${from} -> ${to} (round ${this.getRoundNumber()}, soldiers ${this.soldiers})`);
