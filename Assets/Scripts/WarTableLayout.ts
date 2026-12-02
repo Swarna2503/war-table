@@ -452,9 +452,11 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 
 /** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
-    narration: point(0, 31.6, -26),
-    raoOrder: point(-14, 23, -26),
-    meeraOrder: point(14, 23, -26),
+    /** The investigation stack, top to bottom with clear gaps: status line, order prompt, banners. */
+    status: point(0, 34.9, -26),
+    narration: point(0, 29.4, -26),
+    raoOrder: point(-14, 20.5, -26),
+    meeraOrder: point(14, 20.5, -26),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
     toast: point(0, 7.9, -17.5),
 };
@@ -568,6 +570,12 @@ export const EYES = {
 
 /** A user this close to the starting eye counts as back in the center. */
 export const RECENTER_TOLERANCE_CM = 8;
+
+/** DEBUG: set game to "A", "B", "C" or "D" to autoplay that scripted game; "" (the default) is off. Never ship it on. */
+export const AUTOPLAY = { game: "" };
+
+/** Every text panel, banner and button is drawn at this fraction of its authored size. */
+export const UI_SCALE = 0.75;
 
 /** One-time placement from the settled camera pose, and UI turning limits. */
 export const PLACEMENT = {

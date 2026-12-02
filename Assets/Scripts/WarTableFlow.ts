@@ -234,6 +234,8 @@ export class WarTableFlow {
         }
         print(`${LOG_PREFIX} play again`);
         this.newGame();
+        // Same shared placement as every round start: fade, re-place at the current eye, fade in.
+        this.viewer.recenterBoard(() => undefined);
         return true;
     }
 
@@ -565,11 +567,11 @@ export class WarTableFlow {
         this.clearTimer();
         this.prompts.hideAll();
         // Nothing may share the screen with a bubble, warning, result or panel: the note and the
-        // top line (which belongs to the investigation alone) go with the old phase.
+        // top line (which belongs to the investigation and result screens) go with the old phase.
         this.prompts.hideToast();
         this.toastRemaining = 0;
         this.refreshStatus();
-        this.narration.setStatusVisible(to === "investigation");
+        this.narration.setStatusVisible(to === "investigation" || to === "result");
         const from = this.phase;
         this.phase = to;
         print(`${LOG_PREFIX} phase ${from} -> ${to} (round ${this.getRoundNumber()}, soldiers ${this.soldiers})`);

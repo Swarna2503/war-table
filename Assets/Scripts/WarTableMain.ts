@@ -12,7 +12,6 @@ import {
     ARMY_SLOTS,
     BOARD_SKYLINE,
     BUBBLE,
-    STATUS_FOLLOW,
     ROUND_SKYLINE,
     box,
     EYES,
@@ -20,17 +19,19 @@ import {
     GENERAL_SIZE,
     Solid,
     UI_SLOTS,
+    UI_SCALE,
+    AUTOPLAY,
     VIEW_EXTENTS,
     VIEW_SLOTS,
 } from "./WarTableLayout";
 import { ROUND_SETS } from "./WarTableRoundSets";
 import { computeBonusVisibility, computeClueVisibility } from "./WarTableVisibility";
 import { WarTableSceneBuilder } from "./WarTableSceneBuilder";
+import { WarTableAutoplay } from "./WarTableAutoplay";
 import { WarTableArmyController } from "./WarTableArmyController";
 import { WarTableFlow } from "./WarTableFlow";
 import { PlacedSurface, WarTablePlacement } from "./WarTablePlacement";
 import { ViewMember, WarTableViewFollow } from "./WarTableViewFollow";
-import { WarTableStatusFollow } from "./WarTableStatusFollow";
 import { WarTableNarrationUI } from "./WarTableNarrationUI";
 import { WarTableOrdersUI } from "./WarTableOrdersUI";
 import { WarTableEndUI } from "./WarTableEndUI";
@@ -41,6 +42,9 @@ import { ROUNDS } from "./WarTableRules";
 
 /** Seconds for the board to fade out, and again to fade in, around a re-placement. */
 const RECENTER_FADE_SECONDS = 0.3;
+/** The camera must hold still this long (at least) before the board is placed, and never be waited for longer than the maximum. */
+const PLACEMENT_MIN_WAIT_SECONDS = 0.1;
+const PLACEMENT_MAX_WAIT_SECONDS = 1.5;
 
 /** A pinch marks evidence only when at least this much of the clue is in sight. */
 const EVIDENCE_MIN_VISIBLE = 0.25;
@@ -127,7 +131,6 @@ export class WarTableMain extends BaseScriptComponent {
     private flow: WarTableFlow;
     private placement: WarTablePlacement;
     private viewFollow: WarTableViewFollow;
-    private statusFollow: WarTableStatusFollow;
     /** Whose bubble the claim surfaces currently sit over. */
     private bubbleSpeaker: GeneralId = "rao";
     private viewPhase: Phase = "placing";
@@ -136,7 +139,8 @@ export class WarTableMain extends BaseScriptComponent {
     private living!: WarTableLiving;
     private audio!: WarTableAudio;
     /** The board re-placement at a round start: fade out, re-place, fade in. */
-    private fadeStage: "none" | "out" | "in" = "none";
+    private firstPlacementStarted = false;
+    private fadeStage: "none" | "out" | "wait" | "in" = "none";
     private fadeTime: number = 0;
     private onBoardHidden: (() => void) | null = null;
 
@@ -320,7 +324,6 @@ export class WarTableMain extends BaseScriptComponent {
                 this.flow.markSaboteur();
             }
         };
-        this.statusFollow = new WarTableStatusFollow(this.mainCamera, this.counterRoot, STATUS_FOLLOW.heightCm / 2);
         this.endUI.onPlayAgain.add(() => {
             this.flow.playAgain();
         });
@@ -337,10 +340,37 @@ export class WarTableMain extends BaseScriptComponent {
             this.flow.nextResult();
         });
 
+        this.scaleUi();
         this.living = new WarTableLiving(this.sceneBuilder);
         this.audio = new WarTableAudio(this.getSceneObject());
         this.started = true;
+        if (AUTOPLAY.game !== "") {
+            new WarTableAutoplay({
+                flow: this.flow,
+                camera: this.mainCamera,
+                boardRoot: this.getSceneObject(),
+                snapshot: () => this.getSnapshot(),
+                pressClue: (round) => this.sceneBuilder.onEvidencePinched && this.sceneBuilder.onEvidencePinched(round),
+                pressSaboteur: (round) => this.sceneBuilder.onSaboteurPinched && this.sceneBuilder.onSaboteurPinched(round),
+                createEvent: (name) => this.createEvent(name as any),
+            }).run(AUTOPLAY.game);
+        }
         print(LOG_PREFIX + " ready, waiting for the camera to settle before placement");
+    }
+
+    /** Draws every text panel, banner and button at UI_SCALE of its authored size (text included). */
+    private scaleUi(): void {
+        const roots: SceneObject[] = [
+            this.narrationRoot, this.claimRoot, this.counterRoot, this.raoOrderRoot, this.meeraOrderRoot,
+            this.accuseRaoRoot, this.accuseMeeraRoot, this.endRoot, this.playAgainRoot,
+            this.promptUI.startRoot, this.promptUI.beginRoot, this.promptUI.storyNextRoot,
+            this.promptUI.claimNextRoot, this.promptUI.resultNextRoot, this.promptUI.toastRoot,
+            this.promptUI.confirmProceedRoot, this.promptUI.confirmBackRoot,
+        ];
+        roots.forEach((root) => {
+            const transform = root.getTransform();
+            transform.setLocalScale(transform.getLocalScale().uniformScale(UI_SCALE));
+        });
     }
 
     /** Feeds the sound cues from the flow's state. */
@@ -367,21 +397,28 @@ export class WarTableMain extends BaseScriptComponent {
         const dt = getDeltaTime();
         this.living.update(dt);
         this.updateAudio(dt);
-        if (this.placement.isPlaced()) {
-            if (this.flow.getPhase() === "opening" && this.fadeStage === "none") {
-                if (this.placement.needsReplace()) {
-                    this.startRecenter(() => undefined);
-                }
-            }
-            this.updateFade(dt);
-            this.flow.update(dt);
-            this.army.update(dt);
+        this.placement.sample();
+        if (!this.firstPlacementStarted) {
+            // The first placement goes through the same function as every other one.
+            this.firstPlacementStarted = true;
+            this.sceneBuilder.setFade(0);
+            this.beginPlacement(() => {
+                this.sceneBuilder.setContentVisible(true);
+                this.flow.start();
+            });
+        }
+        this.updateFade(dt);
+        if (!this.placement.isPlaced()) {
             return;
         }
-        if (this.placement.update(dt)) {
-            this.sceneBuilder.setContentVisible(true);
-            this.flow.start();
+        // Before Begin the user may still move or the preview camera may be reset: place again, the same way.
+        // Before Begin only: a camera pose that arrives late (a preview reset) is placed for once it settles.
+        // After Begin the board stays fixed in the world until Play again.
+        if (this.flow.getPhase() === "opening" && this.fadeStage === "none" && this.placement.needsReplace()) {
+            this.startRecenter(() => undefined);
         }
+        this.flow.update(dt);
+        this.army.update(dt);
     }
 
     private onLateUpdate(): void {
@@ -389,7 +426,6 @@ export class WarTableMain extends BaseScriptComponent {
             const dt = getDeltaTime();
             this.placement.faceUser(dt);
             this.placeBubble();
-            this.statusFollow.update(dt);
             this.updateViewSurfaces(dt);
         }
     }
@@ -429,9 +465,20 @@ export class WarTableMain extends BaseScriptComponent {
         return this.queryBonusVisibility(eye) >= EVIDENCE_MIN_VISIBLE;
     }
 
-    /** Begins the fade-out; the board is re-placed (once, between rounds) when it is gone. */
+    /**
+     * The single way the board is placed (Begin, every round start, Play again, the first placement,
+     * a camera reset on the start screen): the board fades out,
+     * reads the camera pose at that moment, places itself and everything tied to it, and fades in.
+     */
     private startRecenter(onHidden: () => void): void {
         this.fadeStage = "out";
+        this.fadeTime = 0;
+        this.onBoardHidden = onHidden;
+    }
+
+    /** The same, from an already hidden board (nothing to fade out). */
+    private beginPlacement(onHidden: () => void): void {
+        this.fadeStage = "wait";
         this.fadeTime = 0;
         this.onBoardHidden = onHidden;
     }
@@ -441,26 +488,43 @@ export class WarTableMain extends BaseScriptComponent {
             return;
         }
         this.fadeTime += dt;
-        const t = Math.min(1, this.fadeTime / RECENTER_FADE_SECONDS);
         if (this.fadeStage === "out") {
+            const t = Math.min(1, this.fadeTime / RECENTER_FADE_SECONDS);
             this.sceneBuilder.setFade(1 - t);
             if (t >= 1) {
-                // Camera heading too steep to read: the board simply stays where it was.
-                const moved = this.placement.recenter();
-                print(LOG_PREFIX + (moved ? " board re-placed in front of the head" : " board kept in place (steep view)"));
-                if (this.onBoardHidden) {
-                    this.onBoardHidden();
-                    this.onBoardHidden = null;
-                }
-                this.fadeStage = "in";
-                this.fadeTime = 0;
+                // The board is gone: read the camera pose now (as at dc79c3c) and place it from that.
+                this.placeBoardNow();
+            }
+        } else if (this.fadeStage === "wait") {
+            // Only the very first placement waits: a preview reset applies its camera pose a moment after the lens starts.
+            const waited = this.fadeTime;
+            if ((this.placement.isSteady() && waited >= PLACEMENT_MIN_WAIT_SECONDS) || waited >= PLACEMENT_MAX_WAIT_SECONDS) {
+                this.placeBoardNow();
             }
         } else {
+            const t = Math.min(1, this.fadeTime / RECENTER_FADE_SECONDS);
             this.sceneBuilder.setFade(t);
             if (t >= 1) {
                 this.fadeStage = "none";
             }
         }
+    }
+
+    /** Reads the camera pose now and places the board (and everything tied to it) from it, then fades in. */
+    private placeBoardNow(): void {
+        const moved = this.placement.recenter();
+        if (!moved && !this.placement.isPlaced()) {
+            return; // looking straight up or down on the very first placement: keep waiting for a readable heading
+        }
+        print(LOG_PREFIX + (moved ? " board placed in front of the head" : " board kept in place (steep view)"));
+        // Everything tied to the board moved with it (the table surfaces); put the view panels back in front too.
+        this.viewFollow.reanchor();
+        if (this.onBoardHidden) {
+            this.onBoardHidden();
+            this.onBoardHidden = null;
+        }
+        this.fadeStage = "in";
+        this.fadeTime = 0;
     }
 
     /** The start screen, the move-back message, results, the accusation and the end screen appear in front of the current view. */
@@ -540,6 +604,7 @@ export class WarTableMain extends BaseScriptComponent {
     private tableSurfaces(): PlacedSurface[] {
         return [
             { object: this.narrationRoot, local: UI_SLOTS.narration },
+            { object: this.counterRoot, local: UI_SLOTS.status },
             { object: this.claimRoot, local: BUBBLE.slots.rao.bubble },
             { object: this.promptUI.claimNextRoot, local: BUBBLE.slots.rao.next },
             { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },

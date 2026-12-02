@@ -51,9 +51,9 @@ export class WarTableViewFollow {
      * group clears it. A group that replaces one the user is still facing appears
      * in the same direction, so a head turned toward a button does not drag it.
      */
-    show(members: ViewMember[], extent: Vec3Like): void {
+    show(members: ViewMember[], extent: Vec3Like, force: boolean = false): void {
         const keepBearing =
-            this.members.length > 0 && members.length > 0 && Math.abs(this.turnFromGroup()) < VIEW_FOLLOW.turnDeg * DEG
+            !force && this.members.length > 0 && members.length > 0 && Math.abs(this.turnFromGroup()) < VIEW_FOLLOW.turnDeg * DEG
                 ? this.bearingTo(this.centre)
                 : null;
         this.members = members;
@@ -69,6 +69,13 @@ export class WarTableViewFollow {
         this.rotation = this.facing(this.centre);
         this.settledPitch = this.viewPitch();
         this.apply();
+    }
+
+    /** Puts the current group back in front of the camera as it is now (after the board was re-placed). */
+    reanchor(): void {
+        if (this.members.length > 0) {
+            this.show(this.members, this.extent, true);
+        }
     }
 
     update(dt: number): void {

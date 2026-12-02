@@ -26,7 +26,6 @@ const MIN_HORIZONTAL_LENGTH = 0.1;
 export class WarTablePlacement {
     private readonly rootTransform: Transform;
     private readonly cameraTransform: Transform;
-    private elapsed = 0;
     private stableFrames = 0;
     private lastPosition: vec3 | null = null;
     private lastBack: vec3 | null = null;
@@ -45,30 +44,22 @@ export class WarTablePlacement {
         this.cameraTransform = camera.getTransform();
     }
 
-    /** Returns true only on the frame the board is placed. */
-    update(dt: number): boolean {
-        if (this.placed) {
-            return false;
-        }
-        this.elapsed += dt;
-
+    /** Tracks how steady the camera is; called every frame. */
+    sample(): void {
         const position = this.cameraTransform.getWorldPosition();
         const back = this.horizontalBack();
         if (back === null) {
             this.stableFrames = 0;
             this.lastPosition = null;
             this.lastBack = null;
-            return false;
+            return;
         }
         this.trackStability(position, back);
+    }
 
-        const settled =
-            this.elapsed >= PLACEMENT.minSettleSeconds && this.stableFrames >= PLACEMENT.stableFrames;
-        if (!settled && this.elapsed < PLACEMENT.maxWaitSeconds) {
-            return false;
-        }
-        this.place(position, back, settled);
-        return true;
+    /** True once the camera has held still (position and heading) for a few frames. */
+    isSteady(): boolean {
+        return this.stableFrames >= PLACEMENT.stableFrames;
     }
 
     /**
@@ -83,14 +74,10 @@ export class WarTablePlacement {
         }
         const position = this.cameraTransform.getWorldPosition();
         const back = this.horizontalBack();
-        if (back === null) {
-            this.stableFrames = 0;
-            this.lastPosition = null;
-            this.lastBack = null;
+        if (back === null || !this.isSteady()) {
             return false;
         }
-        this.trackStability(position, back);
-        if (this.stableFrames < PLACEMENT.stableFrames || this.placedPosition === null || this.placedBack === null) {
+        if (this.placedPosition === null || this.placedBack === null) {
             return false;
         }
         const off = position.distance(this.placedPosition);
@@ -102,15 +89,17 @@ export class WarTablePlacement {
     }
 
     /**
-     * Places the board again from the current head position and heading: 80 cm ahead, 20 cm below
-     * the eyes, facing the user. Returns false when looking too far up or down to tell the heading.
+     * THE one placement: reads the camera pose now, puts the board 80 cm ahead of it (yaw only, level)
+     * and 20 cm below the eyes, facing the user, and moves every surface tied to the board with it.
+     * Used by Begin, every round start, Play again and the first placement after a reset. Returns
+     * false when looking too far up or down to tell the heading.
      */
     recenter(): boolean {
         const back = this.horizontalBack();
-        if (!this.placed || back === null) {
+        if (back === null) {
             return false;
         }
-        this.place(this.cameraTransform.getWorldPosition(), back, true);
+        this.place(this.cameraTransform.getWorldPosition(), back, this.isSteady());
         return true;
     }
 
@@ -242,7 +231,7 @@ export class WarTablePlacement {
         const local = this.cameraInRootSpace(cameraPosition);
         const fov = this.camera.fov;
         print(
-            `${LOG_PREFIX} placed after ${this.elapsed.toFixed(2)} s (${settled ? "settled" : "timed out"}); ` +
+            `${LOG_PREFIX} board placed (camera ${settled ? "steady" : "still moving"}); ` +
                 `camera fov ${fov.toFixed(4)} rad = ${(fov * RAD_TO_DEG).toFixed(2)} deg, ` +
                 `aspect ${this.camera.aspect.toFixed(4)}; ` +
                 `camera in root-local cm (${local.x.toFixed(1)}, ${local.y.toFixed(1)}, ${local.z.toFixed(1)})`
