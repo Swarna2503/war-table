@@ -12,23 +12,19 @@ import {
   General,
   LOOK_AT,
   BEGIN_LABEL,
-  finalText,
   LOSS_PER_BAD_ORDER,
   NEXT_LABEL,
   POINTS,
-  REVEAL_RIGHT_EYE,
   statusText,
   PROMPT_LINE,
   QUESTION_LINE,
   reactionsAfter,
   RECAP_TITLES,
-  RECENTER_LINE,
   VERDICT,
   ROUNDS,
   START_LINES,
   STORY_LINES,
   START_NOTE,
-  START_TIP,
   START_SOLDIERS
 } from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
@@ -57,24 +53,22 @@ function expectedElements(snapshot: Snapshot, lens: WarTableLens): string[] {
     case "opening":
       return lens.isShown("storyNextButton") ? ["startPanel", "storyNextButton"] : ["beginButton", "startPanel"]
     case "recenter":
-      return ["narrationPanel", "statusLine"]
+      return []
     case "roundLabel":
-      return ["roundLabel", "statusLine"]
+      return ["roundLabel"]
     case "reaction1":
     case "reaction2":
     case "claim1":
     case "claim2":
-      return ["claimNextButton", "claimPanel", "statusLine"]
+      return ["claimNextButton", "claimPanel"]
     case "investigation":
       return ["meeraBanner", "narrationPanel", "raoBanner", "statusLine"]
     case "movement":
-      return [bannerName(snapshot.lastChoice as General), "statusLine"].sort()
+      return [bannerName(snapshot.lastChoice as General)]
     case "result":
       return ["narrationPanel", "resultNextButton", "statusLine"]
     case "accusation":
-      return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel", "statusLine"]
-    case "accuseWarn":
-      return ["confirmBackButton", "confirmProceedButton", "narrationPanel", "statusLine"]
+      return ["accuseMeeraButton", "accuseRaoButton", "narrationPanel"]
     case "verdict":
     case "end":
     case "recap":
@@ -172,12 +166,13 @@ export class WarTableDriver {
     }
   }
 
-  /** Only the current round's clue is on the board; none at the opening, while recentering or at the end. */
+  /**
+   * Only the current round's clue is on the board; none at the opening or the end. Not checked while
+   * the board is re-placed: the round's set appears while it is faded out.
+   */
   private checkBoard(snapshot: Snapshot, where: string): void {
-    const noClue = ["opening", "recenter", "verdict", "end", "recap", "final"].indexOf(snapshot.phase) >= 0
-    if (snapshot.phase === "recenter") {
-      this.checks.equal(this.lens.shownRoundPieces(), [], `no round pieces on the board during ${where}`)
-    }
+    if (snapshot.phase === "recenter") return
+    const noClue = ["opening", "verdict", "end", "recap", "final"].indexOf(snapshot.phase) >= 0
     const expected = noClue ? [] : ROUNDS[snapshot.round - 1].clueParts
     this.checks.equal(this.lens.shownClueParts(), expected, `clue pieces enabled during ${where}`)
   }
@@ -190,15 +185,12 @@ export class WarTableDriver {
     switch (snapshot.phase) {
       case "opening":
         if (this.lens.isShown("storyNextButton")) {
-          expectText("startPanel", STORY_LINES.join("|") + "|||")
+          expectText("startPanel", STORY_LINES.join("|"))
           expectText("storyNextButton", NEXT_LABEL)
         } else {
-          expectText("startPanel", START_LINES.concat([START_NOTE, START_TIP]).join("|"))
+          expectText("startPanel", START_LINES.concat([START_NOTE]).join("|"))
           expectText("beginButton", BEGIN_LABEL)
         }
-        break
-      case "recenter":
-        expectText("narrationPanel", RECENTER_LINE)
         break
       case "roundLabel":
         expectText("roundLabel", `Round ${snapshot.round} of 3`)

@@ -78,7 +78,6 @@ export class WarTableC8_StartAndNext extends Scenario {
           `round ${round}: the prompt shows with both banners`
         )
         checks.equal(driver.cluesBehindUI(), [], `round ${round}: nothing covers a clue while choosing`)
-        // The clue is marked first: an order without one shows a warning (checked in C9).
         await driver.markEvidence(round)
         await driver.choose(bannerName(orders[round - 1]), "right")
         checks.that(!lens.isShown("narrationPanel"), `round ${round}: the prompt leaves with the choice`)

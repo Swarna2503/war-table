@@ -19,7 +19,6 @@ const MESSAGE_HEIGHT_CM = 9.6
 const MESSAGE_TEXT_WIDTH_CM = 49
 /** Backing for text broken onto two short lines: the claims and the order prompt. */
 const TWO_LINE_WIDTH_CM = 32
-const TWO_LINE_TEXT_WIDTH_CM = 31
 const TWO_LINE_NARRATION_HEIGHT_CM = 6.6
 /** The claim is a speech bubble: narrow enough for the +-16 degree view, so its text is a little smaller. */
 const CLAIM_WIDTH_CM = BUBBLE.widthCm

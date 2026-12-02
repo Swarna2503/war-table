@@ -51,7 +51,7 @@ export class WarTableViewFollow {
      * group clears it. A group always appears centred in front of the camera's
      * current position and view direction.
      */
-    show(members: ViewMember[], extent: Vec3Like, force: boolean = false): void {
+    show(members: ViewMember[], extent: Vec3Like): void {
         this.members = members;
         this.extent = extent;
         this.following = false;
@@ -71,7 +71,7 @@ export class WarTableViewFollow {
     /** Puts the current group back in front of the camera as it is now (after the board was re-placed). */
     reanchor(): void {
         if (this.members.length > 0) {
-            this.show(this.members, this.extent, true);
+            this.show(this.members, this.extent);
         }
     }
 

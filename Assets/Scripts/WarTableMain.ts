@@ -14,7 +14,6 @@ import {
     BUBBLE,
     ROUND_SKYLINE,
     box,
-    EYES,
     GENERALS,
     GENERAL_SIZE,
     Solid,
@@ -49,9 +48,6 @@ const PLACEMENT_MAX_WAIT_SECONDS = 1.5;
 /** A pinch marks evidence only when at least this much of the clue is in sight. */
 const EVIDENCE_MIN_VISIBLE = 0.25;
 
-
-/** Names of the authored viewpoints in WarTableLayout.EYES. */
-export type EyeName = "start" | "revealRight" | "revealLeft";
 
 @component
 export class WarTableMain extends BaseScriptComponent {
@@ -232,27 +228,6 @@ export class WarTableMain extends BaseScriptComponent {
         return computeBonusVisibility(eyeLocal, ROUND_SETS[roundIndex], generals.concat(this.army.getLiveSolids()));
     }
 
-    /** An authored viewpoint in WarTableRoot-local cm. */
-    getEyeLocal(name: EyeName): vec3 {
-        const eye = EYES[name];
-        return new vec3(eye.x, eye.y, eye.z);
-    }
-
-    /** World position of an authored viewpoint (meaningful once placed). */
-    getEyeWorld(name: EyeName): vec3 {
-        return this.localToWorld(this.getEyeLocal(name));
-    }
-
-    /** World position of the authored starting eye (meaningful once placed). */
-    getStartEyeWorld(): vec3 {
-        return this.getEyeWorld("start");
-    }
-
-    /** World position of the reveal eye leaning to the user's right or left. */
-    getRevealEyeWorld(side: "right" | "left"): vec3 {
-        return this.getEyeWorld(side === "right" ? "revealRight" : "revealLeft");
-    }
-
     localToWorld(local: vec3): vec3 {
         return this.getSceneObject().getTransform().getWorldTransform().multiplyPoint(local);
     }
@@ -329,19 +304,7 @@ export class WarTableMain extends BaseScriptComponent {
             this.flow.playAgain();
         });
         this.promptUI.onBegin.add(() => {
-            this.saveHomeNext = true;
             this.flow.begin();
-        });
-        this.promptUI.onConfirm.add((proceed) => {
-            this.flow.confirmWarning(proceed);
-        });
-        this.promptUI.onRecenter.add(() => {
-            // Any phase after Begin (the button is only shown then); the same fade and shared placement as every other recenter.
-            const ph = this.flow.getPhase();
-            if (ph !== "placing" && ph !== "opening" && ph !== "recenter" && this.fadeStage === "none") {
-                this.restoreHomeNext = this.placement.hasHome();
-                this.startRecenter(() => undefined);
-            }
         });
         this.promptUI.onClaimNext.add(() => {
             this.flow.nextClaim();
@@ -374,8 +337,7 @@ export class WarTableMain extends BaseScriptComponent {
             this.narrationRoot, this.claimRoot, this.counterRoot, this.raoOrderRoot, this.meeraOrderRoot,
             this.accuseRaoRoot, this.accuseMeeraRoot, this.endRoot, this.playAgainRoot,
             this.promptUI.startRoot, this.promptUI.beginRoot, this.promptUI.storyNextRoot,
-            this.promptUI.claimNextRoot, this.promptUI.resultNextRoot, this.promptUI.recenterRoot, this.promptUI.toastRoot,
-            this.promptUI.confirmProceedRoot, this.promptUI.confirmBackRoot,
+            this.promptUI.claimNextRoot, this.promptUI.resultNextRoot, this.promptUI.toastRoot,
         ];
         roots.forEach((root) => {
             const transform = root.getTransform();
@@ -450,7 +412,7 @@ export class WarTableMain extends BaseScriptComponent {
     /** What panels in front of the view must clear: the tall round pieces only while a round's set is up. */
     private skyline() {
         const phase = this.viewPhase;
-        return phase === "result" || phase === "accusation" || phase === "accuseWarn" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
+        return phase === "result" || phase === "accusation" ? BOARD_SKYLINE.concat(ROUND_SKYLINE) : BOARD_SKYLINE;
     }
 
     /** True when the user can see enough of the round's evidence clue from the current eye. */
@@ -472,14 +434,10 @@ export class WarTableMain extends BaseScriptComponent {
     }
 
     /**
-     * The single way the board is placed (Begin, every round start, Play again, the first placement,
-     * a camera reset on the start screen): the board fades out,
-     * reads the camera pose at that moment, places itself and everything tied to it, and fades in.
+     * The single way the board is placed (Begin, every round start, Play again, the first placement):
+     * the board fades out, reads the camera pose at that moment, places itself and everything tied to it,
+     * and fades in.
      */
-    /** Set by Begin: the next placement becomes the home placement. Set by the Recenter button: the next placement restores it. */
-    private saveHomeNext = false;
-    private restoreHomeNext = false;
-
     private startRecenter(onHidden: () => void): void {
         this.fadeStage = "out";
         this.fadeTime = 0;
@@ -522,17 +480,7 @@ export class WarTableMain extends BaseScriptComponent {
 
     /** Reads the camera pose now and places the board (and everything tied to it) from it, then fades in. */
     private placeBoardNow(): void {
-        let moved: boolean;
-        if (this.restoreHomeNext && this.placement.hasHome()) {
-            moved = this.placement.restoreHome();
-        } else {
-            moved = this.placement.recenter();
-            if (this.saveHomeNext && moved) {
-                this.placement.saveHome();
-            }
-        }
-        this.restoreHomeNext = false;
-        this.saveHomeNext = false;
+        const moved = this.placement.recenter();
         if (!moved && !this.placement.isPlaced()) {
             return; // looking straight up or down on the very first placement: keep waiting for a readable heading
         }
@@ -566,7 +514,6 @@ export class WarTableMain extends BaseScriptComponent {
             case "opening":
                 return VIEW_EXTENTS.start;
             case "accusation":
-            case "accuseWarn":
                 return VIEW_EXTENTS.accusation;
             case "verdict":
             case "end":
@@ -598,12 +545,6 @@ export class WarTableMain extends BaseScriptComponent {
                     { object: this.accuseRaoRoot, offset: VIEW_SLOTS.accuseRao },
                     { object: this.accuseMeeraRoot, offset: VIEW_SLOTS.accuseMeera },
                 ];
-            case "accuseWarn":
-                return [
-                    { object: this.narrationRoot, offset: VIEW_SLOTS.question },
-                    { object: this.promptUI.confirmProceedRoot, offset: VIEW_SLOTS.accuseRao },
-                    { object: this.promptUI.confirmBackRoot, offset: VIEW_SLOTS.accuseMeera },
-                ];
             case "verdict":
             case "end":
             case "recap":
@@ -628,7 +569,6 @@ export class WarTableMain extends BaseScriptComponent {
             { object: this.claimRoot, local: BUBBLE.slots.rao.bubble },
             { object: this.promptUI.claimNextRoot, local: BUBBLE.slots.rao.next },
             { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },
-            { object: this.promptUI.recenterRoot, local: UI_SLOTS.recenter },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },
         ];

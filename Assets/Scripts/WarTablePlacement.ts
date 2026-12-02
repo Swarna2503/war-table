@@ -1,7 +1,7 @@
 /**
  * WarTablePlacement
  * Owns: placing the board after the camera pose settles (from camera position and
- *   yaw only; world-fixed afterwards), re-placing it on request (recenter, the only placement), and the
+ *   yaw only; world-fixed afterwards), re-placing it on request (recenter(), the only placement), and the
  *   smooth yaw-only billboard of the upright UI surfaces.
  * Inputs: none.
  * Must not: show or hide content, follow the user, decide when to recenter, or move
@@ -9,7 +9,7 @@
  *   puts a borrowed surface back on its table position, moveSurface() gives a
  *   surface a new table position, for example under another speaker).
  */
-import { LOG_PREFIX, Vec3Like } from "./WarTableContracts";
+import { Vec3Like } from "./WarTableContracts";
 import { PLACEMENT } from "./WarTableLayout";
 
 /** An upright UI object and its position in WarTableRoot-local cm. */
@@ -41,13 +41,11 @@ export class WarTablePlacement {
     /** Eye height at the last placement, for the lazy follow. */
     private placedEyeY = 0;
     /** Lazy-follow glide in progress (null when idle). */
-    /** The placement made at Begin, restored by the Recenter button. */
-    private home: { pos: vec3; rot: quat; eyeY: number } | null = null;
     private glide: { t: number; fromPos: vec3; toPos: vec3; fromRot: quat; toRot: quat } | null = null;
 
     constructor(
         root: SceneObject,
-        private readonly camera: Camera,
+        camera: Camera,
         private readonly surfaces: PlacedSurface[]
     ) {
         this.rootTransform = root.getTransform();
@@ -88,38 +86,6 @@ export class WarTablePlacement {
         this.setRoot(this.rootFor(eye, back), back);
         this.placed = true;
         this.placedEyeY = eye.y;
-        this.glide = null;
-        this.logPlacement(eye, this.isSteady());
-        return true;
-    }
-
-    /** Remembers the board's current placement (root position, heading, eye height) as the Begin placement. */
-    saveHome(): void {
-        const back = this.lastHeading;
-        if (!this.placed || back === null) {
-            return;
-        }
-        const rot = this.rootTransform.getWorldRotation();
-        this.home = { pos: this.rootTransform.getWorldPosition(), rot, eyeY: this.placedEyeY };
-    }
-
-    hasHome(): boolean {
-        return this.home !== null;
-    }
-
-    /** Puts the board (and everything tied to it) back exactly where the Begin placement left it. */
-    restoreHome(): boolean {
-        if (this.home === null) {
-            return false;
-        }
-        this.rootTransform.setWorldPosition(this.home.pos);
-        this.rootTransform.setWorldRotation(this.home.rot);
-        for (let i = 0; i < this.surfaces.length; i++) {
-            this.moveToSlot(this.surfaces[i]);
-        }
-        this.faceUser(0, true);
-        this.placed = true;
-        this.placedEyeY = this.home.eyeY;
         this.glide = null;
         return true;
     }
@@ -296,16 +262,5 @@ export class WarTablePlacement {
 
     private cameraInRootSpace(cameraPosition: vec3): vec3 {
         return this.rootTransform.getInvertedWorldTransform().multiplyPoint(cameraPosition);
-    }
-
-    private logPlacement(cameraPosition: vec3, settled: boolean): void {
-        const local = this.cameraInRootSpace(cameraPosition);
-        const fov = this.camera.fov;
-        print(
-            `${LOG_PREFIX} board placed (camera ${settled ? "steady" : "still moving"}); ` +
-                `camera fov ${fov.toFixed(4)} rad = ${(fov * RAD_TO_DEG).toFixed(2)} deg, ` +
-                `aspect ${this.camera.aspect.toFixed(4)}; ` +
-                `camera in root-local cm (${local.x.toFixed(1)}, ${local.y.toFixed(1)}, ${local.z.toFixed(1)})`
-        );
     }
 }

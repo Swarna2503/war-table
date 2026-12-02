@@ -16,8 +16,6 @@ export const UI_NAMES = [
   "storyNextButton",
   "claimNextButton",
   "resultNextButton",
-  "confirmProceedButton",
-  "confirmBackButton",
   "roundLabel",
   "claimPanel",
   "statusLine",

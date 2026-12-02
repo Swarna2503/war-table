@@ -30,28 +30,23 @@ export interface BriefRound {
 export const STORY_LINES = ["War stands at your gates.", "Rao and Meera command your armies.", "One secretly serves the enemy."]
 export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to collect evidence.", "Two clues help prove betrayal.", "Good orders and clues earn points."]
 export const START_NOTE = "Red soldiers are enemies."
-export const START_TIP = "Tap Recenter if the board looks off."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
 export const PROMPT_LINE = "Look behind things, then choose."
-export const RECENTER_LINE = "Move back to the center."
-/** How close to the starting eye counts as back in the center. */
-export const RECENTER_TOLERANCE_CM = 8
 export const QUESTION_LINE = "Three battles tested your trust.|Who betrayed your kingdom?"
 export const EVIDENCE_TOAST = "Clue secured!"
-export const PROOF_LINE = "Your evidence is incomplete.|Accuse without proof?"
 export const HINT_LINE = "The board stays still.|Lean around it to find clues."
 export const SABOTEUR_TOAST = "Saboteur found!|Bonus points!"
 export const POINTS = {safeOrder: 100, evidence: 50, accusation: 300, saboteur: 100}
-/** Best possible score: 3 safe orders, 3 clues, the saboteur and the right accusation. */
-export const MAX_SCORE = 850
-/** Hand-copied rank bands: under 400, 400-749, 750 and up. */
+/** Hand-copied rank bands: under 400, 400-749, 750 and up (Master Strategist also needs a proven, correct accusation). */
 export function rank(score: number): string {
   return score >= 750 ? "Master Strategist" : score >= 400 ? "Captain" : "Recruit"
 }
+/** Title of the score screen: a proven win, an unproven win, or a loss. */
+export function endTitle(won: boolean, proven: boolean): string {
+  return won ? (proven ? "Victory!" : "Lucky guess") : "Defeat."
+}
 export const RECAP_TITLES = ["The Hidden Soldier", "The Broken Bridge", "The Hill Ambush"]
-/** A correct accusation with fewer than 2 clues. */
-export const UNPROVEN_ACCUSATION_POINTS = 100
 /** Verdict page before the score, "title|body lines". */
 export const VERDICT = {
   win: "Rao is caught.|The enemy paid him.|Your city stands.",
@@ -78,13 +73,13 @@ export function reactionsAfter(followed: General, round: number = 2): string[] {
 }
 export const statusText = (soldiers: number, evidence: number, score: number) =>
   `Soldiers ${soldiers} \u00b7 Evidence ${evidence} \u00b7 Score ${score}`
-/** Score screen text, lines joined with "|". */
 const RANK_LINES: {[rank: string]: string} = {
   Recruit: "You are learning the art of war.",
   Captain: "You lead with skill and courage.",
   "Master Strategist": "You saw through the enemy's plan."
 }
-export const finalText = (score: number) => `Final score ${score}|Rank: ${rank(score)}|${RANK_LINES[rank(score)]}`
+/** Score screen body after the title, lines joined with "|". */
+export const finalText = (score: number) => `Score ${score}|Rank: ${rank(score)}|${RANK_LINES[rank(score)]}`
 export const PLAY_AGAIN_LABEL = "Play again"
 export const START_SOLDIERS = 12
 export const LOSS_PER_BAD_ORDER = 3

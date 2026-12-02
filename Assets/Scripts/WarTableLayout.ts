@@ -454,12 +454,6 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 export const UI_SLOTS = {
     /** The investigation stack, top to bottom with clear gaps: status line, order prompt, banners. */
     status: point(0, 28.3, -26),
-    /**
-     * The Recenter button (every phase after Begin): below the tabletop's front edge, centred. Every panel
-     * sits above the board (table banners, bubbles, status) or above its skyline (view groups), so nothing
-     * shares this spot, and the table (top edge 17.7 degrees below the eye) does not hide it.
-     */
-    recenter: point(0, -3.2, 23),
     narration: point(0, 24.1, -26),
     raoOrder: point(-14, 17.2, -26),
     meeraOrder: point(14, 17.2, -26),
@@ -485,15 +479,8 @@ export const BUBBLE = {
     },
 };
 
-/** The status line rides at the top edge of the view; the angles keep it inside the view while it lags. */
+/** Size of the soldier / evidence / score status line. */
 export const STATUS_FOLLOW = {
-    distanceCm: 100,
-    /** Centre height as a fraction of the half view, measured to the top of the line. */
-    topFraction: 0.95,
-    /** Smoothing rate per second. */
-    rate: 7,
-    /** It may trail the ideal spot by at most this much (degrees) so it is never clipped. */
-    maxLagDeg: 6,
     widthCm: 34,
     heightCm: 2.6,
 };
@@ -507,10 +494,6 @@ export const VIEW_SLOTS = {
     begin: point(0, -7.6, 0),
     result: point(0, 2.8, 0),
     resultNext: point(0, -3.4, 0),
-    recenter: point(0, 0, 0),
-    /** The small Recenter button beside Begin, and beside Play again. */
-    recenterStart: point(15.5, -6.6, 0),
-    recenterEnd: point(19, -6.2, 0),
     question: point(0, 4.8, 0),
     accuseRao: point(-14, -2.8, 0),
     accuseMeera: point(14, -2.8, 0),
@@ -523,7 +506,6 @@ export const VIEW_SLOTS = {
 export const VIEW_EXTENTS = {
     start: point(22, 9.8, 0),
     result: point(25, 5.6, 0),
-    recenter: point(25, 2.3, 0),
     accusation: point(25, 7.1, 0),
     end: point(22, 11.2, 0),
 };
@@ -574,10 +556,10 @@ export const EYES = {
     revealLeft: point(-30, 20, 80),
 };
 
-/** A user this close to the starting eye counts as back in the center. */
-export const RECENTER_TOLERANCE_CM = 8;
-
-/** DEBUG: set game to "A", "B", "C" or "D" to autoplay that scripted game; "" (the default) is off. Never ship it on. */
+/**
+ * DEV TOOL (see WarTableAutoplay): set game to "A", "B", "C" or "D" to autoplay that scripted game in the preview.
+ * "" (the default) is off. Must be "" in anything submitted or shipped.
+ */
 export const AUTOPLAY = { game: "" };
 
 /** Every text panel, banner and button is drawn at this fraction of its authored size. */
@@ -587,8 +569,6 @@ export const UI_SCALE = 0.75;
 export const PLACEMENT = {
     distanceCm: 80,
     dropCm: 20,
-    minSettleSeconds: 0.5,
-    maxWaitSeconds: 2.0,
     stableFrames: 10,
     positionToleranceCm: 0.5,
     headingToleranceDeg: 1,

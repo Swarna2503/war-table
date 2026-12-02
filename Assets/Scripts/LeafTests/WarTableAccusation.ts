@@ -3,7 +3,7 @@
  * correct end screen with the explanation, nothing cut off at the edges.
  */
 import {nextFrame, sleep} from "Leaf.lspkg/Utils/common/Utils"
-import {finalText, General, PLAY_AGAIN_LABEL, POINTS, TRAITOR} from "./WarTableBrief"
+import {endTitle, finalText, General, PLAY_AGAIN_LABEL, POINTS, TRAITOR} from "./WarTableBrief"
 import {Checks} from "./WarTableChecks"
 import {aabbCorners, accuseName, Hand, WarTableDriver} from "./WarTableDriver"
 import {visualsUnder} from "./WarTableLens"
@@ -44,11 +44,8 @@ export async function accuse(script: BaseScriptComponent, checks: Checks, who: G
   checks.equal(lens.snapshot().won, win, `accusing ${who} gives won=${win}`)
   const text = lens.liveText("endDialog")
   checks.note(`end screen text: ${text}`)
-  const lower = text.toLowerCase()
-  checks.that(
-    lower.indexOf(win ? "win" : "lose") >= 0 && lower.indexOf(win ? "lose" : "win") < 0,
-    `end screen reads as a ${win ? "win" : "loss"}: ${text}`
-  )
+  // Three clues and the saboteur were found, so a correct accusation is proven.
+  checks.equal(text.split("|")[0], endTitle(win, true), `end screen title for a ${win ? "win" : "loss"}`)
   const score = 3 * POINTS.safeOrder + 3 * POINTS.evidence + POINTS.saboteur + (win ? POINTS.accusation : 0)
   checks.equal(text.split("|").length >= 3, true, "end screen has a title and the score lines")
   checks.equal(lens.snapshot().score, score, "final score")

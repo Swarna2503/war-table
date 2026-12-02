@@ -67,8 +67,6 @@ export class WarTableFlow {
     private proven: boolean = false;
     /** Whether the bonus saboteur of round 2 was found this game; he is not evidence. */
     private saboteurFound: boolean = false;
-    /** The accusation waiting behind a warning. */
-    private pendingAccused: GeneralId | null = null;
     /** 0-based page of the recap while in "recap". */
     private recapPage: number = 0;
     private toastRemaining: number = 0;
@@ -174,7 +172,6 @@ export class WarTableFlow {
                 this.phase === "investigation" ||
                 this.phase === "movement" ||
                 this.phase === "result" ||
-                this.phase === "accuseWarn" ||
                 this.phase === "accusation")
         );
     }
@@ -239,31 +236,13 @@ export class WarTableFlow {
         return true;
     }
 
-    /**
-     * Takes an accusation after the last round. With fewer than 2 clues it first shows a
-     * warning (see confirmWarning); returns whether it was accepted.
-     */
+    /** Takes an accusation after the last round, with or without proof; returns whether it was accepted. */
     accuse(general: GeneralId): boolean {
         if (this.phase !== "accusation") {
             return false;
         }
         this.finishAccusation(general);
         return true;
-    }
-
-    /** The accusation warning's buttons: `proceed` goes ahead, otherwise back to the accusation. */
-    confirmWarning(proceed: boolean): boolean {
-        if (this.phase === "accuseWarn" && this.pendingAccused) {
-            const general = this.pendingAccused;
-            this.pendingAccused = null;
-            if (proceed) {
-                this.finishAccusation(general);
-            } else {
-                this.enterAccusation();
-            }
-            return true;
-        }
-        return false;
     }
 
     private finishAccusation(general: GeneralId): void {
@@ -409,7 +388,6 @@ export class WarTableFlow {
         this.safeOrders = 0;
         this.proven = false;
         this.saboteurFound = false;
-        this.pendingAccused = null;
         this.recapPage = 0;
         this.toastRemaining = 0;
         this.prompts.hideToast();
@@ -561,16 +539,12 @@ export class WarTableFlow {
     private enterPhase(to: Phase): void {
         this.clearTimer();
         this.prompts.hideAll();
-        // Nothing may share the screen with a bubble, warning, result or panel: the note and the
+        // Nothing may share the screen with a bubble, result or panel: the note and the
         // top line (which belongs to the investigation and result screens) go with the old phase.
         this.prompts.hideToast();
         this.toastRemaining = 0;
         this.refreshStatus();
         this.narration.setStatusVisible(to === "investigation" || to === "result");
-        // Recenter is available in every phase after Begin, except while a re-placement is already under way.
-        if (to !== "placing" && to !== "opening" && to !== "recenter") {
-            this.prompts.showRecenter();
-        }
         const from = this.phase;
         this.phase = to;
         this.phaseSerial++;

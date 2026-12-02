@@ -18,7 +18,7 @@
  *   button (y' < 13 in the middle);
  * - nothing sits at z > 9 with |x| > 13 (near corners are out of view).
  */
-import { box, CluePart, ColoredSolid, ColorKey, Piece, point, prism, PrismSolid, RoundSet, Swing, taper } from "./WarTableLayout";
+import { box, CluePart, ColoredSolid, ColorKey, Piece, point, prism, RoundSet, Swing, taper } from "./WarTableLayout";
 
 /** Colour-tagged prism along z from an [x, y] profile. */
 function slab(color: ColorKey, z0: number, z1: number, profile: number[][]): ColoredSolid {

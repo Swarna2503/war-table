@@ -1,9 +1,9 @@
 /**
- * Evidence, the saboteur, score, the evidence gate and the chosen routes.
+ * Evidence, the saboteur, score and the chosen routes.
  * Game 1: the one-time hint; a hidden clue cannot be marked, a visible one can, once, and
  * gets a tick; the round 2 saboteur gives +100 but is not evidence; March in walks to the
  * tent (ambush, 3 lost), Walk in river wades across the water to the far bank, Use valley
- * walks along the valley; the accusation is refused until two clues are marked.
+ * walks along the valley; a clue can still be marked during the accusation.
  * Game 2: any two clues (rounds 1 and 2) are enough; the saboteur is found from the left;
  * Wait here keeps everyone still, Go uphill climbs.
  */
@@ -14,7 +14,7 @@ import {
   finalText,
   General,
   HINT_LINE,
-  PROOF_LINE,
+  QUESTION_LINE,
   SABOTEUR_TOAST,
   statusText
 } from "./WarTableBrief"
@@ -182,28 +182,14 @@ export class WarTableC9_EvidenceAndRoutes extends Scenario {
         }
       )
 
-      // The accusation with one clue and the saboteur: not enough, the saboteur is not evidence.
+      // One clue and the saboteur so far: the saboteur is not evidence.
       checks.equal(lens.snapshot().phase, "accusation", "accusation reached")
       checks.equal([lens.snapshot().evidence, lens.snapshot().saboteurFound], [1, true], "one clue and the saboteur so far")
-      let proofShown = false
-      const sampler = (async () => {
-        for (let i = 0; i < 400; i++) {
-          if (lens.liveText("narrationPanel") === PROOF_LINE) proofShown = true
-          await nextFrame()
-        }
-      })()
-      await driver.choose(accuseName("rao"), "right")
-      await nextFrame()
-      checks.equal(lens.snapshot().phase, "accusation", "no accusation with fewer than 2 pieces of evidence")
-      await sampler
-      checks.that(proofShown, "the council needs 2 pieces of evidence is shown")
-      await driver.choose(accuseName("meera"), "right")
-      checks.equal(lens.snapshot().phase, "accusation", "still no accusation with 1 piece of evidence (retry works)")
       const counted = await driver.markEvidence(3, "right", true, "left")
       checks.that(counted, "round 3's clue (still on the board) can be marked during the accusation, from the left")
       checks.that(lens.isShown("evidenceTickR3"), "a tick shows above round 3's clue")
       await sleep(2000)
-      checks.equal(lens.liveText("narrationPanel"), "Who is the traitor?", "the question is back")
+      checks.equal(lens.liveText("narrationPanel"), QUESTION_LINE, "the question is back")
       await driver.choose(accuseName("rao"), "right")
       await driver.passVerdict("rao", "right")
       checks.equal(lens.snapshot().score, 700, "score: 2 safe orders, 2 clues, the saboteur, correct accusation")

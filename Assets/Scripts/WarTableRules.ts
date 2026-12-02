@@ -40,15 +40,10 @@ export const STORY_LINES = ["War stands at your gates.", "Rao and Meera command 
 export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to collect evidence.", "Two clues help prove betrayal.", "Good orders and clues earn points."];
 /** Smaller line under the start lines. */
 export const START_NOTE = "Red soldiers are enemies.";
-/** Last line of the instructions page. */
-export const START_TIP = "Tap Recenter if the board looks off.";
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
-export const RECENTER_LABEL = "Recenter";
 /** Shown in every round while both order banners are up. */
 export const ORDER_PROMPT = "Look behind things, then choose.";
-/** Shown before round 2 or 3 while the user is away from the starting viewing position. */
-
 export const RESULT_GOOD = "Your army is safe.";
 /** "Ambush! 3 soldiers lost." */
 export function lostLine(lead: string, lost: number): string {
@@ -92,19 +87,6 @@ export function scoreTotal(p: ScoreParts): number {
 }
 export function verdictPoints(won: boolean, proven: boolean): number {
     return won ? (proven ? POINTS_ACCUSATION : POINTS_ACCUSATION_UNPROVEN) : 0;
-}
-/** The score screen: one short line per part, then the total and the rank line. */
-export function scoreBreakdown(p: ScoreParts): string {
-    const total = scoreTotal(p);
-    const rank = rankFor(total, p.won && p.proven);
-    const lines = ["Safe orders " + p.safeOrders + " x " + POINTS_SAFE_ORDER, "Clues " + p.clues + " x " + POINTS_EVIDENCE];
-    if (p.saboteur) {
-        lines.push("Saboteur +" + POINTS_SABOTEUR);
-    }
-    lines.push("Verdict +" + verdictPoints(p.won, p.proven));
-    lines.push("Total " + total);
-    lines.push("Rank: " + rank + "\n" + RANK_LINES[rank]);
-    return lines.join("\n");
 }
 export function statusLine(soldiers: number, evidence: number, score: number): string {
     return "Soldiers " + soldiers + " \u00b7 Evidence " + evidence + " \u00b7 Score " + score;
