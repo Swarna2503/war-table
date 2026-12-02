@@ -515,6 +515,7 @@ export class WarTableFlow {
         this.enterPhase("investigation");
         this.narration.showNarration(ORDER_PROMPT);
         this.orders.showOrders(rules.orders.rao, rules.orders.meera);
+        this.prompts.showRecenter();
     }
 
     private enterResult(good: boolean, losses: number): void {

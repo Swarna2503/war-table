@@ -42,6 +42,7 @@ export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to c
 export const START_NOTE = "Red soldiers are enemies.";
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
+export const RECENTER_LABEL = "Recenter";
 /** Shown in every round while both order banners are up. */
 export const ORDER_PROMPT = "Look behind things, then choose.";
 /** Shown before round 2 or 3 while the user is away from the starting viewing position. */

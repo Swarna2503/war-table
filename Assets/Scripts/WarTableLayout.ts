@@ -454,6 +454,8 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 export const UI_SLOTS = {
     /** The investigation stack, top to bottom with clear gaps: status line, order prompt, banners. */
     status: point(0, 28.3, -26),
+    /** The Recenter button, just right of the status line (investigation only). */
+    recenter: point(18.6, 28.3, -26),
     narration: point(0, 24.1, -26),
     raoOrder: point(-14, 17.2, -26),
     meeraOrder: point(14, 17.2, -26),

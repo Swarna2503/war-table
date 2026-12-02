@@ -107,6 +107,8 @@ export interface PromptView {
     showStart(): void;
     showClaimNext(): void;
     showResultNext(): void;
+    /** The Recenter button beside the status line (investigation only). */
+    showRecenter(): void;
     /** The warning's two buttons: the first goes ahead, the second goes back. */
     showConfirm(proceedLabel: string, backLabel: string): void;
     /** A short note over the board; stays until hideToast. Survives hideAll. */

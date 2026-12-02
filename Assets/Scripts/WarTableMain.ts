@@ -334,6 +334,12 @@ export class WarTableMain extends BaseScriptComponent {
         this.promptUI.onConfirm.add((proceed) => {
             this.flow.confirmWarning(proceed);
         });
+        this.promptUI.onRecenter.add(() => {
+            // Investigation only; the same fade and the same shared placement as every other recenter.
+            if (this.flow.getPhase() === "investigation" && this.fadeStage === "none") {
+                this.startRecenter(() => undefined);
+            }
+        });
         this.promptUI.onClaimNext.add(() => {
             this.flow.nextClaim();
         });
@@ -365,7 +371,7 @@ export class WarTableMain extends BaseScriptComponent {
             this.narrationRoot, this.claimRoot, this.counterRoot, this.raoOrderRoot, this.meeraOrderRoot,
             this.accuseRaoRoot, this.accuseMeeraRoot, this.endRoot, this.playAgainRoot,
             this.promptUI.startRoot, this.promptUI.beginRoot, this.promptUI.storyNextRoot,
-            this.promptUI.claimNextRoot, this.promptUI.resultNextRoot, this.promptUI.toastRoot,
+            this.promptUI.claimNextRoot, this.promptUI.resultNextRoot, this.promptUI.recenterRoot, this.promptUI.toastRoot,
             this.promptUI.confirmProceedRoot, this.promptUI.confirmBackRoot,
         ];
         roots.forEach((root) => {
@@ -419,6 +425,8 @@ export class WarTableMain extends BaseScriptComponent {
     private onLateUpdate(): void {
         if (this.started) {
             const dt = getDeltaTime();
+            const ph = this.flow.getPhase();
+            this.placement.followView(dt, this.fadeStage === "none" && ph !== "investigation" && ph !== "placing" && ph !== "recenter");
             this.placement.faceUser(dt);
             this.placeBubble();
             this.updateViewSurfaces(dt);
@@ -605,6 +613,7 @@ export class WarTableMain extends BaseScriptComponent {
             { object: this.claimRoot, local: BUBBLE.slots.rao.bubble },
             { object: this.promptUI.claimNextRoot, local: BUBBLE.slots.rao.next },
             { object: this.promptUI.toastRoot, local: UI_SLOTS.toast },
+            { object: this.promptUI.recenterRoot, local: UI_SLOTS.recenter },
             { object: this.raoOrderRoot, local: UI_SLOTS.raoOrder },
             { object: this.meeraOrderRoot, local: UI_SLOTS.meeraOrder },
         ];
