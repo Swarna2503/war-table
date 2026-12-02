@@ -32,7 +32,7 @@ export const START_LINES = ["Lean around objects to inspect.", "Pinch clues to c
 export const START_NOTE = "Red soldiers are enemies."
 export const BEGIN_LABEL = "Begin"
 export const NEXT_LABEL = "Next"
-export const PROMPT_LINE = "Look behind things.|Then choose an order."
+export const PROMPT_LINE = "Look behind things, then choose."
 export const RECENTER_LINE = "Move back to the center."
 /** How close to the starting eye counts as back in the center. */
 export const RECENTER_TOLERANCE_CM = 8

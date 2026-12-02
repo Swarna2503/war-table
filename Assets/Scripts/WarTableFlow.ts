@@ -21,16 +21,12 @@ import {
 } from "./WarTableContracts";
 import {
     ACCUSATION_QUESTION,
-    ACCUSE_ANYWAY,
-    ACCUSE_WARNING,
-    CHOOSE_AGAIN,
     LOOK_AGAIN,
     ORDER_ANYWAY,
     ORDER_WARNING,
     POINTS_ACCUSATION_UNPROVEN,
     ROUND3_REACTIONS,
     endTitle,
-    scoreBreakdown,
     ScoreParts,
     EVIDENCE_FOUND,
     EVIDENCE_NEEDED,
@@ -146,7 +142,7 @@ export class WarTableFlow {
         }
         if (this.phase === "verdict") {
             this.enterPhase("end");
-            this.endScreen.showEnd(endTitle(!!this.won, this.proven), scoreBreakdown(this.scoreParts()), false);
+            this.endScreen.showEnd(endTitle(!!this.won, this.proven), finalLines(this.scoreParts()), false);
             this.prompts.showResultNext();
             return true;
         }
@@ -250,14 +246,6 @@ export class WarTableFlow {
     accuse(general: GeneralId): boolean {
         if (this.phase !== "accusation") {
             return false;
-        }
-        if (!this.hasProof()) {
-            this.enterPhase("accuseWarn");
-            this.pendingAccused = general;
-            this.orders.hideAll();
-            this.narration.showNarration(ACCUSE_WARNING);
-            this.prompts.showConfirm(ACCUSE_ANYWAY, CHOOSE_AGAIN);
-            return true;
         }
         this.finishAccusation(general);
         return true;

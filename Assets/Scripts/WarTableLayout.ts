@@ -453,10 +453,10 @@ export const AMBUSH_SLOTS: ArmySlot[] = [
 /** Root positions of the upright UI surfaces that stay fixed over the table. */
 export const UI_SLOTS = {
     /** The investigation stack, top to bottom with clear gaps: status line, order prompt, banners. */
-    status: point(0, 34.9, -26),
-    narration: point(0, 29.4, -26),
-    raoOrder: point(-14, 20.5, -26),
-    meeraOrder: point(14, 20.5, -26),
+    status: point(0, 28.3, -26),
+    narration: point(0, 24.1, -26),
+    raoOrder: point(-14, 17.2, -26),
+    meeraOrder: point(14, 17.2, -26),
     /** "Evidence found", low in front of the far edge, clear of every clue. */
     toast: point(0, 7.9, -17.5),
 };

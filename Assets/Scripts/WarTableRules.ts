@@ -43,7 +43,7 @@ export const START_NOTE = "Red soldiers are enemies.";
 export const BEGIN_LABEL = "Begin";
 export const NEXT_LABEL = "Next";
 /** Shown in every round while both order banners are up. */
-export const ORDER_PROMPT = "Look behind things.\nThen choose an order.";
+export const ORDER_PROMPT = "Look behind things, then choose.";
 /** Shown before round 2 or 3 while the user is away from the starting viewing position. */
 
 export const RESULT_GOOD = "Your army is safe.";
@@ -62,10 +62,6 @@ export const EVIDENCE_FOUND = "Clue secured!";
 export const SABOTEUR_FOUND = "Saboteur found!\nBonus points!";
 /** Pieces of evidence the council needs before an accusation; the saboteur does not count. */
 export const EVIDENCE_NEEDED = 2;
-/** Warning when the user accuses with fewer than 2 clues. */
-export const ACCUSE_WARNING = "Your evidence is incomplete.\nAccuse without proof?";
-export const ACCUSE_ANYWAY = "Accuse anyway";
-export const CHOOSE_AGAIN = "Choose again";
 /** Warning when the user gives an order before pinching the round's clue. */
 export const ORDER_WARNING = "No clue found this round.\nGive the order anyway?";
 export const ORDER_ANYWAY = "Order";
@@ -118,7 +114,8 @@ export const RANK_LINES: { [rank: string]: string } = {
 };
 export function finalLines(p: ScoreParts): string {
     const total = scoreTotal(p);
-    return "Final score " + total + "\nRank: " + rankFor(total, p.won && p.proven);
+    const rank = rankFor(total, p.won && p.proven);
+    return "Score " + total + "\nRank: " + rank + "\n" + RANK_LINES[rank];
 }
 export function recapTitle(roundNumber: number): string {
     return RECAP_TITLES[roundNumber - 1];

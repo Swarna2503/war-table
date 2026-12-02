@@ -105,10 +105,6 @@ export class WarTableAutoplay {
         await this.shot("accusation");
         this.flow.accuse(accused);
         await this.sleep(0.5);
-        if (this.flow.getPhase() === "accuseWarn") {
-            await this.shot("accuseWarn");
-            this.flow.confirmWarning(true);
-        }
         await this.waitPhase("verdict");
         await this.shot("verdict");
         for (let i = 0; i < 6 && this.flow.getPhase() !== "final"; i++) {
