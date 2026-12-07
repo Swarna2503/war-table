@@ -22,6 +22,16 @@ const HOP_STRIDE_CM = 2.4;
 /** Bobbing of soldiers wading through the river. */
 const WADE_BOB_CM = 0.12;
 
+/** Fractions of the move duration when the lost soldiers wade into rapids and are carried off. */
+const CAUGHT = 0.42;
+const SWEPT_FADE = 0.74;
+/** How far downstream (+z) they are carried, how deep they go under and how far they roll. */
+const SWEPT_CM = 7;
+const SWEPT_SINK_CM = 1.6;
+const SWEPT_ROLL_DEG = 80;
+/** Where, from the middle, the rapids catch them. */
+const CAUGHT_X = 3.5;
+
 /** Fractions of the move duration when the lost soldiers cross a collapsing bridge. */
 const BOARDED = 0.5;
 const COLLAPSE_START = 0.55;
@@ -46,6 +56,8 @@ interface Move {
     /** Allies living when the move began, victims included. */
     movers: Ally[];
     victims: Ally[];
+    /** True when the victims are carried off by rapids. */
+    swept: boolean;
     /** The crossing giving way under the victims, or null when they fall where they march. */
     collapse: Collapse | null;
     /** Each victim's walk from home onto the deck; empty without a collapse. */
@@ -79,15 +91,17 @@ export class WarTableArmyController implements ArmyPort {
             this.standAtHome(movers[i].unit, 0);
         }
         this.setAmbushCount(0);
-        const collapse = command.plan === "bridge" && command.ambush ? this.hazard.getCollapse() : null;
-        // Only the red soldiers' trap and the lost soldiers shorten the march.
-        const losing = victims.length > 0 && !collapse;
+        const collapse = command.effect === "collapse" ? this.hazard.getCollapse() : null;
+        const swept = command.effect === "swept";
+        // Only soldiers who fall where they stand shorten the march.
+        const losing = victims.length > 0 && !collapse && !swept;
         this.move = {
             marchEnd: losing ? MARCH_END_LOSS : MARCH_END_SAFE,
             paths: movers.map((ally) => planPath(collapse ? "stay" : command.plan, ally.unit.home)),
             wading: command.plan === "river",
             ambushShown: false,
-            ambushCount: command.ambush && command.plan !== "bridge" ? this.hazard.getAmbushCount() : 0,
+            ambushCount: command.effect === "ambush" ? this.hazard.getAmbushCount() : 0,
+            swept: swept,
             duration: command.durationSeconds,
             elapsed: 0,
             movers: movers,
@@ -201,6 +215,10 @@ export class WarTableArmyController implements ArmyPort {
                 this.applyCrossing(unit, move.collapse, move.routes[victim], progress);
                 continue;
             }
+            if (isVictim && move.swept) {
+                this.applySweep(unit, move.paths[i], progress);
+                continue;
+            }
             const path = move.paths[i];
             const here = alongRoute(path, march);
             const stride = Math.max(1, Math.round(pathLength(path) / HOP_STRIDE_CM));
@@ -225,6 +243,30 @@ export class WarTableArmyController implements ArmyPort {
         }
         if (move.collapse) {
             this.hazard.setCollapse(collapseAmount(progress));
+        }
+    }
+
+    /** Wade in, get caught by the white water, then roll over, go under and drift downstream. */
+    private applySweep(unit: UnitHandle, path: Vec3Like[], progress: number): void {
+        const transform = unit.object.getTransform();
+        const side = unit.home.x < 0 ? -1 : 1;
+        // The first three points of the river route take the soldier to the water.
+        const entry = path.slice(0, 3);
+        const lane = entry[2].z;
+        const caught = point(side * CAUGHT_X, entry[2].y, lane);
+        if (progress < CAUGHT) {
+            const along = alongRoute(entry.concat([caught]), progress / CAUGHT);
+            transform.setLocalPosition(new vec3(along.x, along.y, along.z));
+            transform.setLocalRotation(quat.quatIdentity());
+            return;
+        }
+        const t = clamp01((progress - CAUGHT) / (1 - CAUGHT));
+        const bob = 0.35 * Math.sin(t * Math.PI * 7);
+        transform.setLocalPosition(new vec3(caught.x - side * 2 * t, caught.y - SWEPT_SINK_CM * t + bob, lane + SWEPT_CM * t * t));
+        const roll = (side * SWEPT_ROLL_DEG * clamp01(t * 2) * Math.PI) / 180;
+        transform.setLocalRotation(quat.angleAxis(t * Math.PI * 2.5, vec3.up()).multiply(quat.angleAxis(roll, vec3.forward())));
+        if (progress > SWEPT_FADE) {
+            unit.setAlpha(1 - clamp01((progress - SWEPT_FADE) / (1 - SWEPT_FADE)));
         }
     }
 

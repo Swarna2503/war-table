@@ -7,6 +7,23 @@
 
 export type General = "rao" | "meera"
 
+/**
+ * The one fixed story every scenario plays (the game's debug flag is set to it): Rao is the traitor,
+ * every round hides its A truth, Meera is right in round 1 and Rao in round 2, Rao, Meera, Rao speak
+ * first, and every claim uses its first wording.
+ */
+export const FIXED_STORY = {
+  traitor: "rao" as General,
+  truths: ["A", "A", "A"] as ("A" | "B")[],
+  right: ["meera", "rao"] as General[],
+  first: ["rao", "meera", "rao"] as General[],
+  wording: [
+    {rao: 0, meera: 0},
+    {rao: 0, meera: 0},
+    {rao: 0, meera: 0}
+  ]
+}
+
 export interface BriefRound {
   /** "Name|Sentence", in speaking order. */
   claims: string[]
@@ -52,23 +69,23 @@ export const VERDICT = {
   win: "Rao is caught.|The enemy paid him.|Your city stands.",
   lose: "Meera is jailed.|Rao opens the gates.|Your city falls."
 }
-/** What a general says in round 2 about being followed (trusted) or passed over (ignored). */
+/** What a general says in round 2 about being followed (trusted) or passed over (ignored): by name, never by role. */
 export const REACTIONS = {
-  rao: {trusted: "Your trust honors me, sire.", ignored: "You chose another, sire.|I await orders."},
+  rao: {trusted: "Good, sire!|Let us strike on.", ignored: "Another road, sire?|Mine was bolder."},
   meera: {trusted: "Thank you, my king.|I remain watchful.", ignored: "As you wish, sire.|I hope I'm wrong."}
 }
-/** Round 3: Meera first, then Rao, depending on whom round 2 followed. */
+/** Round 3 in the fixed story (snapped bridge): the general followed in round 2 first, keyed by whom it followed. */
 export const ROUND3_REACTIONS = {
-  rao: {meera: "Rao was right.|I missed the snapped post.", rao: "Trust me again, sire.|I won't fail you."},
-  meera: {meera: "I misjudged the bridge.|Forgive me, sire.", rao: "Meera nearly drowned|your army, sire."}
+  rao: {rao: "That bridge was broken.|My river road won!", meera: "I missed the snapped post.|Forgive me, sire."},
+  meera: {meera: "I misjudged the bridge.|Forgive me, sire.", rao: "Meera's bridge fell, sire.|Trust my sword."}
 }
 /** The reaction texts as "Name|line|line", in speaking order, after the given order last round. */
 export function reactionsAfter(followed: General, round: number = 2): string[] {
-  if (round === 3) {
-    return [`Meera|${ROUND3_REACTIONS[followed].meera}`, `Rao|${ROUND3_REACTIONS[followed].rao}`]
-  }
   const other: General = followed === "rao" ? "meera" : "rao"
   const name = (g: General) => (g === "rao" ? "Rao" : "Meera")
+  if (round === 3) {
+    return [followed, other].map((g) => `${name(g)}|${ROUND3_REACTIONS[followed][g]}`)
+  }
   return [`${name(followed)}|${REACTIONS[followed].trusted}`, `${name(other)}|${REACTIONS[other].ignored}`]
 }
 export const statusText = (soldiers: number, evidence: number, score: number) =>
@@ -102,11 +119,11 @@ export const ROUNDS: BriefRound[] = [
     badLine: "Ambush! 3 soldiers lost.",
     clueParts: ["r1_campSoldier", "r1_campFire"],
     evidence: "r1_campSoldier",
-    recap: "An enemy hid behind the tent.|Rao's claim was false.|Meera was right to wait.",
+    recap: "An enemy hid behind the tent.|Rao lied about the camp.|Meera was right to wait.",
     enemies: true
   },
   {
-    claims: ["Meera|The bridge is safe.|Use it.", "Rao|Walk through the river|instead."],
+    claims: ["Meera|The bridge is safe.|Use it.", "Rao|The river is safer.|Wade across."],
     banners: {rao: "Rao|Cross River", meera: "Meera|Use Bridge"},
     correct: "rao",
     goodLine: "Your army is safe.",
@@ -118,7 +135,7 @@ export const ROUNDS: BriefRound[] = [
     enemies: false
   },
   {
-    claims: ["Rao|My man holds the hill.|Go up.", "Meera|Go through the valley."],
+    claims: ["Rao|The hill is clear.|Go up.", "Meera|The valley is safe.|Go through it."],
     banners: {rao: "Rao|Take Hill", meera: "Meera|Take Valley"},
     correct: "meera",
     goodLine: "Your army is safe.",

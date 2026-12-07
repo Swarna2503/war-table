@@ -11,6 +11,25 @@ export const LOG_PREFIX = "[WarTable]";
 
 export type GeneralId = "rao" | "meera";
 
+/** Which of a round's two hidden truths is on the board. */
+export type Truth = "A" | "B";
+
+/** What happens to the army after a wrong order. */
+export type BadEffect = "ambush" | "hunger" | "collapse" | "swept";
+
+/** Everything drawn at random for one game. */
+export interface Story {
+    traitor: GeneralId;
+    /** One per round. */
+    truths: Truth[];
+    /** Who is right in rounds 1 and 2; in round 3 the loyal general always is. */
+    right: GeneralId[];
+    /** Who speaks first, one per round. */
+    first: GeneralId[];
+    /** Which of the three wordings (0..2) each general uses, one per round. */
+    wording: { rao: number; meera: number }[];
+}
+
 export type Phase =
     | "placing"
     | "opening"
@@ -86,8 +105,8 @@ export interface FlowSettings {
     timings: FlowTimings;
     startingSoldiers: number;
     lossPerBadOrder: number;
-    /** Debugging: this general is the traitor every game; null draws one at random. */
-    forcedTraitor: GeneralId | null;
+    /** Debugging and tests: the parts of the story to fix; null draws everything at random. */
+    forcedStory: () => Partial<Story> | null;
 }
 
 /** Subset of WarTableNarrationUI used by the flow. */
@@ -143,8 +162,8 @@ export interface ViewerPort {
 
 /** Round-specific terrain, occluders and clue on the board. */
 export interface BoardPort {
-    /** Dresses the traitor's man (round 3) in that general's colour. */
-    setTraitor(traitor: GeneralId): void;
+    /** Takes in a new game's story: the traitor's colour for the spy (round 3) and each round's hidden truth. */
+    setStory(story: Story): void;
     showRoundSet(roundIndex: number): void;
     hideRoundSet(): void;
     /** Shows or hides this round's big hiding pieces (tent, pine, boulder); the clue stays as it is. */
@@ -170,8 +189,8 @@ export interface MoveCommand {
     plan: MovePlan;
     /** Number of soldiers that fall, fade and are removed. */
     losses: number;
-    /** True when the round's trap springs (a bad order). */
-    ambush: boolean;
+    /** What the wrong order brings; null for a safe order. */
+    effect: BadEffect | null;
     durationSeconds: number;
 }
 

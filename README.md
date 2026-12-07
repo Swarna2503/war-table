@@ -22,12 +22,12 @@ The War Table is a short AR strategy and deduction game built for **Snap SPECS**
 
 The battlefield appears as a miniature world in front of you. Each round presents a new tactical decision, a hidden clue, and a choice between your two generals.
 
-Your task is to survive three rounds, uncover the truth, and identify the traitor.
+Your task is to survive three rounds, uncover the truth, and identify the traitor. Every game is drawn afresh, so memorising clues or lines does not help: you have to look.
 
 ### How to Play
 
 1. Read the story and instructions, then pinch **Begin**.
-2. Listen to Rao and Meera. Each general makes a claim about the battlefield.
+2. Listen to Rao and Meera. They give opposite orders, and either may speak first.
 3. Lean around the miniature terrain to investigate. The board stays anchored while you search.
 4. Find hidden clues and pinch them to collect evidence.
 5. Choose a general's order by pinching their banner.
@@ -38,13 +38,22 @@ You will receive a verdict, score, rank, and a recap explaining what each clue r
 
 ### The Three Rounds
 
-| Round | The Claim | What You Discover |
+| Round | The Question | What You Might Find Behind It |
 |---|---|---|
-| **1. The Camp** | "The enemy left the camp." | An enemy soldier is still hiding behind the tent. |
-| **2. The Bridge** | "The bridge is safe." | A snapped bridge support reveals the danger. A hidden saboteur offers bonus evidence. |
-| **3. The Hill** | "My man holds the hill." | A soldier behind the rock is signalling enemy forces. |
+| **1. The Camp** (tent) | March in, or wait? | An enemy crouching by a fire, or a cold abandoned camp with a dropped spear. |
+| **2. The River** (pine) | Use the bridge, or wade across? | A snapped bridge support, or a sound bridge and a sunken cart in white rapids. A hidden saboteur offers bonus points. |
+| **3. The Hill** (boulder) | Take the hill, or the valley? | The traitor's man and enemies waiting on the hill, or the traitor's man sending them down to the valley. |
 
 The clues are not placed in front of you. You must change your viewpoint to discover them.
+
+### What Changes Every Game
+
+- Who the traitor is.
+- What is hidden in each round.
+- Which general is right in rounds 1 and 2. A loyal general can be honestly wrong.
+- Who speaks first, and how each claim is worded.
+
+In round 3 the traitor always gives the wrong order, and the spy behind the boulder wears the traitor's colour.
 
 ### Scoring
 
@@ -164,10 +173,11 @@ The goal was not just to make a battlefield appear in AR, but to make players wa
 | Path | Description |
 |---|---|
 | `Assets/Scripts/WarTable*.ts` | Game flow, rules, rounds, placement, scene building, and UI |
-| `Assets/Scripts/WarTableRules.ts` | Game text, round definitions, and scoring |
+| `Assets/Scripts/WarTableRules.ts` | Game text, the random story draw, round definitions, and scoring |
+| `Assets/Scripts/WarTableRoundSets.ts` | The hidden scenes of each round, in both variants |
 | `Assets/Scripts/LeafTests/` | LEAF test scenarios |
 | `Assets/Scripts/WarTableAutoplay.ts` | Development-only autoplay for testing placement and panels |
-| `tools/check-detail-visibility.ts` | Checks that decoration does not change clue visibility |
+| `tools/check-detail-visibility.ts` | Checks that every hidden variant is unseen from the start and readable from the side |
 | `devpost/design-brief.md` | Design brief created during planning |
 | `devpost/audio-credits.md` | Sound source credits |
 
@@ -180,8 +190,9 @@ Autoplay is disabled by default.
 The project includes several ways to check the game beyond simply playing through it.
 
 - **Manual playtesting:** Played in the Lens Studio preview, including first-time players.
-- **Autoplay mode:** Runs complete games, moves the camera, and logs board and panel positions to help catch placement and clipping issues.
-- **Visibility checks:** Verify that clues are hidden from the starting position and become visible from approximately 30 cm to the side.
+- **Autoplay mode:** Runs complete games, moves the camera, and logs board and panel positions to help catch placement and clipping issues. Game `V` plays four fixed stories that cover every variant and checks claims, clue visibility, results, reactions and recaps.
+- **Debug story flag:** `DEBUG_STORY` in `WarTableLayout.ts` fixes any part of the random draw; the LEAF scenarios use it.
+- **Visibility checks:** Verify that both variants of every clue are hidden from the starting position and can be recognised from approximately 30 cm to the side.
 - **LEAF scenarios:** Test scenarios are included for the main game flows.
 
 The LEAF runner frequently timed out in my environment, so not all scenarios completed successfully.
@@ -195,7 +206,7 @@ This is an early version of the game, and there are a few things I haven't been 
 - Tested in Lens Studio preview only, not on physical SPECS hardware.
 - Comfort, readability, and hand-pinch interactions on real glasses are not yet verified.
 - The battlefield uses a virtual tabletop and does not detect a real physical table.
-- The rounds are scripted, and Rao is always the traitor in this version.
+- The three rounds and their two variants are scripted; each game only chooses among them.
 - Some sound cues, including ambience, marching, and splash sounds, are wired but silent. Only UI sounds currently play.
 
 ---
@@ -207,7 +218,7 @@ The current version establishes the core experience: investigate a miniature bat
 Future improvements could make the battlefield more unpredictable.
 
 - **AI generals:** Give each general independent motives, loyalty, and the ability to refuse orders.
-- **Random traitor:** Choose the traitor at the beginning of each game.
+- **More variants:** More hidden truths and rounds to draw from.
 - **Real-world tabletop placement:** Place the battlefield directly on a physical table.
 - **Voiced generals:** Give Rao and Meera distinct voices and personalities.
 

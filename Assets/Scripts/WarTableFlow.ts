@@ -17,6 +17,7 @@ import {
     OrdersView,
     Phase,
     PromptView,
+    Story,
     ViewerPort,
 } from "./WarTableContracts";
 import {
@@ -26,20 +27,18 @@ import {
     HINT_SECONDS,
     gameScript,
     GameScript,
-    pickTraitor,
+    drawStory,
     TOTAL_ROUNDS,
     endTitle,
     ScoreParts,
     EVIDENCE_FOUND,
     EVIDENCE_NEEDED,
     finalLines,
-    lostLine,
     ORDER_PROMPT,
     POINTS_ACCUSATION,
     POINTS_EVIDENCE,
     POINTS_SABOTEUR,
     POINTS_SAFE_ORDER,
-    recapTitle,
     RESULT_GOOD,
     roundLabel,
     RoundRules,
@@ -51,8 +50,8 @@ const NOTE_SECONDS = 1.6;
 
 export class WarTableFlow {
     private phase: Phase = "placing";
-    /** This game's story: who the traitor is and everything that follows from it. Re-drawn by newGame. */
-    private script!: GameScript;
+    /** This game's story and everything that follows from it. Drawn at Begin; null on the start screen. */
+    private script: GameScript | null = null;
     /** Index into the script's rounds; -1 before the first round. */
     private roundIndex: number = -1;
     private soldiers: number;
@@ -105,6 +104,7 @@ export class WarTableFlow {
         if (this.phase !== "opening") {
             return false;
         }
+        this.drawGame();
         this.enterRecenter(0);
         return true;
     }
@@ -248,7 +248,7 @@ export class WarTableFlow {
     private finishAccusation(general: GeneralId): void {
         // Leave the accusation before any view call so a second pinch is rejected.
         this.enterPhase("verdict");
-        const won = general === this.script.traitor;
+        const won = general === this.script!.traitor;
         this.lastChoice = general;
         this.won = won;
         this.proven = this.hasProof();
@@ -260,7 +260,7 @@ export class WarTableFlow {
         this.narration.hideAll();
         this.prompts.hideToast();
         this.board.hideRoundSet();
-        const verdict = won ? this.script.verdictWin : this.script.verdictLose;
+        const verdict = won ? this.script!.verdictWin : this.script!.verdictLose;
         this.endScreen.showEnd(verdict.title, verdict.body, false);
         this.prompts.showResultNext();
     }
@@ -309,7 +309,8 @@ export class WarTableFlow {
     private applyOrder(general: GeneralId): void {
         const rules = this.currentRound();
         const good = general === rules.correct;
-        const losses = good ? 0 : Math.min(this.settings.lossPerBadOrder, this.soldiers);
+        const cost = rules.badLosses === null ? this.settings.lossPerBadOrder : rules.badLosses;
+        const losses = good ? 0 : Math.min(cost, this.soldiers);
 
         this.lastChoice = general;
         print(`${LOG_PREFIX} order accepted: ${general} (${good ? "good" : "bad"}, losses ${losses})`);
@@ -317,12 +318,14 @@ export class WarTableFlow {
         this.recenterThen("movement", () => {
             this.orders.lockOrder(general);
             const durationSeconds = this.settings.timings.movement;
-            // The pine would hide the soldiers wading through the middle of the river.
-            this.board.setOccludersVisible(rules.plans[general] !== "river");
+            const plan = rules.plans[general];
+            const effect = good ? null : rules.badEffect;
+            // The pine would hide the soldiers wading the river or crossing a sound bridge.
+            this.board.setOccludersVisible(!(plan === "river" || (plan === "bridge" && effect !== "collapse")));
             this.army.beginMove({
-                plan: rules.plans[general],
+                plan: plan,
                 losses: losses,
-                ambush: !good,
+                effect: effect,
                 durationSeconds: durationSeconds,
             });
             this.startTimer(durationSeconds, () => this.enterResult(good, losses));
@@ -376,9 +379,14 @@ export class WarTableFlow {
         return this.won;
     }
 
-    /** Null until the first game starts. */
+    /** Null until a game has begun. */
     getTraitor(): GeneralId | null {
         return this.script ? this.script.traitor : null;
+    }
+
+    /** This game's draw; null on the start screen. */
+    getStory(): Story | null {
+        return this.script ? this.script.story : null;
     }
 
     /** The rules of the round on screen; undefined before round 1. */
@@ -389,9 +397,7 @@ export class WarTableFlow {
     /** Clears every trace of the previous game, then shows the start screen. */
     private newGame(): void {
         this.clearTimer();
-        this.script = gameScript(pickTraitor(this.settings.forcedTraitor));
-        print(`${LOG_PREFIX} new game: traitor ${this.script.traitor}${this.settings.forcedTraitor ? " (forced)" : ""}`);
-        this.board.setTraitor(this.script.traitor);
+        this.script = null;
         this.roundIndex = -1;
         this.soldiers = this.settings.startingSoldiers;
         this.lastChoice = null;
@@ -411,6 +417,15 @@ export class WarTableFlow {
         this.board.hideRoundSet();
         this.army.restoreAll();
         this.enterOpening();
+    }
+
+    /** Draws this game's story (or takes the forced one) and hands it to the board. */
+    private drawGame(): void {
+        const forced = this.settings.forcedStory();
+        const story = drawStory(forced);
+        this.script = gameScript(story);
+        print(`${LOG_PREFIX} new game${forced ? " (forced)" : ""}: ${JSON.stringify(story)}`);
+        this.board.setStory(story);
     }
 
     /** Untimed: waits for begin. */
@@ -454,7 +469,7 @@ export class WarTableFlow {
      * other. Neither says whether that order was right. Untimed: waits for nextClaim.
      */
     private enterReaction(index: 0 | 1): void {
-        const reaction = this.script.reactions(this.roundIndex, this.lastChoice as GeneralId)[index];
+        const reaction = this.script!.reactions(this.roundIndex, this.lastChoice as GeneralId)[index];
         this.enterPhase(index === 0 ? "reaction1" : "reaction2");
         this.narration.showClaim(reaction.general, reaction.sentence);
         this.prompts.showClaimNext();
@@ -490,7 +505,7 @@ export class WarTableFlow {
         this.board.setOccludersVisible(true);
         this.army.finishMove();
         this.orders.hideAll();
-        this.narration.showNarration(good ? RESULT_GOOD : lostLine(rules.badLead, losses));
+        this.narration.showNarration(good ? RESULT_GOOD : rules.badLine(losses));
         this.prompts.showResultNext();
         // The user may have turned during the movement: re-place the board (fade) for the current camera pose, so
         // board and result are centred together. The result panel is re-anchored in front of the camera by the same step.
@@ -519,7 +534,8 @@ export class WarTableFlow {
     private enterRecap(page: number): void {
         this.enterPhase("recap");
         this.recapPage = page;
-        this.endScreen.showEnd(recapTitle(page + 1), this.script.rounds[page].recap, false);
+        const rules = this.script!.rounds[page];
+        this.endScreen.showEnd(rules.recapTitle, rules.recap, false);
         this.prompts.showResultNext();
     }
 
@@ -538,7 +554,7 @@ export class WarTableFlow {
     }
 
     private currentRound(): RoundRules {
-        return this.script.rounds[this.roundIndex];
+        return this.script!.rounds[this.roundIndex];
     }
 
     /** The only place phase changes. Drops any pending timer and pinch prompt. */

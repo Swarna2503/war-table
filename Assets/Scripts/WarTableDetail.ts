@@ -3,7 +3,7 @@
  * Owns: pure decoration geometry that makes the board a miniature - table edge wood, grass tufts,
  *   small stones, dirt paths, tent poles, ropes and fabric seams, pine branch skirts, bridge
  *   planks and rope rails, fire logs, soft ground shadows, flags, and the shapes of the animated
- *   pieces (flame tongues, flags, smoke, ripples). Everything is WarTableRoot-local cm and made of
+ *   pieces (flame tongues, flags, ripples). Everything is WarTableRoot-local cm and made of
  *   the same convex solids as the rest.
  * Inputs: none.
  * Must not: touch the scene or any Lens API, or add anything the clues' hiding depends on. It is
@@ -449,22 +449,20 @@ export const FLAME_TONGUES: { solids: ColoredSolid[]; phase: number; speed: numb
 
 export const FIRE_FOOT: Vec3Like = point(FIRE_X, 0.4, FIRE_Z);
 
-/** Soft light on the ground around the fire: three rings [radius, alpha], warm orange. */
+/**
+ * Soft light on the ground around the fire: three rings [radius, alpha], warm orange. Small enough
+ * that none of it can be seen from the start zone: whether a fire burns is something to look for.
+ * (There is no smoke for the same reason: anything above about 3 cm here shows over the tent.)
+ */
 export const FIRE_GLOW_RINGS: { radius: number; alpha: number }[] = [
-    { radius: 2.2, alpha: 0.34 },
-    { radius: 3.4, alpha: 0.2 },
-    { radius: 4.6, alpha: 0.11 },
+    { radius: 1.3, alpha: 0.38 },
+    { radius: 1.7, alpha: 0.24 },
+    { radius: 2.1, alpha: 0.14 },
 ];
 export const FIRE_GLOW_RGB = [1.0, 0.55, 0.16];
 export function glowRing(radius: number, height: number): Solid {
     return prism("y", height, height + 0.01, octagon(FIRE_X, FIRE_Z, radius, radius * 0.92));
 }
-
-/** Smoke puffs: start above the flames, drift up and toward -x (away from the soldier), fade out. */
-export const SMOKE_COUNT = 8;
-export const SMOKE_SIZE = 0.42;
-export const SMOKE_RISE = 7.0;
-export const SMOKE_START: Vec3Like = point(FIRE_X - 0.1, 3.0, FIRE_Z + 0.1);
 
 // ---------------------------------------------------------------- Ripples ----
 
@@ -586,6 +584,8 @@ export interface RoundDecor {
     shadows: ColoredSolid[];
     /** Pieces that may swing with the bridge or lie on a hiding piece. */
     pieces: Piece[];
+    /** Pieces that dress what is hidden under one truth only. */
+    variants?: { A?: Piece[]; B?: Piece[] };
 }
 
 /** Round 1: an open meadow with a path to the tent door and one to the camp. */
@@ -611,11 +611,13 @@ function round1(): RoundDecor {
     return {
         ground: ground,
         shadows: shadows,
-        pieces: [
-            { id: "r1_tentDetail", solids: tentDetail() },
-            { id: "r1_dress_soldier", solids: dressFigure(1.7, 0, -13, 0.7, "steel") },
-            { id: "r1_dress_fire", solids: fireLogs() },
-        ],
+        pieces: [{ id: "r1_tentDetail", solids: tentDetail() }],
+        variants: {
+            A: [
+                { id: "r1_dress_soldier", solids: dressFigure(1.7, 0, -13, 0.7, "steel") },
+                { id: "r1_dress_fire", solids: fireLogs() },
+            ],
+        },
     };
 }
 
@@ -672,13 +674,17 @@ function round3(): RoundDecor {
     return {
         ground: ground.concat(left, right, front, pebbles, boulderFoot()),
         shadows: shadows,
-        pieces: [
-            // Hiders' x positions match hider(): -1.2, 1.15, 3.5 at z = -14; Rao's man stands at -3.55 with longer legs.
-            heroDress("r3_dress_enemy1", -1.2, -14, "steel"),
-            heroDress("r3_dress_enemy2", 1.15, -14, "steel"),
-            heroDress("r3_dress_enemy3", 3.5, -14, "steel"),
-            { id: "r3_dress_scout", solids: dressFigure(-3.55, HILL_TOP, -14, 1.15, "trim") },
-        ],
+        pieces: [],
+        variants: {
+            // Hiders' x positions match hider(): -1.2, 1.15, 3.5 at z = -14; the traitor's man stands at -3.55 with longer legs.
+            A: [
+                heroDress("r3_dress_enemy1", -1.2, -14, "steel"),
+                heroDress("r3_dress_enemy2", 1.15, -14, "steel"),
+                heroDress("r3_dress_enemy3", 3.5, -14, "steel"),
+                { id: "r3_dress_scout", solids: dressFigure(-3.55, HILL_TOP, -14, 1.15, "trim") },
+            ],
+            B: [{ id: "r3_dress_signal", solids: dressFigure(-3.55, HILL_TOP, -14, 1.15, "trim") }],
+        },
     };
 }
 

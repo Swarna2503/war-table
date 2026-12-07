@@ -5,8 +5,9 @@
  * Inputs: none (layout is an invariant, not an Inspector knob).
  * Must not: touch the scene or any Lens API, or hold rules or copy.
  *
- * Invariants to re-check with WarTableVisibility after any change (the harness
- * used to tune them tested the 8 cm start zone's cube corners, edges and faces):
+ * Each round has two variants (truths A and B) behind the same hiding piece.
+ * Invariants to re-check with tools/check-detail-visibility after any change (it tests
+ * the 8 cm start zone's cube corners, edges and faces), for both variants:
  * - every clue part is fully hidden from every eye within 8 cm of the starting eye
  *   (head height included) and obvious from at least one reveal eye 30 cm to the
  *   side (rounds 1 and 2: both sides; round 3: both sides, every figure >= 0.9).
@@ -18,7 +19,8 @@
  *   button (y' < 13 in the middle);
  * - nothing sits at z > 9 with |x| > 13 (near corners are out of view).
  */
-import { box, CluePart, ColoredSolid, ColorKey, Piece, point, prism, RoundSet, Swing, taper } from "./WarTableLayout";
+import { box, CluePart, ColoredSolid, ColorKey, Piece, point, prism, RoundScene, RoundSet, Swing, taper } from "./WarTableLayout";
+import type { Truth } from "./WarTableContracts";
 
 /** Colour-tagged prism along z from an [x, y] profile. */
 function slab(color: ColorKey, z0: number, z1: number, profile: number[][]): ColoredSolid {
@@ -79,9 +81,28 @@ const TENT: ColoredSolid[] = [
     slab("tentTrim", 16.58, 16.7, [[0.7, 0], [3.5, 0], [0, 8.4]]),
 ];
 
-const ROUND_1: RoundSet = {
+/** Variant B: a cold, abandoned camp. Ash and burnt logs in a stone ring, and a spear dropped beside it. */
+const COLD_CAMP: ColoredSolid[] = [
+    // A pale ash heap and two burnt logs with grey ends crossed over it: no flame and no light.
+    { solid: prism("y", 0, 0.55, octagon(-1.8, -13, 1.25, 1.0), octagon(-1.8, -13, 1.0, 0.8)), color: "stone" },
+    { solid: prism("y", 0.55, 1.15, octagon(-1.8, -13, 0.85, 0.65), octagon(-1.8, -13, 0.3, 0.25)), color: "trim" },
+    slab("woodDark", -13.25, -12.75, [[-3.1, 0.35], [-0.7, 1.15], [-0.85, 1.6], [-3.2, 0.8]]),
+    slab("woodDark", -13.35, -12.65, [[-3.0, 1.25], [-0.75, 0.35], [-0.65, 0.8], [-2.9, 1.7]]),
+    block("trim", -3.25, -3.05, 0.4, 0.8, -13.25, -12.75),
+    block("trim", -0.75, -0.55, 0.4, 0.8, -13.35, -12.65),
+    block("rock", -3.2, -2.8, 0, 0.7, -12.4, -12.0),
+    block("rock", -0.9, -0.5, 0, 0.7, -12.35, -11.95),
+    // The dropped spear: its head propped on a stone, with a broad white point and a long red pennant.
+    block("rock", 2.1, 3.0, 0, 1.2, -12.9, -12.1),
+    slab("freshWood", -12.65, -12.15, [[-0.5, 0], [3.0, 1.5], [2.8, 2.0], [-0.65, 0.5]]),
+    slab("trim", -12.75, -12.05, [[2.7, 1.2], [3.5, 1.15], [4.05, 2.35], [2.6, 2.4]]),
+    slab("enemy", -12.8, -12.0, [[1.2, 1.1], [2.5, 1.7], [2.3, 2.9], [1.5, 2.2]]),
+];
+
+const ROUND_1: RoundScene = {
     terrain: [],
     occluders: [{ id: "r1_tent", solids: TENT }],
+    variants: { A: {
     clueParts: [
         {
             // Crouching: shorter legs, same torso and head as the army, spear upright.
@@ -106,6 +127,19 @@ const ROUND_1: RoundSet = {
     evidenceId: "r1_campSoldier",
     tick: point(1.3, 7.0, -12),
     ambushSpots: [point(-7.6, 0, 14.8), point(7.6, 0, 14.8), point(10.8, 0, 14.8)],
+    }, B: {
+    clueParts: [
+        {
+            id: "r1_coldCamp",
+            bounds: box(0.4, 1.45, -12.9, 7.4, 2.9, 2.1),
+            solids: COLD_CAMP,
+        },
+    ],
+    evidenceId: "r1_coldCamp",
+    tick: point(0.6, 5.0, -12),
+    // Marching in is safe and waiting only costs time: nobody comes out.
+    ambushSpots: [],
+    } },
 };
 
 // ------------------------------------------ Round 2: bridge over a river ----
@@ -245,6 +279,65 @@ function crouchedSaboteur(cx: number, cz: number): ColoredSolid[] {
     ];
 }
 
+/** Variant B: the middle of a sound bridge, the same deck, rails and a standing support. */
+function soundSpan(): ColoredSolid[] {
+    const solids = deck(-2.4, 2.4);
+    for (const z of [-12.25, -9.75]) {
+        for (const x of [-1.8, 0, 1.8]) {
+            solids.push(block("pole", x - 0.11, x + 0.11, 3.95, 4.95, z - 0.11, z + 0.11));
+        }
+        solids.push(block("rope", -2.4, 2.4, 4.62, 4.72, z - 0.05, z + 0.05));
+        solids.push(block("rope", -2.4, 2.4, 4.3, 4.38, z - 0.05, z + 0.05));
+    }
+    solids.push(block("wood", -0.6, 0.6, 0, 3.0, -11.6, -10.4));
+    return solids;
+}
+
+/** Eight-sided wheel standing in the x-y plane, with a pale hub and two spokes. */
+function wheel(cx: number, cy: number, r: number, z: number): ColoredSolid[] {
+    return [
+        slab("plank", z - 0.2, z + 0.2, octagon(cx, cy, r, r)),
+        slab("woodDark", z + 0.2, z + 0.25, octagon(cx, cy, r * 0.68, r * 0.68)),
+        block("freshWood", cx - r * 0.66, cx + r * 0.66, cy - 0.12, cy + 0.12, z + 0.25, z + 0.3),
+        block("freshWood", cx - 0.12, cx + 0.12, cy - r * 0.66, cy + r * 0.66, z + 0.25, z + 0.3),
+        block("steel", cx - 0.22, cx + 0.22, cy - 0.22, cy + 0.22, z + 0.3, z + 0.4),
+    ];
+}
+
+/** A cart sunk in the river: a tilted bed half under water, one wheel up and its shaft in the air. */
+const CART: ColoredSolid[] = ([
+    slab("plank", -9.45, -8.35, [[-1.6, 0.1], [1.5, 0.1], [1.5, 2.4], [-1.6, 1.3]]),
+    slab("freshWood", -8.35, -8.25, [[-1.6, 1.0], [1.5, 2.1], [1.5, 2.4], [-1.6, 1.3]]),
+    slab("freshWood", -9.5, -9.2, [[-1.65, 1.3], [1.55, 2.4], [1.55, 2.8], [-1.65, 1.7]]),
+    // Shaft sticking up out of the water.
+    slab("freshWood", -9.0, -8.7, [[-1.5, 1.0], [-2.6, 3.1], [-2.3, 3.3], [-1.2, 1.25]]),
+] as ColoredSolid[]).concat(wheel(0.9, 2.15, 1.4, -8.05));
+
+/** One breaking wave of the rapids: a pale blue base under a tall white crest. */
+function wave(cx: number, cz: number, w: number, h: number): ColoredSolid[] {
+    return [
+        slab("foam", cz - 0.35, cz + 0.35, [[cx - w, 0.12], [cx + w, 0.12], [cx + w * 0.3, h]]),
+        slab("trim", cz - 0.2, cz + 0.4, [[cx - w * 0.45, h * 0.4], [cx + w * 0.75, h * 0.35], [cx + w * 0.3, h + 0.15]]),
+        block("trim", cx - w * 0.6, cx - w * 0.3, h * 0.9, h * 0.9 + 0.3, cz - 0.15, cz + 0.15),
+    ];
+}
+
+/** White water below the cart, with two wet boulders. */
+const RAPIDS: ColoredSolid[] = ([] as ColoredSolid[]).concat(
+    wave(-2.35, -4.9, 0.85, 1.7),
+    wave(-0.8, -4.4, 0.95, 1.2),
+    wave(0.8, -4.2, 0.8, 1.0),
+    wave(2.3, -4.8, 0.95, 1.8),
+    wave(-1.7, -6.6, 0.85, 1.6),
+    wave(0.2, -6.0, 0.95, 1.1),
+    wave(1.9, -6.7, 0.85, 1.4),
+    [
+        { solid: prism("y", 0.1, 1.5, octagon(-3.0, -6.0, 0.6, 0.55), octagon(-3.0, -6.0, 0.3, 0.25)), color: "rock" },
+        { solid: prism("y", 0.1, 1.2, octagon(3.15, -5.9, 0.5, 0.45), octagon(3.15, -5.9, 0.25, 0.2)), color: "stone" },
+        { solid: prism("y", 0.12, 0.25, octagon(0.1, -5.6, 3.4, 2.2)), color: "trim" },
+    ]
+);
+
 const SABOTEUR: CluePart = {
     id: "r2_saboteur",
     bounds: box(SABOTEUR_X - 0.5, 1.4, SABOTEUR_Z, 2.5, 2.8, 1.2),
@@ -252,12 +345,15 @@ const SABOTEUR: CluePart = {
     solids: crouchedSaboteur(SABOTEUR_X, SABOTEUR_Z),
 };
 
-const ROUND_2: RoundSet = {
+const ROUND_2: RoundScene = {
     terrain: [
         { id: "r2_river", solids: RIVER } as Piece,
         { id: "r2_bush", solids: BUSH } as Piece,
     ].concat(BRIDGE_PIECES),
     occluders: [{ id: "r2_pine", solids: PINE }],
+    bonus: SABOTEUR,
+    bonusTick: point(SABOTEUR_X + 0.1, 7.6, SABOTEUR_Z + 0.5),
+    variants: { A: {
     clueParts: [
         {
             // Splintered end of the deck on the left of the gap.
@@ -298,11 +394,24 @@ const ROUND_2: RoundSet = {
     ],
     evidenceId: "r2_brokenSupport",
     tick: point(0.9, 4.6, -10),
-    bonus: SABOTEUR,
-    bonusTick: point(SABOTEUR_X + 0.1, 7.6, SABOTEUR_Z + 0.5),
     ambushSpots: [],
     // Clear of the pine as far as the spans allow, so the fall is seen from the start.
     collapse: { riderX: [8.4, 6.2], deckY: 3.6, z: -11, endX: 13.8, left: LEFT_SPAN, right: RIGHT_SPAN },
+    }, B: {
+    clueParts: [
+        {
+            id: "r2_cart",
+            bounds: box(-0.2, 1.8, -8.6, 5.1, 3.5, 2.0),
+            pinch: box(0, 1.9, -6.8, 7.2, 4.0, 5.4),
+            solids: CART,
+        },
+        { id: "r2_rapids", bounds: box(0.05, 1.05, -5.6, 7.5, 1.9, 4.4), solids: RAPIDS },
+        { id: "r2_soundSpan", bounds: box(0, 2.5, -11, 4.8, 5.0, 2.8), solids: soundSpan() },
+    ],
+    evidenceId: "r2_cart",
+    tick: point(0, 6.4, -7.5),
+    ambushSpots: [],
+    } },
 };
 
 // -------------------------------------------- Round 3: rock on the hill ----
@@ -358,12 +467,32 @@ const VALLEY_ROAD: ColoredSolid[] = [
     block("stone", 12.6, 19.6, 0, 0.06, -14, 10.5),
 ];
 
-const ROUND_3: RoundSet = {
+/** Variant B: a red soldier striding toward the valley (+x), face and levelled spear turned that way. */
+function valleyRunner(id: string, cx: number) {
+    return {
+        id: id,
+        bounds: box(cx + 0.35, HILL_TOP + 2.0, HIDING_Z + 0.2, 2.6, 4.0, 2.0),
+        solids: [
+            // Legs apart in a stride, torso and head leaning the way he goes.
+            slab("enemy", HIDING_Z - 0.45, HIDING_Z + 0.45, [[cx - 0.9, HILL_TOP], [cx - 0.35, HILL_TOP], [cx + 0.1, HILL_TOP + 1.2], [cx - 0.4, HILL_TOP + 1.2]]),
+            slab("enemy", HIDING_Z - 0.45, HIDING_Z + 0.45, [[cx + 0.45, HILL_TOP], [cx + 1.0, HILL_TOP], [cx + 0.3, HILL_TOP + 1.2], [cx - 0.2, HILL_TOP + 1.2]]),
+            slab("enemy", HIDING_Z - 0.7, HIDING_Z + 0.7, [[cx - 0.65, HILL_TOP + 1.15], [cx + 0.65, HILL_TOP + 1.15], [cx + 1.05, HILL_TOP + 2.85], [cx - 0.25, HILL_TOP + 2.85]]),
+            slab("skin", HIDING_Z - 0.5, HIDING_Z + 0.5, [[cx - 0.05, HILL_TOP + 2.85], [cx + 1.0, HILL_TOP + 2.85], [cx + 1.2, HILL_TOP + 3.35], [cx + 0.15, HILL_TOP + 3.35]]),
+            slab("steel", HIDING_Z - 0.52, HIDING_Z + 0.52, [[cx + 0.0, HILL_TOP + 3.35], [cx + 1.1, HILL_TOP + 3.35], [cx + 1.2, HILL_TOP + 3.75], [cx + 0.2, HILL_TOP + 3.75]]),
+            // Spear levelled at the valley.
+            slab("plank", HIDING_Z + 0.75, HIDING_Z + 0.97, [[cx - 0.7, HILL_TOP + 2.35], [cx + 1.1, HILL_TOP + 1.65], [cx + 1.18, HILL_TOP + 1.9], [cx - 0.62, HILL_TOP + 2.6]]),
+            slab("trim", HIDING_Z + 0.72, HIDING_Z + 1.0, [[cx + 1.02, HILL_TOP + 1.4], [cx + 1.65, HILL_TOP + 1.45], [cx + 1.25, HILL_TOP + 2.15]]),
+        ] as ColoredSolid[],
+    };
+}
+
+const ROUND_3: RoundScene = {
     terrain: [
         { id: "r3_hill", solids: HILL },
         { id: "r3_valleyRoad", solids: VALLEY_ROAD },
     ],
     occluders: [{ id: "r3_rock", solids: ROCK }],
+    variants: { A: {
     clueParts: [
         {
             // The traitor's man, all in the traitor's colour, standing and pointing the others toward the path.
@@ -383,7 +512,34 @@ const ROUND_3: RoundSet = {
     tick: point(-2.65, HILL_TOP + 7.4, HIDING_Z + 1),
     // Beside and in front of the rock, on the front of the hill.
     ambushSpots: [point(-8.4, HILL_TOP, 13), point(8.4, HILL_TOP, 13), point(0, HILL_TOP, 12.8)],
+    }, B: {
+    clueParts: [
+        {
+            // The traitor's man, standing at the other end and pointing down to the valley.
+            id: "r3_signal",
+            traitorColors: true,
+            bounds: box(-2.9, HILL_TOP + 2.15, HIDING_Z, 3.2, 4.3, 1.4),
+            solids: figure("team", -3.55, HILL_TOP, HIDING_Z, 1.15).concat([
+                // Pointing arm, held out and sloping down toward the valley.
+                slab("team", HIDING_Z + 0.1, HIDING_Z + 0.6, [[-2.65, 3.75], [-1.55, 2.85], [-1.3, 3.25], [-2.65, 4.35]]),
+            ]),
+        },
+        valleyRunner("r3_runner1", -0.75),
+        valleyRunner("r3_runner2", 1.45),
+        valleyRunner("r3_runner3", 3.55),
+    ],
+    evidenceId: "r3_signal",
+    tick: point(-2.9, HILL_TOP + 7.4, HIDING_Z + 1),
+    // In the valleys beside the hill, on the roads the army takes.
+    ambushSpots: [point(13.4, 0, -12.6), point(19.0, 0, -13.4), point(-13.4, 0, -12.6)],
+    } },
 };
 
 /** Index = round index. */
-export const ROUND_SETS: RoundSet[] = [ROUND_1, ROUND_2, ROUND_3];
+export const ROUND_SCENES: RoundScene[] = [ROUND_1, ROUND_2, ROUND_3];
+
+/** One round as it is on the board under `truth`. */
+export function roundSet(roundIndex: number, truth: Truth): RoundSet {
+    const scene = ROUND_SCENES[roundIndex];
+    return Object.assign({}, scene, scene.variants[truth]);
+}

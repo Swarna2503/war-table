@@ -8,7 +8,7 @@
  * Must not: touch the scene or any Lens API. The scene builder renders these
  *   solids and WarTableVisibility ray-tests the same ones.
  */
-import type { GeneralId, MovePlan, Vec3Like } from "./WarTableContracts";
+import type { GeneralId, MovePlan, Story, Vec3Like } from "./WarTableContracts";
 
 /** Axis-aligned box. */
 export interface BoxSolid {
@@ -164,26 +164,34 @@ export interface CluePart extends Piece {
     pinch?: BoxSolid;
 }
 
-/** Everything that appears only during one round. */
-export interface RoundSet {
-    /** Low ground features (river, bridge deck, hill). */
-    terrain: Piece[];
-    /** Large pieces that hide the clue from the starting view. */
-    occluders: Piece[];
+/** What lies hidden behind a round's hiding piece under one of its two truths. */
+export interface RoundVariant {
     clueParts: CluePart[];
     /** The clue part a pinch marks as evidence. */
     evidenceId: string;
     /** Centre of the small tick shown above the evidence clue once it is marked. */
     tick: Vec3Like;
-    /** The same for the bonus clue. */
-    bonusTick?: Vec3Like;
-    /** An optional extra clue (the saboteur): hidden like the others, worth points, not evidence. */
-    bonus?: CluePart;
     /** Feet positions where red soldiers appear after a bad order; empty for none. */
     ambushSpots: Vec3Like[];
     /** Set when a bad order brings the crossing down under the soldiers lost to it. */
     collapse?: Collapse;
 }
+
+/** Everything of one round that is the same under both truths. */
+export interface RoundScene {
+    /** Low ground features (river, bridge deck, hill). */
+    terrain: Piece[];
+    /** Large pieces that hide the clue from the starting view. */
+    occluders: Piece[];
+    /** An optional extra clue (the saboteur): hidden like the others, worth points, not evidence. */
+    bonus?: CluePart;
+    /** The same as `tick`, for the bonus clue. */
+    bonusTick?: Vec3Like;
+    variants: { A: RoundVariant; B: RoundVariant };
+}
+
+/** One round as it is on the board: the shared scene with one variant. */
+export interface RoundSet extends RoundScene, RoundVariant {}
 
 export interface ArmySlot {
     id: string;
@@ -559,13 +567,17 @@ export const EYES = {
 };
 
 /**
- * DEV TOOL (see WarTableAutoplay): set game to "A", "B", "C" or "D" to autoplay that scripted game in the preview.
+ * DEV TOOL (see WarTableAutoplay): set game to "A".."E" or "V" (four fixed stories, self-checking) to autoplay in the preview.
  * "" (the default) is off. Must be "" in anything submitted or shipped.
  */
 export const AUTOPLAY = { game: "" };
 
-/** DEBUG ONLY: "rao" or "meera" forces the traitor every game; "" (ship this) draws one at random. */
-export const DEBUG_TRAITOR: { force: "" | "rao" | "meera" } = { force: "" };
+/**
+ * DEBUG ONLY (LEAF tests and autoplay set it while they run): the parts of the story to fix for every
+ * game begun afterwards, for example { traitor: "rao", truths: ["B", "B", "B"] }. null (ship this)
+ * draws everything at random.
+ */
+export const DEBUG_STORY: { force: Partial<Story> | null } = { force: null };
 
 /** Every text panel, banner and button is drawn at this fraction of its authored size. */
 export const UI_SCALE = 0.75;
@@ -590,10 +602,15 @@ export const RIVER_HALF_WIDTH = 9.5;
 /** Height of the hill top (see WarTableRoundSets). */
 export const HILL_HEIGHT = 1.1;
 
+/** The bridge's line and deck height, and how far from the middle its ends are (see WarTableRoundSets). */
+const BRIDGE_Z = -11;
+const BRIDGE_DECK_Y = 3.65;
+const BRIDGE_END_X = 13.8;
+
 /**
  * The walk of the soldier standing at `home`, as points from home to the
  * destination. Rows are told apart by depth, columns by distance from the middle.
- * "bridge" routes belong to the collapse and are built by the army controller.
+ * "bridge" is the crossing of a sound bridge; a collapsing one is walked by the army controller.
  */
 export function planPath(plan: MovePlan, home: Vec3Like): Vec3Like[] {
     const side = home.x < 0 ? -1 : 1;
@@ -625,6 +642,18 @@ export function planPath(plan: MovePlan, home: Vec3Like): Vec3Like[] {
                 point(-side * RIVER_HALF_WIDTH, WADE_Y, z),
                 point(-side * bank, 0, z),
                 point(-home.x, 0, z),
+            ];
+        }
+        case "bridge": {
+            // Up one end, over the deck (a lane apart from whoever crosses the other way) and down to the far side.
+            const z = BRIDGE_Z + side * 0.4;
+            return [
+                home,
+                point(side * BRIDGE_END_X, 0, z),
+                point(side * (BRIDGE_END_X - 1.2), BRIDGE_DECK_Y, z),
+                point(-side * (BRIDGE_END_X - 1.2), BRIDGE_DECK_Y, z),
+                point(-side * BRIDGE_END_X, 0, z),
+                point(-home.x, 0, home.z),
             ];
         }
         default:

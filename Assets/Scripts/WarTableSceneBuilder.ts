@@ -9,12 +9,13 @@
  */
 import { TargetingMode } from "InteractionKit.lspkg/Core/Interactor/Interactor";
 import { Interactable } from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable";
-import { GeneralId, BoardPort, HazardPort, LOG_PREFIX, UnitHandle, Vec3Like } from "./WarTableContracts";
+import { GeneralId, BoardPort, HazardPort, LOG_PREFIX, Story, Truth, UnitHandle, Vec3Like } from "./WarTableContracts";
 import {
     AMBUSH_SLOTS,
     ARMY_SLOTS,
     ArmySlot,
     Collapse,
+    BoxSolid,
     CluePart,
     ColoredSolid,
     ColorKey,
@@ -25,6 +26,7 @@ import {
     GENERAL_HEAD_PIVOT,
     GENERALS,
     Piece,
+    RoundSet,
     SOLDIER_PARTS,
     solidFaces,
     Swing,
@@ -33,7 +35,7 @@ import {
     TABLETOP_NAME,
     TICK,
 } from "./WarTableLayout";
-import { ROUND_SETS } from "./WarTableRoundSets";
+import { ROUND_SCENES, roundSet } from "./WarTableRoundSets";
 import {
     FIRE_FOOT,
     FIRE_GLOW_RGB,
@@ -48,9 +50,6 @@ import {
     glowRing,
     RIPPLES,
     ROUND_DECOR,
-    SMOKE_COUNT,
-    SMOKE_SIZE,
-    SMOKE_START,
     SOLDIER_SHADOW,
     tableEdge,
     backdrop,
@@ -58,7 +57,7 @@ import {
 } from "./WarTableDetail";
 import { box } from "./WarTableLayout";
 
-/** A translucent piece (smoke, soft light) whose strength is set every frame by the idle motion. */
+/** A translucent piece (soft light) whose strength is set every frame by the idle motion. */
 export interface GlowHandle {
     material: Material;
     rgb: number[];
@@ -72,7 +71,6 @@ export interface LivingParts {
     flags: SceneObject[][];
     flames: { object: SceneObject; phase: number; speed: number }[];
     fireGlow: GlowHandle[];
-    smoke: { object: SceneObject; glow: GlowHandle }[];
     ripples: { object: SceneObject; x: number; z0: number; length: number; speed: number }[];
 }
 
@@ -175,6 +173,10 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
 
     private content: SceneObject | null = null;
     private roundGroups: SceneObject[] = [];
+    /** Per round, the group of everything hidden under each truth; only this game's is enabled. */
+    private variantGroups: { A: SceneObject; B: SceneObject }[] = [];
+    /** Each round's hidden truth in this game. */
+    private truths: Truth[] = ["A", "A", "A"];
     private clueObjects: { id: string; object: SceneObject }[] = [];
     /** One copy per general of each piece worn in the traitor's colour; only the traitor's is enabled. */
     private traitorLooks: { general: GeneralId; object: SceneObject }[] = [];
@@ -193,8 +195,9 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     private textures: { [name: string]: Texture | null } = {};
     private glows: { handle: GlowHandle; alpha: number }[] = [];
     private fadeLevel = 1;
-    private living: LivingParts = { soldierBodies: [], generalHeads: [], flags: [], flames: [], fireGlow: [], smoke: [], ripples: [] };
+    private living: LivingParts = { soldierBodies: [], generalHeads: [], flags: [], flames: [], fireGlow: [], ripples: [] };
     private evidenceTicks: SceneObject[] = [];
+    private evidenceTargets: SceneObject[] = [];
     private saboteurTicks: (SceneObject | null)[] = [];
     /** Called with the round index when the player pinches that round's evidence clue. */
     onEvidencePinched: ((roundIndex: number) => void) | null = null;
@@ -260,12 +263,23 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         }
     }
 
-    /** Dresses the traitor's man in that general's colour. */
-    setTraitor(traitor: GeneralId): void {
+    /** Takes in a new game: the spy wears the traitor's colour, and each round hides this game's truth. */
+    setStory(story: Story): void {
         for (let i = 0; i < this.traitorLooks.length; i++) {
-            this.traitorLooks[i].object.enabled = this.traitorLooks[i].general === traitor;
+            this.traitorLooks[i].object.enabled = this.traitorLooks[i].general === story.traitor;
         }
-        print(LOG_PREFIX + " traitor's man wears " + traitor + "'s colour");
+        this.truths = story.truths.slice();
+        for (let i = 0; i < this.variantGroups.length; i++) {
+            this.variantGroups[i].A.enabled = this.truths[i] === "A";
+            this.variantGroups[i].B.enabled = this.truths[i] === "B";
+            this.placeEvidence(i);
+        }
+        print(LOG_PREFIX + " board: spy wears " + story.traitor + "'s colour, truths " + this.truths.join(""));
+    }
+
+    /** The round on the board as this game has it, or null while none is shown. */
+    getRoundSet(): RoundSet | null {
+        return this.roundIndex < 0 ? null : roundSet(this.roundIndex, this.truths[this.roundIndex]);
     }
 
     showRoundSet(roundIndex: number): void {
@@ -283,17 +297,17 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         if (saboteurTick) {
             saboteurTick.enabled = false;
         }
-        this.placeAmbush(ROUND_SETS[roundIndex].ambushSpots);
+        this.placeAmbush(roundSet(roundIndex, this.truths[roundIndex]).ambushSpots);
         this.setCollapse(0);
     }
 
     getAmbushCount(): number {
-        const set = ROUND_SETS[this.roundIndex];
+        const set = this.getRoundSet();
         return set ? set.ambushSpots.length : 0;
     }
 
     getCollapse(): Collapse | null {
-        const set = ROUND_SETS[this.roundIndex];
+        const set = this.getRoundSet();
         return set && set.collapse ? set.collapse : null;
     }
 
@@ -427,12 +441,19 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             for (let j = 0; j < decor.pieces.length; j++) {
                 this.createRoundPiece(i, decor.pieces[j], group, materials);
             }
+            for (const truth of ["A", "B"] as Truth[]) {
+                const pieces = (decor.variants && decor.variants[truth]) || [];
+                for (let j = 0; j < pieces.length; j++) {
+                    this.createRoundPiece(i, pieces[j], this.variantGroups[i][truth], materials);
+                }
+            }
         }
-        this.buildCampFireLife(this.roundGroups[0], materials);
+        // Only round 1's variant A has a burning fire.
+        this.buildCampFireLife(this.variantGroups[0].A, materials);
         this.buildRiverRipples(this.roundGroups[1], materials);
     }
 
-    /** Flickering flame tongues, a soft orange light on the ground and rising smoke at the camp fire. */
+    /** Flickering flame tongues and a soft orange light on the ground at the camp fire. */
     private buildCampFireLife(group: SceneObject, materials: Map<string, Material>): void {
         for (let i = 0; i < FLAME_TONGUES.length; i++) {
             const tongue = FLAME_TONGUES[i];
@@ -449,15 +470,6 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
             const handle = this.createGlow(FIRE_GLOW_RGB, ring.alpha);
             visual.mainMaterial = handle.material;
             this.living.fireGlow.push(handle);
-        }
-        for (let i = 0; i < SMOKE_COUNT; i++) {
-            const object = this.createChild("Smoke" + i, group);
-            object.getTransform().setLocalPosition(this.toVec3(SMOKE_START));
-            const visual = object.createComponent("Component.RenderMeshVisual");
-            visual.mesh = this.createMesh(solidFaces(box(0, 0, 0, SMOKE_SIZE, SMOKE_SIZE, SMOKE_SIZE)), 0);
-            const handle = this.createGlow([0.92, 0.88, 0.84], 0);
-            visual.mainMaterial = handle.material;
-            this.living.smoke.push({ object: object, glow: handle });
         }
     }
 
@@ -486,35 +498,40 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
     }
 
     private buildRoundSets(parent: SceneObject, materials: Map<string, Material>): void {
-        for (let i = 0; i < ROUND_SETS.length; i++) {
-            const set = ROUND_SETS[i];
+        for (let i = 0; i < ROUND_SCENES.length; i++) {
+            const scene = ROUND_SCENES[i];
             const group = this.createChild("RoundSet" + (i + 1), parent);
             group.enabled = false;
             this.roundGroups.push(group);
 
-            const scenery = set.terrain.concat(set.occluders);
+            const scenery = scene.terrain.concat(scene.occluders);
             this.occluderObjects.push([]);
             for (let j = 0; j < scenery.length; j++) {
                 const piece = this.createRoundPiece(i, scenery[j], group, materials);
-                if (j >= set.terrain.length) {
+                if (j >= scene.terrain.length) {
                     this.occluderObjects[i].push(piece);
                 }
             }
-            for (let j = 0; j < set.clueParts.length; j++) {
-                const part = set.clueParts[j];
-                const object = this.createRoundPiece(i, part, group, materials);
-                this.clueObjects.push({ id: part.id, object: object });
-                if (part.id === set.evidenceId) {
-                    this.createPinchTarget("evidenceR" + (i + 1), part, group, () => this.onEvidencePinched && this.onEvidencePinched(i));
+            const variants = { A: this.createChild("VariantA", group), B: this.createChild("VariantB", group) };
+            this.variantGroups.push(variants);
+            for (const truth of ["A", "B"] as Truth[]) {
+                variants[truth].enabled = truth === "A";
+                const parts = scene.variants[truth].clueParts;
+                for (let j = 0; j < parts.length; j++) {
+                    const object = this.createRoundPiece(i, parts[j], variants[truth], materials);
+                    this.clueObjects.push({ id: parts[j].id, object: object });
                 }
             }
-            this.evidenceTicks.push(this.createTick("evidenceTickR" + (i + 1), set.tick, group, materials));
-            if (set.bonus) {
-                this.saboteurObjects.push(this.createRoundPiece(i, set.bonus, group, materials));
-                this.saboteurTargets.push(
-                    this.createPinchTarget("saboteurR" + (i + 1), set.bonus, group, () => this.onSaboteurPinched && this.onSaboteurPinched(i))
-                );
-                this.saboteurTicks.push(this.createTick("saboteurTickR" + (i + 1), set.bonusTick || set.tick, group, materials));
+            // One pinch target and one tick per round; placeEvidence moves them onto this game's clue.
+            this.evidenceTargets.push(this.createPinchTarget("evidenceR" + (i + 1), group, () => this.onEvidencePinched && this.onEvidencePinched(i)));
+            this.evidenceTicks.push(this.createTick("evidenceTickR" + (i + 1), scene.variants.A.tick, group, materials));
+            this.placeEvidence(i);
+            if (scene.bonus) {
+                this.saboteurObjects.push(this.createRoundPiece(i, scene.bonus, group, materials));
+                const target = this.createPinchTarget("saboteurR" + (i + 1), group, () => this.onSaboteurPinched && this.onSaboteurPinched(i));
+                this.fitPinchTarget(target, scene.bonus);
+                this.saboteurTargets.push(target);
+                this.saboteurTicks.push(this.createTick("saboteurTickR" + (i + 1), scene.bonusTick!, group, materials));
             } else {
                 this.saboteurObjects.push(null);
                 this.saboteurTargets.push(null);
@@ -523,25 +540,37 @@ export class WarTableSceneBuilder extends BaseScriptComponent implements BoardPo
         }
     }
 
+    /** Puts a round's pinch target and tick on the evidence clue of this game's truth. */
+    private placeEvidence(round: number): void {
+        const set = roundSet(round, this.truths[round]);
+        this.fitPinchTarget(this.evidenceTargets[round], set.clueParts.filter((part) => part.id === set.evidenceId)[0]);
+        this.evidenceTicks[round].getTransform().setLocalPosition(this.toVec3(set.tick));
+    }
+
     /** Extra room around a clue's own box, so a pinch aimed near it still lands. */
     private static readonly PINCH_MARGIN_CM = 1.5;
 
-    /** A pinchable box around a clue; it exists only while the round's set is shown, and never glows. */
-    private createPinchTarget(name: string, part: CluePart, group: SceneObject, onPinch: () => void): SceneObject {
-        const margin = WarTableSceneBuilder.PINCH_MARGIN_CM * 2;
-        const bounds = part.pinch || part.bounds;
-        const extra = part.pinch ? 0 : margin;
+    /** A pinchable box; it exists only while the round's set is shown, and never glows. */
+    private createPinchTarget(name: string, group: SceneObject, onPinch: () => void): SceneObject {
         const target = this.createChild(name, group);
-        target.getTransform().setLocalPosition(this.toVec3(bounds.center));
         const collider = target.createComponent("Physics.ColliderComponent");
-        const shape = Shape.createBoxShape();
-        shape.size = new vec3(bounds.size.x + extra, bounds.size.y + extra, bounds.size.z + extra);
-        collider.shape = shape;
+        collider.shape = Shape.createBoxShape();
         collider.fitVisual = false;
         const interactable = target.createComponent(Interactable.getTypeName()) as Interactable;
         interactable.targetingMode = TargetingMode.Direct | TargetingMode.Indirect;
         interactable.onTriggerEnd.add(onPinch);
         return target;
+    }
+
+    /** Moves and sizes a pinch target around a clue. */
+    private fitPinchTarget(target: SceneObject, part: CluePart): void {
+        const margin = WarTableSceneBuilder.PINCH_MARGIN_CM * 2;
+        const bounds: BoxSolid = part.pinch || part.bounds;
+        const extra = part.pinch ? 0 : margin;
+        target.getTransform().setLocalPosition(this.toVec3(bounds.center));
+        const shape = Shape.createBoxShape();
+        shape.size = new vec3(bounds.size.x + extra, bounds.size.y + extra, bounds.size.z + extra);
+        target.getComponent("Physics.ColliderComponent").shape = shape;
     }
 
     /** The check mark that appears above a clue once it is marked; starts hidden. */

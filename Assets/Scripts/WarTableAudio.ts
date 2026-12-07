@@ -9,7 +9,7 @@
  * Must not: hold game rules, or use any sound that is not a free Lens Studio Asset Library asset
  *   (see devpost/audio-credits.md). A cue whose track is null stays silent.
  */
-import { LOG_PREFIX, MovePlan, Phase } from "./WarTableContracts";
+import { BadEffect, LOG_PREFIX, MovePlan, Phase } from "./WarTableContracts";
 
 export type Cue = "ambience" | "click" | "chime" | "win" | "lose" | "march" | "splash" | "crash" | "horn";
 
@@ -22,8 +22,8 @@ export interface AudioState {
     won: boolean | null;
     /** The route being walked while the phase is "movement". */
     plan: MovePlan | null;
-    /** True when the order just given was a bad one. */
-    bad: boolean;
+    /** What the order just given brings; null when it was safe. */
+    effect: BadEffect | null;
     movementSeconds: number;
 }
 
@@ -153,10 +153,10 @@ export class WarTableAudio {
             this.later(d * 0.2, "splash");
             this.later(d * 0.4, "splash");
             this.later(d * 0.75, "splash");
-        } else if (plan === "bridge") {
+        } else if (state.effect === "collapse") {
             this.later(d * 0.5, "crash");
             this.later(d * 0.58, "crash");
-        } else if (state.bad) {
+        } else if (state.effect === "ambush") {
             this.later(d * 0.33, "horn");
         }
     }

@@ -20,11 +20,10 @@ import {
     UI_SLOTS,
     UI_SCALE,
     AUTOPLAY,
-    DEBUG_TRAITOR,
+    DEBUG_STORY,
     VIEW_EXTENTS,
     VIEW_SLOTS,
 } from "./WarTableLayout";
-import { ROUND_SETS } from "./WarTableRoundSets";
 import { computeBonusVisibility, computeClueVisibility } from "./WarTableVisibility";
 import { WarTableSceneBuilder } from "./WarTableSceneBuilder";
 import { WarTableAutoplay } from "./WarTableAutoplay";
@@ -201,8 +200,8 @@ export class WarTableMain extends BaseScriptComponent {
         if (!this.started || !this.placement.isPlaced()) {
             return [];
         }
-        const roundIndex = this.sceneBuilder.getRoundIndex();
-        if (roundIndex < 0 || roundIndex >= ROUND_SETS.length) {
+        const set = this.sceneBuilder.getRoundSet();
+        if (!set) {
             return [];
         }
         const generals: Solid[] = GENERALS.map((general) =>
@@ -215,19 +214,19 @@ export class WarTableMain extends BaseScriptComponent {
                 GENERAL_SIZE.z
             )
         );
-        return computeClueVisibility(eyeLocal, ROUND_SETS[roundIndex], generals.concat(this.army.getLiveSolids()));
+        return computeClueVisibility(eyeLocal, set, generals.concat(this.army.getLiveSolids()));
     }
 
     /** Unblocked fraction (0..1) of the round's saboteur from an eye position; 0 when there is none. */
     queryBonusVisibility(eyeLocal: vec3): number {
-        const roundIndex = this.sceneBuilder.getRoundIndex();
-        if (!this.started || !this.placement.isPlaced() || roundIndex < 0 || roundIndex >= ROUND_SETS.length) {
+        const set = this.sceneBuilder.getRoundSet();
+        if (!this.started || !this.placement.isPlaced() || !set) {
             return 0;
         }
         const generals: Solid[] = GENERALS.map((general) =>
             box(general.position.x, GENERAL_SIZE.y / 2, general.position.z, GENERAL_SIZE.x, GENERAL_SIZE.y, GENERAL_SIZE.z)
         );
-        return computeBonusVisibility(eyeLocal, ROUND_SETS[roundIndex], generals.concat(this.army.getLiveSolids()));
+        return computeBonusVisibility(eyeLocal, set, generals.concat(this.army.getLiveSolids()));
     }
 
     localToWorld(local: vec3): vec3 {
@@ -275,7 +274,7 @@ export class WarTableMain extends BaseScriptComponent {
                 timings: { roundLabel: this.roundLabelSeconds, movement: this.movementSeconds },
                 startingSoldiers: soldiers,
                 lossPerBadOrder: this.lossPerBadOrder,
-                forcedTraitor: DEBUG_TRAITOR.force || null,
+                forcedStory: () => DEBUG_STORY.force,
             }
         );
         this.placement = new WarTablePlacement(this.getSceneObject(), this.mainCamera, this.tableSurfaces());
@@ -326,6 +325,11 @@ export class WarTableMain extends BaseScriptComponent {
                 camera: this.mainCamera,
                 boardRoot: this.getSceneObject(),
                 snapshot: () => this.getSnapshot(),
+                clueVisibility: (eye) => this.queryClueVisibility(eye),
+                evidenceId: () => {
+                    const set = this.sceneBuilder.getRoundSet();
+                    return set ? set.evidenceId : "";
+                },
                 pressClue: (round) => this.sceneBuilder.onEvidencePinched && this.sceneBuilder.onEvidencePinched(round),
                 pressSaboteur: (round) => this.sceneBuilder.onSaboteurPinched && this.sceneBuilder.onSaboteurPinched(round),
                 createEvent: (name) => this.createEvent(name as any),
@@ -360,7 +364,7 @@ export class WarTableMain extends BaseScriptComponent {
             saboteurFound: this.flow.getSaboteurFound(),
             won: this.flow.getWon(),
             plan: round && choice ? round.plans[choice] : null,
-            bad: !!round && !!choice && choice !== round.correct,
+            effect: round && choice && choice !== round.correct ? round.badEffect : null,
             movementSeconds: this.movementSeconds,
         });
     }
@@ -420,12 +424,12 @@ export class WarTableMain extends BaseScriptComponent {
 
     /** True when the user can see enough of the round's evidence clue from the current eye. */
     private isClueSeen(): boolean {
-        const round = this.sceneBuilder.getRoundIndex();
-        if (round < 0) {
+        const set = this.sceneBuilder.getRoundSet();
+        if (!set) {
             return false;
         }
         const eye = this.worldToLocal(this.mainCamera.getTransform().getWorldPosition());
-        const id = ROUND_SETS[round].evidenceId;
+        const id = set.evidenceId;
         const seen = this.queryClueVisibility(eye).filter((clue) => clue.id === id)[0];
         return seen !== undefined && seen.fraction >= EVIDENCE_MIN_VISIBLE;
     }

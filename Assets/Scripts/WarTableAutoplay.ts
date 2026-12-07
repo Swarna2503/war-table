@@ -5,14 +5,21 @@
  * offsets and logs, at every step: the board's position relative to the camera, whether it is
  * centred, the panels showing with their screen bounds (clipped / overlapping flagged), the status
  * line, score and phase. OFF unless AUTOPLAY.game in WarTableLayout is set; never ship it on.
- * Owns: the scripted games A-D and the log lines. Must not: be read by any game code.
+ * Game "V" plays four fixed stories that between them cover both truths of every round, and checks
+ * (against its own hand-written copy of the expected text) that claims match banners and speakers,
+ * that the hidden clue cannot be seen from the start zone and can from 30 cm to a side, and that
+ * results, reactions and recaps are right.
+ * Owns: the scripted games A-E and V and the log lines. Must not: be read by any game code.
  */
-import { GeneralId, LOG_PREFIX, Phase, Snapshot } from "./WarTableContracts";
+import { ClueVisibility, GeneralId, LOG_PREFIX, Phase, Snapshot, Story, Truth } from "./WarTableContracts";
+import { DEBUG_STORY, EYES } from "./WarTableLayout";
 import { WarTableFlow } from "./WarTableFlow";
 
 const TAG = LOG_PREFIX + " [AUTOPLAY]";
 const SHOT_DWELL_SECONDS = 8;
 const CENTRED_TOLERANCE = 0.08;
+const STORY_DWELL_SECONDS = 1.5;
+const LOOK_BACK_DEG = 17;
 
 export interface AutoplayHost {
     flow: WarTableFlow;
@@ -21,6 +28,8 @@ export interface AutoplayHost {
     snapshot(): Snapshot;
     pressClue(round: number): void;
     pressSaboteur(round: number): void;
+    clueVisibility(eye: vec3): ClueVisibility[];
+    evidenceId(): string;
     createEvent(name: string): any;
 }
 
@@ -68,6 +77,10 @@ export class WarTableAutoplay {
 
     private async play(game: string): Promise<void> {
         await this.waitPhase("opening");
+        if (game === "V") {
+            await this.playStories();
+            return;
+        }
         if (game === "D") {
             await this.dwell("D start screen: reset the preview camera now", 16);
         } else {
@@ -190,6 +203,179 @@ export class WarTableAutoplay {
         await this.sleep(0.6);
     }
 
+    // -------------------------------------------------------------- Stories ----
+
+    private failures = 0;
+    private passes = 0;
+
+    private check(ok: boolean, what: string): void {
+        if (ok) {
+            this.passes++;
+        } else {
+            this.failures++;
+        }
+        this.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+    }
+
+    private async playStories(): Promise<void> {
+        try {
+            for (let g = 0; g < STORY_GAMES.length; g++) {
+                await this.playStory(g + 1, STORY_GAMES[g]);
+                if (g + 1 < STORY_GAMES.length) {
+                    this.flow.playAgain();
+                    await this.waitPhase("opening");
+                    await this.sleep(1.5);
+                }
+            }
+        } finally {
+            DEBUG_STORY.force = null;
+            this.log(`STORY CHECKS: ${this.passes} passed, ${this.failures} failed`);
+        }
+    }
+
+    private textOf(id: string): string {
+        const element = this.host.snapshot().elements.filter((e) => e.id === id && e.visible)[0];
+        return element ? element.text.split("\n").join("|") : "";
+    }
+
+    private async playStory(number: number, game: StoryGame): Promise<void> {
+        const story = game.story;
+        const name = (g: GeneralId) => (g === "rao" ? "Rao" : "Meera");
+        const other = (g: GeneralId): GeneralId => (g === "rao" ? "meera" : "rao");
+        DEBUG_STORY.force = story;
+        this.log(`story game ${number}: ${JSON.stringify(story)} orders ${game.good ? "all right" : "all wrong"}`);
+        this.flow.begin();
+        let soldiers = 12;
+        let followed: GeneralId = "rao";
+        let lastGood = false;
+        for (let round = 1; round <= 3; round++) {
+            const i = round - 1;
+            const truth = story.truths[i];
+            const tag = `game ${number} round ${round}${truth}`;
+            const expected = EXPECTED[i][truth];
+            const right: GeneralId = round < 3 ? story.right[i] : other(story.traitor);
+            const bannerOf = (g: GeneralId) => (g === right ? expected.right : expected.wrong);
+            await this.waitPhases(["reaction1", "claim1"]);
+            await this.sleep(0.6);
+            if (round > 1) {
+                const speakers = [followed, other(followed)];
+                for (let k = 0; k < 2; k++) {
+                    const said = this.textOf("claimPanel");
+                    this.log(`${tag} reaction: ${said}`);
+                    this.check(said.indexOf(name(speakers[k]) + "|") === 0, `${tag} reaction ${k + 1} is ${name(speakers[k])}'s`);
+                    if (round === 3) {
+                        const key = (k === 0 ? "followed " : "passed ") + ((k === 0) === lastGood ? "right" : "wrong");
+                        const wanted = `${name(speakers[k])}|${RIVER_LINES[story.truths[1]][key][speakers[k]]}`;
+                        this.check(said === wanted, `${tag} reaction ${k + 1} follows what happened (${key})`);
+                    }
+                    this.flow.nextClaim();
+                    await this.sleep(0.8);
+                }
+            }
+            const order = [story.first[i], other(story.first[i])];
+            for (let k = 0; k < 2; k++) {
+                const speaker = order[k];
+                const wanted = `${name(speaker)}|${CLAIMS[bannerOf(speaker)][story.wording[i][speaker]]}`;
+                const said = this.textOf("claimPanel");
+                this.check(said === wanted, `${tag} claim ${k + 1} "${said}" matches ${name(speaker)}'s order ${bannerOf(speaker)}`);
+                this.flow.nextClaim();
+                await this.sleep(0.8);
+            }
+            await this.waitPhase("investigation");
+            await this.sleep(0.5);
+            for (const g of ["rao", "meera"] as GeneralId[]) {
+                const banner = this.textOf(g + "Banner");
+                this.check(banner === `${name(g)}|${bannerOf(g)}`, `${tag} banner "${banner}"`);
+            }
+            const shown = this.host.snapshot().visibleClueParts.slice().sort().join(",");
+            this.check(shown === expected.parts.slice().sort().join(","), `${tag} clue pieces on the board: ${shown}`);
+            this.check(this.host.evidenceId() === expected.parts[0], `${tag} evidence is ${this.host.evidenceId()}`);
+            this.checkSight(tag, expected.parts);
+            const before = this.flow.getEvidenceCount();
+            this.host.pressClue(i);
+            this.check(this.flow.getEvidenceCount() === before, `${tag} a pinch from the start marks nothing`);
+            // Lean 30 cm to the side (left past the pine, which shows the river best) and keep looking at the board.
+            const lean = round === 2 ? -30 : 30;
+            this.yawDeg = (LOOK_BACK_DEG * lean) / 30;
+            this.moveBy(lean, 0);
+            await this.sleep(0.5);
+            this.host.pressClue(i);
+            await this.sleep(0.3);
+            this.check(this.flow.getEvidenceCount() === before + 1, `${tag} a pinch from 30 cm to the ${lean < 0 ? "left" : "right"} marks evidence`);
+            // Game 2 hides all three B variants: it holds longer here for screenshots.
+            await this.shot(`${tag} from the side`, number === 2 ? 20 : STORY_DWELL_SECONDS);
+            this.yawDeg = 0;
+            this.moveBy(-lean, 0);
+            await this.sleep(0.4);
+            followed = game.good ? right : other(right);
+            lastGood = game.good;
+            this.flow.chooseOrder(followed);
+            await this.waitPhase("movement");
+            await this.sleep(1.7);
+            print(`${TAG} SHOT ${tag} movement`);
+            await this.waitPhase("result");
+            await this.sleep(0.8);
+            const losses = game.good ? 0 : expected.losses;
+            soldiers -= losses;
+            const line = this.textOf("narrationPanel");
+            this.check(line === (game.good ? "Your army is safe." : expected.bad), `${tag} result "${line}"`);
+            const snap = this.host.snapshot();
+            this.check(snap.soldierCount === soldiers && snap.visibleSoldierCount === soldiers, `${tag} ${snap.soldierCount} soldiers (${snap.visibleSoldierCount} figures), expected ${soldiers}`);
+            await this.shot(`${tag} result`, STORY_DWELL_SECONDS);
+            this.flow.nextResult();
+            await this.sleep(0.3);
+        }
+        await this.waitPhase("accusation");
+        await this.sleep(0.8);
+        this.flow.accuse(story.traitor);
+        await this.waitPhase("verdict");
+        await this.sleep(0.5);
+        const verdict = this.textOf("endDialog");
+        this.check(verdict.indexOf(`${name(story.traitor)} is caught.`) === 0, `game ${number} verdict "${verdict}"`);
+        this.flow.nextResult();
+        await this.sleep(0.5);
+        for (let page = 0; page < 3; page++) {
+            this.flow.nextResult();
+            await this.sleep(0.8);
+            const truth = story.truths[page];
+            const right: GeneralId = page < 2 ? story.right[page] : other(story.traitor);
+            const wanted = EXPECTED[page][truth].recap(name(story.traitor), name(right), name(other(right)), other(right) === story.traitor);
+            const said = this.textOf("endDialog");
+            this.check(said === wanted, `game ${number} recap ${page + 1}${truth}: "${said}"`);
+            await this.shot(`game ${number} recap ${page + 1}`, STORY_DWELL_SECONDS);
+        }
+        this.flow.nextResult();
+        await this.waitPhase("final");
+        await this.sleep(0.5);
+    }
+
+    /** Every hidden piece: unseen from the whole start zone, recognisable from 30 cm to a side. */
+    private checkSight(tag: string, parts: string[]): void {
+        const worst: { [id: string]: number } = {};
+        const best: { [id: string]: number } = {};
+        for (const dx of [-8, 0, 8]) {
+            for (const dy of [-8, 0, 8]) {
+                for (const dz of [-8, 0, 8]) {
+                    const eye = new vec3(EYES.start.x + dx, EYES.start.y + dy, EYES.start.z + dz);
+                    for (const r of this.host.clueVisibility(eye)) {
+                        worst[r.id] = Math.max(worst[r.id] || 0, r.fraction);
+                    }
+                }
+            }
+        }
+        for (const side of [EYES.revealLeft, EYES.revealRight]) {
+            for (const r of this.host.clueVisibility(new vec3(side.x, side.y, side.z))) {
+                best[r.id] = Math.max(best[r.id] || 0, r.fraction);
+            }
+        }
+        for (const id of parts) {
+            this.check(worst[id] !== undefined && worst[id] <= 0.001, `${tag} ${id} hidden from the start zone (most seen ${(worst[id] || 0).toFixed(4)})`);
+            // The two splintered deck ends are one clue; each side shows one of them well.
+            const floor = id.indexOf("r2_brokenEnd") === 0 ? 0.4 : 0.65;
+            this.check(best[id] >= floor, `${tag} ${id} seen from 30 cm to a side (${(best[id] || 0).toFixed(2)})`);
+        }
+    }
+
     // ------------------------------------------------------------- Camera ----
 
     /** Moves the user (head tracking is suspended so the pose holds) relative to where they started. */
@@ -234,13 +420,13 @@ export class WarTableAutoplay {
         print(`${TAG} ${text}`);
     }
 
-    private async shot(label: string): Promise<void> {
+    private async shot(label: string, dwellSeconds: number = SHOT_DWELL_SECONDS): Promise<void> {
         this.shots++;
         this.report(label);
         print(`${TAG} SHOT ${this.shots} ${label}`);
         await this.sleep(0.7);
         this.report(label + " SETTLED");
-        await this.sleep(SHOT_DWELL_SECONDS - 0.7);
+        await this.sleep(dwellSeconds - 0.7);
     }
 
     private async dwell(label: string, seconds: number): Promise<void> {
@@ -392,3 +578,92 @@ export class WarTableAutoplay {
         return this.waitUntil(() => phases.indexOf(this.flow.getPhase()) < 0, "leaving " + phases.join("/"));
     }
 }
+
+// ---------------------------------------------------------- Story games ----
+// Fixed stories and the text they must produce, written by hand from the design brief.
+
+interface StoryGame {
+    story: Story;
+    /** True: the right order every round; false: the wrong one every round. */
+    good: boolean;
+}
+
+function words(w0: number, w1: number, w2: number): { rao: number; meera: number }[] {
+    return [{ rao: w0, meera: w1 }, { rao: w1, meera: w2 }, { rao: w2, meera: w0 }];
+}
+
+const STORY_GAMES: StoryGame[] = [
+    { good: false, story: { traitor: "rao", truths: ["A", "A", "A"], right: ["meera", "rao"], first: ["rao", "meera", "rao"], wording: words(0, 1, 2) } },
+    { good: false, story: { traitor: "meera", truths: ["B", "B", "B"], right: ["meera", "rao"], first: ["meera", "rao", "meera"], wording: words(1, 2, 0) } },
+    { good: true, story: { traitor: "rao", truths: ["B", "A", "B"], right: ["rao", "meera"], first: ["meera", "meera", "meera"], wording: words(2, 0, 1) } },
+    { good: true, story: { traitor: "meera", truths: ["A", "B", "A"], right: ["rao", "meera"], first: ["rao", "rao", "rao"], wording: words(2, 2, 2) } },
+];
+
+const CLAIMS: { [banner: string]: string[] } = {
+    "March In": ["The enemy left the camp.|March in.", "Their camp stands empty.|Advance now.", "They have fled the camp.|Go forward."],
+    "Wait Here": ["It is too quiet.|Wait here.", "Something feels wrong.|Hold here.", "Do not trust the calm.|Stay back."],
+    "Use Bridge": ["The bridge is safe.|Use it.", "The bridge will hold.|Cross on it.", "Trust the old bridge.|March over it."],
+    "Cross River": ["The river is safer.|Wade across.", "Walk through the river.|Avoid the bridge.", "Cross in the water.|Leave the bridge."],
+    "Take Hill": ["The hill is clear.|Go up.", "High ground is safe.|Take the hill.", "No danger up there.|Climb the hill."],
+    "Take Valley": ["The valley is safe.|Go through it.", "The low road is clear.|Take the valley.", "No danger down there.|Use the valley."],
+};
+
+interface Expected {
+    right: string;
+    wrong: string;
+    /** First entry is the evidence. */
+    parts: string[];
+    losses: number;
+    bad: string;
+    recap(traitor: string, right: string, wrong: string, lied: boolean): string;
+}
+
+const EXPECTED: { [truth in Truth]: Expected }[] = [
+    {
+        A: {
+            right: "Wait Here", wrong: "March In", parts: ["r1_campSoldier", "r1_campFire"], losses: 3, bad: "Ambush! 3 soldiers lost.",
+            recap: (_, r, w, lied) => `The Hidden Soldier|An enemy hid behind the tent.|${w} ${lied ? "lied about the camp." : "was honestly wrong."}|${r} was right to wait.`,
+        },
+        B: {
+            right: "March In", wrong: "Wait Here", parts: ["r1_coldCamp"], losses: 2, bad: "Your army waited for nothing.|2 soldiers lost to hunger.",
+            recap: (_, r, w, lied) => `The Cold Camp|The camp was cold and empty.|${w} ${lied ? "lied about the camp." : "was honestly wrong."}|${r} was right to march.`,
+        },
+    },
+    {
+        A: {
+            right: "Cross River", wrong: "Use Bridge", parts: ["r2_brokenSupport", "r2_brokenEndLeft", "r2_brokenEndRight", "r2_fallenDeck"], losses: 3,
+            bad: "The bridge falls! 3 soldiers lost.",
+            recap: (_, r, w, lied) => `The Broken Bridge|A saboteur snapped the bridge.|${w} ${lied ? "lied about the bridge." : "missed it, honestly."}|${r}'s river route was safe.`,
+        },
+        B: {
+            right: "Use Bridge", wrong: "Cross River", parts: ["r2_cart", "r2_rapids", "r2_soundSpan"], losses: 3, bad: "The rapids swept 3 soldiers away.",
+            recap: (_, r, w, lied) => `The Wild River|A cart sank in wild rapids.|${w} ${lied ? "lied about the river." : "missed it, honestly."}|${r}'s bridge route was safe.`,
+        },
+    },
+    {
+        A: {
+            right: "Take Valley", wrong: "Take Hill", parts: ["r3_scout", "r3_enemy1", "r3_enemy2", "r3_enemy3"], losses: 3, bad: "Ambush! 3 soldiers lost.",
+            recap: (t) => `The Hill Ambush|${t}'s man signaled the enemy.|They hid behind the rock.|${t} planned the ambush.`,
+        },
+        B: {
+            right: "Take Hill", wrong: "Take Valley", parts: ["r3_signal", "r3_runner1", "r3_runner2", "r3_runner3"], losses: 3, bad: "Ambush! 3 soldiers lost.",
+            recap: (t) => `The Valley Trap|${t}'s man signaled the enemy.|They headed for the valley.|${t} planned the ambush.`,
+        },
+    },
+];
+
+/** Round 3 reactions in full, by what the river held, whether the speaker had been right, whether they were followed. */
+const RIVER_LINES: { [truth in Truth]: { [key: string]: { [id in GeneralId]: string } } } = {
+    A: {
+        "followed right": { rao: "That bridge was broken.|My river road won!", meera: "That bridge was broken.|The river was safer." },
+        "passed wrong": { rao: "I missed the snapped post.|Never again, sire.", meera: "I missed the snapped post.|Forgive me, sire." },
+        "followed wrong": { rao: "That post was snapped!|I'll make it right.", meera: "I misjudged the bridge.|Forgive me, sire." },
+        "passed right": { rao: "Meera's bridge fell, sire.|Trust my sword.", meera: "Rao's bridge fell, sire.|Please weigh my words." },
+    },
+    B: {
+        "followed right": { rao: "The bridge held firm!|Onward, my king.", meera: "The bridge held firm.|Care served us, sire." },
+        "passed wrong": { rao: "I missed those rapids.|Never again, sire.", meera: "I missed those rapids.|Forgive me, sire." },
+        "followed wrong": { rao: "Those rapids beat us!|I'll make it right.", meera: "I misjudged the river.|Forgive me, sire." },
+        "passed right": { rao: "Meera nearly drowned|your army, sire!", meera: "Rao's river was wild.|Please take care, sire." },
+    },
+};

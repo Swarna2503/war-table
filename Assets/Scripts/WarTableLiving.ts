@@ -1,18 +1,15 @@
 /**
  * WarTableLiving
  * Owns: the board's idle motion - soldiers shifting their weight at different times, the
- *   generals slowly turning their heads, the two flags waving, the camp fire's flames,
- *   soft light and smoke, and the river's ripples.
+ *   generals slowly turning their heads, the two flags waving, the camp fire's flames
+ *   and soft light, and the river's ripples.
  * Inputs: the scene builder's LivingParts.
  * Must not: move anything that the army, the clues or the UI own (soldiers move only inside their
  *   own Body child, a few millimetres and a few degrees), hold game rules, or allocate per frame
  *   beyond a few small vectors.
  */
-import { FIRE_GLOW_RINGS, RIPPLE_RANGE, SMOKE_RISE, SMOKE_START } from "./WarTableDetail";
+import { FIRE_GLOW_RINGS, RIPPLE_RANGE } from "./WarTableDetail";
 import { LivingParts, WarTableSceneBuilder } from "./WarTableSceneBuilder";
-
-const SMOKE_SECONDS = 3.4;
-const TAU = Math.PI * 2;
 
 function smooth(a: number, b: number, x: number): number {
     const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -94,24 +91,6 @@ export class WarTableLiving {
         const flicker = 0.86 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 12.9 + 1.3) + 0.04 * Math.sin(t * 3.1);
         for (let i = 0; i < this.parts.fireGlow.length; i++) {
             this.board.setGlow(this.parts.fireGlow[i], FIRE_GLOW_RINGS[i].alpha * flicker);
-        }
-
-        const smoke = this.parts.smoke;
-        for (let i = 0; i < smoke.length; i++) {
-            const u = ((t + (i * SMOKE_SECONDS) / smoke.length) % SMOKE_SECONDS) / SMOKE_SECONDS;
-            const transform = smoke[i].object.getTransform();
-            // Rises, drifts away from the red soldier (toward -x), swells and thins out.
-            transform.setLocalPosition(
-                new vec3(
-                    SMOKE_START.x - u * 1.6 + 0.2 * Math.sin(u * TAU + i),
-                    SMOKE_START.y + u * SMOKE_RISE,
-                    SMOKE_START.z + 0.15 * Math.sin(i + u * 4)
-                )
-            );
-            const size = 0.8 + u * 2.4;
-            transform.setLocalScale(new vec3(size, size, size));
-            transform.setLocalRotation(quat.angleAxis(u * 2 + i, vec3.up()));
-            this.board.setGlow(smoke[i].glow, 0.34 * Math.sin(Math.PI * u) * (1 - 0.35 * u));
         }
     }
 

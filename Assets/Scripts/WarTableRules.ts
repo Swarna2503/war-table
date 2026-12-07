@@ -1,14 +1,14 @@
 /**
  * WarTableRules
- * Owns: pure game data - spoken copy, rounds, orders, correct answers, army move
- *   offsets, the accusation and the end screen.
+ * Owns: pure game data - spoken copy, the per-game story draw, rounds, orders,
+ *   correct answers, army move plans, the accusation and the end screen.
  * Inputs: none.
  * Must not: touch the scene, UI or timing.
  *
- * ROUNDS[i] pairs with WarTableRoundSets.ROUND_SETS[i]; the flow picks both up
- * by index.
+ * ROUND_SCRIPTS[i] pairs with WarTableRoundSets.ROUND_SETS[i]; the flow picks
+ * both up by index, and the story's truth for that round picks the variant.
  */
-import { GeneralId, MovePlan } from "./WarTableContracts";
+import { BadEffect, GeneralId, MovePlan, Story, Truth } from "./WarTableContracts";
 
 export interface Claim {
     general: GeneralId;
@@ -16,6 +16,8 @@ export interface Claim {
 }
 
 export interface RoundRules {
+    /** What is really hidden on the board this round. */
+    truth: Truth;
     /** Speaking order. */
     claims: Claim[];
     /** Banner order text per general. */
@@ -26,9 +28,14 @@ export interface RoundRules {
     correct: GeneralId;
     /** Where the army walks for each general's order. */
     plans: { rao: MovePlan; meera: MovePlan };
-    /** Opening words of the result after a bad order; the loss count follows. */
-    badLead: string;
-    /** What this round's clue shows, for the recap page. */
+    /** What happens to the army after the wrong order. */
+    badEffect: BadEffect;
+    /** Soldiers the wrong order costs; null means the lens's lossPerBadOrder. */
+    badLosses: number | null;
+    /** The result line after the wrong order. */
+    badLine(lost: number): string;
+    /** The recap page: what the hidden clue showed and who was right. */
+    recapTitle: string;
     recap: string;
 }
 
@@ -45,10 +52,17 @@ export const NEXT_LABEL = "Next";
 /** Shown in every round while both order banners are up. */
 export const ORDER_PROMPT = "Look behind things, then choose.";
 export const RESULT_GOOD = "Your army is safe.";
-/** "Ambush! 3 soldiers lost." */
-export function lostLine(lead: string, lost: number): string {
-    return lead + " " + lost + (lost === 1 ? " soldier" : " soldiers") + " lost.";
+/** Soldiers lost to hunger by waiting at a cold, empty camp. */
+export const HUNGER_LOSSES = 2;
+function soldiers(count: number): string {
+    return count + (count === 1 ? " soldier" : " soldiers");
 }
+const BAD_LINES: { [effect in BadEffect]: (lost: number) => string } = {
+    ambush: (n) => "Ambush! " + soldiers(n) + " lost.",
+    hunger: (n) => "Your army waited for nothing.\n" + soldiers(n) + " lost to hunger.",
+    collapse: (n) => "The bridge falls! " + soldiers(n) + " lost.",
+    swept: (n) => "The rapids swept " + soldiers(n) + " away.",
+};
 
 export const POINTS_SAFE_ORDER = 100;
 export const POINTS_EVIDENCE = 50;
@@ -101,18 +115,12 @@ export function finalLines(p: ScoreParts): string {
     const rank = rankFor(total, p.won && p.proven);
     return "Score " + total + "\nRank: " + rank + "\n" + RANK_LINES[rank];
 }
-export function recapTitle(roundNumber: number): string {
-    return RECAP_TITLES[roundNumber - 1];
-}
-export const RECAP_TITLES = ["The Hidden Soldier", "The Broken Bridge", "The Hill Ambush"];
-
 export const ACCUSATION_QUESTION = "Three battles tested your trust.\nWho betrayed your kingdom?";
-// -------------------------------------------------------------- Roles ----
-// The story is written once for two roles; each game maps them onto Rao and Meera.
-// In the text, {traitor} and {loyal} become names and {paid} the traitor's "him"/"her".
-
-export type Role = "traitor" | "loyal";
-export type Cast = { [role in Role]: GeneralId };
+// ---------------------------------------------------------------- Story ----
+// Each game draws a Story: the traitor, what is hidden in every round, who is right in
+// rounds 1 and 2, who speaks first and how each claim is worded. In round 3 the traitor
+// is always wrong. In the text, {traitor}, {loyal}, {right}, {wrong} become names and
+// {paid} the traitor's "him"/"her".
 
 export const GENERAL_TEXT: { [id in GeneralId]: { name: string; object: string } } = {
     rao: { name: "Rao", object: "him" },
@@ -123,75 +131,138 @@ export function otherGeneral(general: GeneralId): GeneralId {
     return general === "rao" ? "meera" : "rao";
 }
 
-/** The forced general when given (debugging), else a 50/50 draw. */
-export function pickTraitor(forced: GeneralId | null): GeneralId {
-    return forced || (Math.random() < 0.5 ? "rao" : "meera");
+/** Wordings per claim. */
+export const WORDINGS = 3;
+
+function coin(): boolean {
+    return Math.random() < 0.5;
 }
 
-/** The verdict page before the score: first sentence as title, the rest as two short lines. */
-const VERDICT_WIN: Verdict = { title: "{traitor} is caught.", body: "The enemy paid {paid}.\nYour city stands." };
-const VERDICT_LOSE: Verdict = { title: "{loyal} is jailed.", body: "{traitor} opens the gates.\nYour city falls." };
+/** A fresh random story; any part given in `forced` (debugging, tests) is used as it is. */
+export function drawStory(forced: Partial<Story> | null): Story {
+    const general = (): GeneralId => (coin() ? "rao" : "meera");
+    const truth = (): Truth => (coin() ? "A" : "B");
+    const wording = () => ({ rao: Math.floor(Math.random() * WORDINGS), meera: Math.floor(Math.random() * WORDINGS) });
+    const drawn: Story = {
+        traitor: general(),
+        truths: [truth(), truth(), truth()],
+        right: [general(), general()],
+        first: [general(), general(), general()],
+        wording: [wording(), wording(), wording()],
+    };
+    return Object.assign(drawn, forced || {});
+}
 
-/** What a general says, from round 2, about being followed or ignored last round. Never about who was right. */
-const REACTIONS: { [role in Role]: { trusted: string; ignored: string } } = {
-    traitor: { trusted: "Your trust honors me, sire.", ignored: "You chose another, sire.\nI await orders." },
-    loyal: { trusted: "Thank you, my king.\nI remain watchful.", ignored: "As you wish, sire.\nI hope I'm wrong." },
-};
+/** One of the two orders a round offers: its banner, route and spoken claim. */
+interface Stance {
+    banner: string;
+    plan: MovePlan;
+    /** Same meaning, three ways; two lines of at most seven words. */
+    claims: string[];
+}
 
-/** Round 3: the loyal general speaks first, then the traitor, each about how the bridge order (round 2) went. Keyed by who was followed. */
-const ROUND3_REACTIONS: { [followed in Role]: { [speaker in Role]: string } } = {
-    traitor: { loyal: "{traitor} was right.\nI missed the snapped post.", traitor: "Trust me again, sire.\nI won't fail you." },
-    loyal: { loyal: "I misjudged the bridge.\nForgive me, sire.", traitor: "{loyal} nearly drowned\nyour army, sire." },
-};
+/** A round under one truth. */
+interface Outcome {
+    /** Index into the round's stances: the order that is right. */
+    correct: 0 | 1;
+    badEffect: BadEffect;
+    badLosses: number | null;
+    recapTitle: string;
+    /** The recap's first and last lines; the middle one says why the other general was wrong. */
+    found: string;
+    close: string;
+    /** About the wrong general: when they are the traitor, and when they are loyal (an honest mistake). */
+    lied: string;
+    mistaken: string;
+}
 
 interface RoundScript {
-    /** Speaking order. */
-    claims: { role: Role; sentence: string }[];
-    orders: { [role in Role]: string };
-    falseClaim: Role;
-    correct: Role;
-    plans: { [role in Role]: MovePlan };
-    badLead: string;
-    recap: string;
+    stances: [Stance, Stance];
+    truths: { [truth in Truth]: Outcome };
 }
+
+const MARCH: Stance = {
+    banner: "March In",
+    plan: "tent",
+    claims: ["The enemy left the camp.\nMarch in.", "Their camp stands empty.\nAdvance now.", "They have fled the camp.\nGo forward."],
+};
+const WAIT: Stance = {
+    banner: "Wait Here",
+    plan: "stay",
+    claims: ["It is too quiet.\nWait here.", "Something feels wrong.\nHold here.", "Do not trust the calm.\nStay back."],
+};
+const BRIDGE: Stance = {
+    banner: "Use Bridge",
+    plan: "bridge",
+    claims: ["The bridge is safe.\nUse it.", "The bridge will hold.\nCross on it.", "Trust the old bridge.\nMarch over it."],
+};
+const RIVER: Stance = {
+    banner: "Cross River",
+    plan: "river",
+    claims: ["The river is safer.\nWade across.", "Walk through the river.\nAvoid the bridge.", "Cross in the water.\nLeave the bridge."],
+};
+const HILL: Stance = {
+    banner: "Take Hill",
+    plan: "hill",
+    claims: ["The hill is clear.\nGo up.", "High ground is safe.\nTake the hill.", "No danger up there.\nClimb the hill."],
+};
+const VALLEY: Stance = {
+    banner: "Take Valley",
+    plan: "valley",
+    claims: ["The valley is safe.\nGo through it.", "The low road is clear.\nTake the valley.", "No danger down there.\nUse the valley."],
+};
 
 const ROUND_SCRIPTS: RoundScript[] = [
     {
-        claims: [
-            { role: "traitor", sentence: "The enemy left the camp.\nMarch in." },
-            { role: "loyal", sentence: "It is too quiet.\nWait here." },
-        ],
-        orders: { traitor: "March In", loyal: "Wait Here" },
-        falseClaim: "traitor",
-        correct: "loyal",
-        plans: { traitor: "tent", loyal: "stay" },
-        badLead: "Ambush!",
-        recap: "An enemy hid behind the tent.\n{traitor}'s claim was false.\n{loyal} was right to wait.",
+        stances: [MARCH, WAIT],
+        truths: {
+            // A: an enemy crouches by a fire behind the tent.
+            A: {
+                correct: 1, badEffect: "ambush", badLosses: null, recapTitle: "The Hidden Soldier",
+                found: "An enemy hid behind the tent.", close: "{right} was right to wait.",
+                lied: "{wrong} lied about the camp.", mistaken: "{wrong} was honestly wrong.",
+            },
+            // B: a cold abandoned camp and a dropped spear.
+            B: {
+                correct: 0, badEffect: "hunger", badLosses: HUNGER_LOSSES, recapTitle: "The Cold Camp",
+                found: "The camp was cold and empty.", close: "{right} was right to march.",
+                lied: "{wrong} lied about the camp.", mistaken: "{wrong} was honestly wrong.",
+            },
+        },
     },
     {
-        // The loyal general makes an honest mistake; the traitor is right.
-        claims: [
-            { role: "loyal", sentence: "The bridge is safe.\nUse it." },
-            { role: "traitor", sentence: "Walk through the river\ninstead." },
-        ],
-        orders: { traitor: "Cross River", loyal: "Use Bridge" },
-        falseClaim: "loyal",
-        correct: "traitor",
-        plans: { traitor: "river", loyal: "bridge" },
-        badLead: "The bridge falls!",
-        recap: "A saboteur snapped the bridge.\n{loyal} missed it, honestly.\n{traitor}'s river route was safe.",
+        stances: [BRIDGE, RIVER],
+        truths: {
+            // A: the bridge's support is snapped.
+            A: {
+                correct: 1, badEffect: "collapse", badLosses: null, recapTitle: "The Broken Bridge",
+                found: "A saboteur snapped the bridge.", close: "{right}'s river route was safe.",
+                lied: "{wrong} lied about the bridge.", mistaken: "{wrong} missed it, honestly.",
+            },
+            // B: the bridge is sound; a sunken cart lies in white rapids.
+            B: {
+                correct: 0, badEffect: "swept", badLosses: null, recapTitle: "The Wild River",
+                found: "A cart sank in wild rapids.", close: "{right}'s bridge route was safe.",
+                lied: "{wrong} lied about the river.", mistaken: "{wrong} missed it, honestly.",
+            },
+        },
     },
     {
-        claims: [
-            { role: "traitor", sentence: "My man holds the hill.\nGo up." },
-            { role: "loyal", sentence: "Go through the valley." },
-        ],
-        orders: { traitor: "Take Hill", loyal: "Take Valley" },
-        falseClaim: "traitor",
-        correct: "loyal",
-        plans: { traitor: "hill", loyal: "valley" },
-        badLead: "Ambush!",
-        recap: "{traitor}'s man signaled the enemy.\nThey hid behind the rock.\n{traitor} planned the ambush.",
+        stances: [HILL, VALLEY],
+        truths: {
+            // A: the traitor's spy and the enemy wait on the hill.
+            A: {
+                correct: 1, badEffect: "ambush", badLosses: null, recapTitle: "The Hill Ambush",
+                found: "{traitor}'s man signaled the enemy.", close: "{traitor} planned the ambush.",
+                lied: "They hid behind the rock.", mistaken: "They hid behind the rock.",
+            },
+            // B: the traitor's spy sends the enemy down into the valley.
+            B: {
+                correct: 0, badEffect: "ambush", badLosses: null, recapTitle: "The Valley Trap",
+                found: "{traitor}'s man signaled the enemy.", close: "{traitor} planned the ambush.",
+                lied: "They headed for the valley.", mistaken: "They headed for the valley.",
+            },
+        },
     },
 ];
 
@@ -200,53 +271,114 @@ export interface Verdict {
     body: string;
 }
 
-/** One game's story with the roles resolved to generals. */
+/** The verdict page before the score: first sentence as title, the rest as two short lines. */
+const VERDICT_WIN: Verdict = { title: "{traitor} is caught.", body: "The enemy paid {paid}.\nYour city stands." };
+const VERDICT_LOSE: Verdict = { title: "{loyal} is jailed.", body: "{traitor} opens the gates.\nYour city falls." };
+
+// ------------------------------------------------------------ Reactions ----
+// Reactions belong to the names (Rao bold, Meera careful), never to the roles.
+
+type Lines = { [id in GeneralId]: string };
+
+/** Round 2: about being followed or ignored in round 1, never about who was right. */
+const TRUSTED: Lines = { rao: "Good, sire!\nLet us strike on.", meera: "Thank you, my king.\nI remain watchful." };
+const IGNORED: Lines = { rao: "Another road, sire?\nMine was bolder.", meera: "As you wish, sire.\nI hope I'm wrong." };
+
+/**
+ * Round 3: about what really happened at the river. `followed*` speaks for the general whose order
+ * was given, `other*` for the one passed over; "Right"/"Wrong" says how the given order turned out.
+ * {followed} and {other} are their names.
+ */
+const AFTER_RIVER: { [truth in Truth]: { followedRight: Lines; otherWrong: Lines; followedWrong: Lines; otherRight: Lines } } = {
+    A: {
+        followedRight: { rao: "That bridge was broken.\nMy river road won!", meera: "That bridge was broken.\nThe river was safer." },
+        otherWrong: { rao: "I missed the snapped post.\nNever again, sire.", meera: "I missed the snapped post.\nForgive me, sire." },
+        followedWrong: { rao: "That post was snapped!\nI'll make it right.", meera: "I misjudged the bridge.\nForgive me, sire." },
+        otherRight: { rao: "{followed}'s bridge fell, sire.\nTrust my sword.", meera: "{followed}'s bridge fell, sire.\nPlease weigh my words." },
+    },
+    B: {
+        followedRight: { rao: "The bridge held firm!\nOnward, my king.", meera: "The bridge held firm.\nCare served us, sire." },
+        otherWrong: { rao: "I missed those rapids.\nNever again, sire.", meera: "I missed those rapids.\nForgive me, sire." },
+        followedWrong: { rao: "Those rapids beat us!\nI'll make it right.", meera: "I misjudged the river.\nForgive me, sire." },
+        otherRight: { rao: "{followed} nearly drowned\nyour army, sire!", meera: "{followed}'s river was wild.\nPlease take care, sire." },
+    },
+};
+
+/** One game's story, with every line written out for the generals. */
 export interface GameScript {
+    story: Story;
     /** The general whose accusation wins. */
     traitor: GeneralId;
     rounds: RoundRules[];
     verdictWin: Verdict;
     verdictLose: Verdict;
-    /** Rounds 2 and 3 (roundIndex 1 and 2): the two reactions, in speaking order, after `followed` got last round's order. */
+    /** Rounds 2 and 3 (roundIndex 1 and 2): the two reactions, followed general first, after `followed` got last round's order. */
     reactions(roundIndex: number, followed: GeneralId): Claim[];
 }
 
-export function gameScript(traitor: GeneralId): GameScript {
-    const cast: Cast = { traitor: traitor, loyal: otherGeneral(traitor) };
-    const roleOf = (general: GeneralId): Role => (general === cast.traitor ? "traitor" : "loyal");
-    const fill = (text: string): string =>
-        text
-            .split("{traitor}").join(GENERAL_TEXT[cast.traitor].name)
-            .split("{loyal}").join(GENERAL_TEXT[cast.loyal].name)
-            .split("{paid}").join(GENERAL_TEXT[cast.traitor].object);
-    const byGeneral = <T>(values: { [role in Role]: T }): { rao: T; meera: T } => ({
-        rao: values[roleOf("rao")],
-        meera: values[roleOf("meera")],
-    });
-    const verdict = (v: Verdict): Verdict => ({ title: fill(v.title), body: fill(v.body) });
+function fill(text: string, names: { [key: string]: string }): string {
+    return Object.keys(names).reduce((out, key) => out.split("{" + key + "}").join(names[key]), text);
+}
+
+function roundRules(story: Story, index: number): RoundRules {
+    const script = ROUND_SCRIPTS[index];
+    const truth = story.truths[index];
+    const outcome = script.truths[truth];
+    // Rounds 1 and 2: anyone may be right. Round 3: the traitor always gives the wrong order.
+    const right = index < 2 ? story.right[index] : otherGeneral(story.traitor);
+    const wrong = otherGeneral(right);
+    const stanceOf = (general: GeneralId): Stance => script.stances[general === right ? outcome.correct : 1 - outcome.correct];
+    const names = {
+        traitor: GENERAL_TEXT[story.traitor].name,
+        right: GENERAL_TEXT[right].name,
+        wrong: GENERAL_TEXT[wrong].name,
+    };
+    const claim = (general: GeneralId): Claim => ({ general: general, sentence: stanceOf(general).claims[story.wording[index][general]] });
+    const first = story.first[index];
     return {
+        truth: truth,
+        claims: [claim(first), claim(otherGeneral(first))],
+        orders: { rao: stanceOf("rao").banner, meera: stanceOf("meera").banner },
+        falseClaim: wrong,
+        correct: right,
+        plans: { rao: stanceOf("rao").plan, meera: stanceOf("meera").plan },
+        badEffect: outcome.badEffect,
+        badLosses: outcome.badLosses,
+        badLine: BAD_LINES[outcome.badEffect],
+        recapTitle: outcome.recapTitle,
+        recap: fill([outcome.found, wrong === story.traitor ? outcome.lied : outcome.mistaken, outcome.close].join("\n"), names),
+    };
+}
+
+export function gameScript(story: Story): GameScript {
+    const traitor = story.traitor;
+    const names = {
+        traitor: GENERAL_TEXT[traitor].name,
+        loyal: GENERAL_TEXT[otherGeneral(traitor)].name,
+        paid: GENERAL_TEXT[traitor].object,
+    };
+    const verdict = (v: Verdict): Verdict => ({ title: fill(v.title, names), body: fill(v.body, names) });
+    const rounds = ROUND_SCRIPTS.map((_, i) => roundRules(story, i));
+    return {
+        story: story,
         traitor: traitor,
-        rounds: ROUND_SCRIPTS.map((r) => ({
-            claims: r.claims.map((c) => ({ general: cast[c.role], sentence: c.sentence })),
-            orders: byGeneral(r.orders),
-            falseClaim: cast[r.falseClaim],
-            correct: cast[r.correct],
-            plans: byGeneral(r.plans),
-            badLead: r.badLead,
-            recap: fill(r.recap),
-        })),
+        rounds: rounds,
         verdictWin: verdict(VERDICT_WIN),
         verdictLose: verdict(VERDICT_LOSE),
         reactions: (roundIndex: number, followed: GeneralId): Claim[] => {
-            if (roundIndex === 2) {
-                const lines = ROUND3_REACTIONS[roleOf(followed)];
-                const order: Role[] = ["loyal", "traitor"];
-                return order.map((role) => ({ general: cast[role], sentence: fill(lines[role]) }));
+            const other = otherGeneral(followed);
+            if (roundIndex !== 2) {
+                return [
+                    { general: followed, sentence: TRUSTED[followed] },
+                    { general: other, sentence: IGNORED[other] },
+                ];
             }
-            const ignored = otherGeneral(followed);
+            const lines = AFTER_RIVER[rounds[1].truth];
+            const good = rounds[1].correct === followed;
+            const said = { followed: GENERAL_TEXT[followed].name };
             return [
-                { general: followed, sentence: REACTIONS[roleOf(followed)].trusted },
-                { general: ignored, sentence: REACTIONS[roleOf(ignored)].ignored },
+                { general: followed, sentence: fill((good ? lines.followedRight : lines.followedWrong)[followed], said) },
+                { general: other, sentence: fill((good ? lines.otherWrong : lines.otherRight)[other], said) },
             ];
         },
     };

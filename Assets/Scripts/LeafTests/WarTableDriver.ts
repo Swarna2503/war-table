@@ -8,8 +8,10 @@
 import {IKBodyInteractor} from "Leaf.lspkg/Interactors/interactor/ik/IKBodyInteractor"
 import {nextFrame, sleep, waitUntil} from "Leaf.lspkg/Utils/common/Utils"
 import {Phase, Snapshot} from "../WarTableContracts"
+import {DEBUG_STORY} from "../WarTableLayout"
 import {
   General,
+  FIXED_STORY,
   LOOK_AT,
   BEGIN_LABEL,
   LOSS_PER_BAD_ORDER,
@@ -113,6 +115,8 @@ export class WarTableDriver {
 
   /** Waits for placement, records the starting view and begins watching every frame. */
   async begin(): Promise<void> {
+    // Every game begun from here on is the fixed story (set before anything pinches Begin).
+    DEBUG_STORY.force = FIXED_STORY
     await waitUntil(() => this.lens.snapshot().phase !== "placing", 20000, () => "lens never left placing")
     const t = this.lens.camera.getTransform()
     this.startView = {position: t.getWorldPosition(), rotation: t.getWorldRotation()}
@@ -134,6 +138,7 @@ export class WarTableDriver {
   }
 
   stop(): void {
+    DEBUG_STORY.force = null
     this.watching = false
     this.checks.note(`distance pinches registered on first attempt: ${this.pinchSuccesses}/${this.pinchAttempts}`)
   }
