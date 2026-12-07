@@ -117,9 +117,10 @@ export function finalLines(p: ScoreParts): string {
 }
 export const ACCUSATION_QUESTION = "Three battles tested your trust.\nWho betrayed your kingdom?";
 // ---------------------------------------------------------------- Story ----
-// Each game draws a Story: the traitor, what is hidden in every round, who is right in
-// rounds 1 and 2, who speaks first and how each claim is worded. In round 3 the traitor
-// is always wrong. In the text, {traitor}, {loyal}, {right}, {wrong} become names and
+// Each game draws a Story: the traitor, what is hidden in every round, which of rounds
+// 1 and 2 the traitor lies in, who speaks first and how each claim is worded. The traitor
+// is wrong in that round and in round 3; the loyal general is wrong once, in the other of
+// rounds 1 and 2. In the text, {traitor}, {loyal}, {right}, {wrong} become names and
 // {paid} the traitor's "him"/"her".
 
 export const GENERAL_TEXT: { [id in GeneralId]: { name: string; object: string } } = {
@@ -146,7 +147,7 @@ export function drawStory(forced: Partial<Story> | null): Story {
     const drawn: Story = {
         traitor: general(),
         truths: [truth(), truth(), truth()],
-        right: [general(), general()],
+        lieRound: coin() ? 0 : 1,
         first: [general(), general(), general()],
         wording: [wording(), wording(), wording()],
     };
@@ -324,9 +325,9 @@ function roundRules(story: Story, index: number): RoundRules {
     const script = ROUND_SCRIPTS[index];
     const truth = story.truths[index];
     const outcome = script.truths[truth];
-    // Rounds 1 and 2: anyone may be right. Round 3: the traitor always gives the wrong order.
-    const right = index < 2 ? story.right[index] : otherGeneral(story.traitor);
-    const wrong = otherGeneral(right);
+    // The traitor is wrong in the lie round and in round 3; the loyal general in the remaining one.
+    const wrong = index === 2 || index === story.lieRound ? story.traitor : otherGeneral(story.traitor);
+    const right = otherGeneral(wrong);
     const stanceOf = (general: GeneralId): Stance => script.stances[general === right ? outcome.correct : 1 - outcome.correct];
     const names = {
         traitor: GENERAL_TEXT[story.traitor].name,
