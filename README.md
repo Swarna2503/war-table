@@ -14,6 +14,8 @@ You must move. Lean around the terrain. Find what the generals have left out. Ga
 
 **Your battlefield. Your judgment. Your kingdom.**
 
+> **Demo video:** _add YouTube link_
+
 ---
 
 ## The Game
@@ -159,7 +161,7 @@ The game went through repeated playtests with friends, including people playing 
 
 Testing changed several important parts of the experience:
 
-- **Players guessed instead of investigating.** Evidence now needs to be pinched, the results explain the clues, and the scoring rewards proof.
+- **Players guessed instead of investigating.** Evidence now needs to be pinched, results no longer give away the answer (the recap explains it at the end), and the scoring rewards proof.
 - **Players couldn't identify clues.** Clue figures were redesigned and the text was rewritten in simpler English.
 - **Players missed animations after leaning.** The board now repositions in front of the player after each order and at the start of every round.
 - **The battlefield felt flat.** Terrain, a castle backdrop, commanders, fire, idle motion, and sound were added to give the miniature world more life.
