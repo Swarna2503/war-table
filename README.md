@@ -14,7 +14,7 @@ You must move. Lean around the terrain. Find what the generals have left out. Ga
 
 **Your battlefield. Your judgment. Your kingdom.**
 
-> **Demo video:** _add YouTube link_
+> **Demo video:** https://youtube.com/shorts/CDZIHIsSW6Y?feature=share
 
 ---
 
