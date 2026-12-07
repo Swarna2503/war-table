@@ -22,8 +22,11 @@ export interface Story {
     traitor: GeneralId;
     /** One per round. */
     truths: Truth[];
-    /** Who is right in rounds 1 and 2; in round 3 the loyal general always is. */
-    right: GeneralId[];
+    /**
+     * Which of rounds 1 and 2 (index 0 or 1) the traitor lies in; in the other one the loyal
+     * general makes an honest mistake. In round 3 the traitor is always wrong.
+     */
+    lieRound: 0 | 1;
     /** Who speaks first, one per round. */
     first: GeneralId[];
     /** Which of the three wordings (0..2) each general uses, one per round. */

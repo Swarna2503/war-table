@@ -248,12 +248,13 @@ export class WarTableAutoplay {
         let soldiers = 12;
         let followed: GeneralId = "rao";
         let lastGood = false;
+        const timesWrong = { rao: 0, meera: 0 };
         for (let round = 1; round <= 3; round++) {
             const i = round - 1;
             const truth = story.truths[i];
             const tag = `game ${number} round ${round}${truth}`;
             const expected = EXPECTED[i][truth];
-            const right: GeneralId = round < 3 ? story.right[i] : other(story.traitor);
+            const right: GeneralId = rightIn(story, i);
             const bannerOf = (g: GeneralId) => (g === right ? expected.right : expected.wrong);
             await this.waitPhases(["reaction1", "claim1"]);
             await this.sleep(0.6);
@@ -286,6 +287,10 @@ export class WarTableAutoplay {
             for (const g of ["rao", "meera"] as GeneralId[]) {
                 const banner = this.textOf(g + "Banner");
                 this.check(banner === `${name(g)}|${bannerOf(g)}`, `${tag} banner "${banner}"`);
+                // Counted from what is on screen against this round's hidden truth.
+                if (banner !== `${name(g)}|${expected.right}`) {
+                    timesWrong[g]++;
+                }
             }
             const shown = this.host.snapshot().visibleClueParts.slice().sort().join(",");
             this.check(shown === expected.parts.slice().sort().join(","), `${tag} clue pieces on the board: ${shown}`);
@@ -325,6 +330,9 @@ export class WarTableAutoplay {
             this.flow.nextResult();
             await this.sleep(0.3);
         }
+        const loyal = other(story.traitor);
+        this.check(timesWrong[story.traitor] === 2 && timesWrong[loyal] === 1,
+            `game ${number} traitor ${name(story.traitor)} wrong ${timesWrong[story.traitor]} times, loyal ${name(loyal)} wrong ${timesWrong[loyal]}`);
         await this.waitPhase("accusation");
         await this.sleep(0.8);
         this.flow.accuse(story.traitor);
@@ -338,7 +346,7 @@ export class WarTableAutoplay {
             this.flow.nextResult();
             await this.sleep(0.8);
             const truth = story.truths[page];
-            const right: GeneralId = page < 2 ? story.right[page] : other(story.traitor);
+            const right: GeneralId = rightIn(story, page);
             const wanted = EXPECTED[page][truth].recap(name(story.traitor), name(right), name(other(right)), other(right) === story.traitor);
             const said = this.textOf("endDialog");
             this.check(said === wanted, `game ${number} recap ${page + 1}${truth}: "${said}"`);
@@ -592,11 +600,17 @@ function words(w0: number, w1: number, w2: number): { rao: number; meera: number
     return [{ rao: w0, meera: w1 }, { rao: w1, meera: w2 }, { rao: w2, meera: w0 }];
 }
 
+/** The loyal general is right in the lie round and in round 3, the traitor in the other. */
+function rightIn(story: Story, i: number): GeneralId {
+    const loyal: GeneralId = story.traitor === "rao" ? "meera" : "rao";
+    return i === 2 || i === story.lieRound ? loyal : story.traitor;
+}
+
 const STORY_GAMES: StoryGame[] = [
-    { good: false, story: { traitor: "rao", truths: ["A", "A", "A"], right: ["meera", "rao"], first: ["rao", "meera", "rao"], wording: words(0, 1, 2) } },
-    { good: false, story: { traitor: "meera", truths: ["B", "B", "B"], right: ["meera", "rao"], first: ["meera", "rao", "meera"], wording: words(1, 2, 0) } },
-    { good: true, story: { traitor: "rao", truths: ["B", "A", "B"], right: ["rao", "meera"], first: ["meera", "meera", "meera"], wording: words(2, 0, 1) } },
-    { good: true, story: { traitor: "meera", truths: ["A", "B", "A"], right: ["rao", "meera"], first: ["rao", "rao", "rao"], wording: words(2, 2, 2) } },
+    { good: false, story: { traitor: "rao", truths: ["A", "A", "A"], lieRound: 0, first: ["rao", "meera", "rao"], wording: words(0, 1, 2) } },
+    { good: false, story: { traitor: "meera", truths: ["B", "B", "B"], lieRound: 1, first: ["meera", "rao", "meera"], wording: words(1, 2, 0) } },
+    { good: true, story: { traitor: "rao", truths: ["B", "A", "B"], lieRound: 1, first: ["meera", "meera", "meera"], wording: words(2, 0, 1) } },
+    { good: true, story: { traitor: "meera", truths: ["A", "B", "A"], lieRound: 0, first: ["rao", "rao", "rao"], wording: words(2, 2, 2) } },
 ];
 
 const CLAIMS: { [banner: string]: string[] } = {

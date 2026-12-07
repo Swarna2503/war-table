@@ -52,7 +52,7 @@ The clues are not placed in front of you. You must change your viewpoint to disc
 
 - Who the traitor is.
 - What is hidden in each round.
-- Which general is right in rounds 1 and 2. A loyal general can be honestly wrong.
+- Which of rounds 1 and 2 the traitor lies in; the loyal general is honestly wrong in the other.
 - Who speaks first, and how each claim is worded.
 
 In round 3 the traitor always gives the wrong order, and the spy behind the boulder wears the traitor's colour.

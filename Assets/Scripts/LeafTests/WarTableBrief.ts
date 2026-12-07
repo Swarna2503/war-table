@@ -9,13 +9,13 @@ export type General = "rao" | "meera"
 
 /**
  * The one fixed story every scenario plays (the game's debug flag is set to it): Rao is the traitor,
- * every round hides its A truth, Meera is right in round 1 and Rao in round 2, Rao, Meera, Rao speak
+ * every round hides its A truth, Rao lies in round 1 (so Meera is wrong in round 2), Rao, Meera, Rao speak
  * first, and every claim uses its first wording.
  */
 export const FIXED_STORY = {
   traitor: "rao" as General,
   truths: ["A", "A", "A"] as ("A" | "B")[],
-  right: ["meera", "rao"] as General[],
+  lieRound: 0 as 0 | 1,
   first: ["rao", "meera", "rao"] as General[],
   wording: [
     {rao: 0, meera: 0},
